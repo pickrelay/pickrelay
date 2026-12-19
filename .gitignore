@@ -1,0 +1,43 @@
+# 비밀 값 — 저장소 밖에 둔다 (CLAUDE.md)
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+google-services.json
+.env
+.env.*
+!.env.example
+secrets/
+
+# 안드로이드 · Gradle
+.gradle/
+build/
+local.properties
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# JavaScript · Python (parsers/, receivers/)
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+dist/
+
+# 운영체제 · 개인 설정
+.DS_Store
+.claude/settings.local.json
+
+# 관리자 컴퓨터에만 두는 개인 · 회사 메모
+private/
+CLAUDE.local.md
