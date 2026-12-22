@@ -23,8 +23,14 @@ import java.util.Base64
  *
  * @param version the number of the list they come from
  * @param published the day the maintainer checked that list
+ * @param contributions how far contributed formats got, by the number of their issue
  */
-class Book(val version: Int, val published: LocalDate, val recipes: List<LoadedRecipe>) {
+class Book(
+    val version: Int,
+    val published: LocalDate,
+    val recipes: List<LoadedRecipe>,
+    val contributions: Map<Int, ContributionState> = emptyMap(),
+) {
     private val byId: Map<String, LoadedRecipe> = recipes.associateBy { it.id }
 
     operator fun get(id: String): LoadedRecipe? = byId[id]
@@ -102,7 +108,7 @@ class RecipeBook(private val bundled: () -> ByteArray, private val file: File, p
             byId.getValue(id).sortedByDescending { Recipes.schemaOf(it) ?: 0 }.firstNotNullOfOrNull { Recipes.load(it) }
                 ?: kept[id]?.let { Recipes.load(it) }?.takeIf { it.id == id }
         }
-        return Book(list.version, list.published, recipes)
+        return Book(list.version, list.published, recipes, list.contributions)
     }
 
     /** For every id of [list] that this app cannot read there: the copy in use until now, to go on with. */

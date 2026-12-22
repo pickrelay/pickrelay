@@ -1,0 +1,15 @@
+{
+  "name": "pickrelay-relay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Takes format contributions from the PickRelay app and opens a GitHub issue for each as the project's bot. Stores nothing.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "src/worker.mjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

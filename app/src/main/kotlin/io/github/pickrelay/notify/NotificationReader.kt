@@ -426,8 +426,15 @@ internal object NotificationWords {
         val shown = words { extras.getCharSequence(Notification.EXTRA_TEXT) }
         val line = Redaction.line(context, shown, text)
         if (line != null) return Opened(title, text = line, redacted = true, shownAt = own)
-        return Opened(title, text = text, redacted = false, shownAt = message?.timestamp?.takeIf { it > 0 } ?: own)
+        val chat = message != null || n.category in CHAT_CATEGORIES
+        return Opened(title, text = text, redacted = false, shownAt = message?.timestamp?.takeIf { it > 0 } ?: own, chat = chat)
     }
+
+    /**
+     * What an app files a notification under when people wrote or called each other. "missed_call" is
+     * Notification.CATEGORY_MISSED_CALL, which Android names only from version 12 on.
+     */
+    private val CHAT_CATEGORIES = setOf(Notification.CATEGORY_MESSAGE, Notification.CATEGORY_EMAIL, Notification.CATEGORY_CALL, "missed_call")
 
     /** The title as Android shows it; the expanded title when there is no other. */
     fun title(extras: Bundle): String? =

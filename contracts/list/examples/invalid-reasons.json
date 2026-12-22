@@ -1,4 +1,16 @@
 {
+  "contribution-added-without-recipe.json": [
+    "/contributions/128 required(recipe)"
+  ],
+  "contribution-by-name.json": [
+    "/contributions propertyNames(someone)"
+  ],
+  "contribution-state-unknown.json": [
+    "/contributions/128/state enum"
+  ],
+  "contributions-as-list.json": [
+    "/contributions type"
+  ],
   "no-recipes-field.json": [
     "/ required(recipes)"
   ],

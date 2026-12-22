@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 import org.gradle.api.GradleException;
 
@@ -29,12 +30,18 @@ public final class RecipeListFile {
     private static final Pattern FOLDER = Pattern.compile("[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*");
     private static final Pattern RECIPE_ID = Pattern.compile("[a-z]{2,10}(\\.[a-z0-9]+){1,4}");
     private static final Pattern DAY = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
+    // What may stand in the state of a contribution (contracts/list.md §2-1). None of it needs escaping in JSON.
+    private static final Pattern ISSUE = Pattern.compile("[1-9][0-9]{0,9}");
+    private static final List<String> STATES = List.of("making", "added", "known", "removed");
+    private static final List<String> STATE_FIELDS = List.of("state", "recipe", "app", "from");
+    private static final Pattern PACKAGE = Pattern.compile("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+");
+    private static final Pattern SENDER = Pattern.compile("[A-Za-z0-9][A-Za-z0-9 ._&+-]{0,18}[A-Za-z0-9]");
 
     private RecipeListFile() {
     }
 
     /** The number and the day of a list, for telling the person who signs it what is being signed. */
-    public record Summary(int version, String published, int recipes) {
+    public record Summary(int version, String published, int recipes, int contributions) {
     }
 
     /** The list file for the folder {@code recipes/}. */
@@ -44,10 +51,10 @@ public final class RecipeListFile {
 
     public static Summary summary(File recipesDir) {
         Built built = read(recipesDir);
-        return new Summary(built.version, built.published, built.recipes);
+        return new Summary(built.version, built.published, built.recipes, built.contributions);
     }
 
-    private record Built(String text, int version, String published, int recipes) {
+    private record Built(String text, int version, String published, int recipes, int contributions) {
     }
 
     private static Built read(File recipesDir) {
@@ -114,6 +121,11 @@ public final class RecipeListFile {
             }
             recipes.add(text);
         }
+        Set<String> ids = new HashSet<>();
+        for (String key : seen) {
+            ids.add(key.substring(0, key.indexOf(' ')));
+        }
+        List<String> contributions = contributions(root.get("contributions"), ids, problems);
         if (!problems.isEmpty()) {
             throw new GradleException("The recipe list cannot be made:\n - " + String.join("\n - ", problems));
         }
@@ -126,8 +138,102 @@ public final class RecipeListFile {
         for (int i = 0; i < recipes.size(); i++) {
             out.append(i == 0 ? "\n" : ",\n").append(recipes.get(i));
         }
-        out.append(recipes.isEmpty() ? "]}\n" : "\n]}\n");
-        return new Built(out.toString(), version, published, recipes.size());
+        out.append(recipes.isEmpty() ? "]" : "\n]");
+        // Left out while there is nothing to tell, so that a list without contributions keeps the bytes it always had.
+        if (!contributions.isEmpty()) {
+            out.append(",\"contributions\":{");
+            for (int i = 0; i < contributions.size(); i++) {
+                out.append(i == 0 ? "\n" : ",\n").append(contributions.get(i));
+            }
+            out.append("\n}");
+        }
+        out.append("}\n");
+        return new Built(out.toString(), version, published, recipes.size(), contributions.size());
+    }
+
+    /**
+     * How far each contributed format has come (contracts/list.md §2-1), one line of JSON per issue, lowest number
+     * first. The maintainer writes it in {@code recipes/list.json} under {@code "contributions"}.
+     *
+     * @param recipeIds the recipes of this list: a contribution cannot be "added" to another one
+     */
+    private static List<String> contributions(Object value, Set<String> recipeIds, List<String> problems) {
+        List<String> lines = new ArrayList<>();
+        if (value == null) {
+            return lines;
+        }
+        if (!(value instanceof Map<?, ?> entries)) {
+            problems.add("\"contributions\" must be an object: issue number to how far that contribution has come");
+            return lines;
+        }
+        TreeMap<Long, String> sorted = new TreeMap<>();
+        for (Map.Entry<?, ?> entry : entries.entrySet()) {
+            String issue = String.valueOf(entry.getKey());
+            String where = "\"contributions\"." + issue;
+            if (!ISSUE.matcher(issue).matches()) {
+                problems.add(where + " is not an issue number such as 128");
+                continue;
+            }
+            if (!(entry.getValue() instanceof Map<?, ?> fields)) {
+                problems.add(where + " must be an object with \"state\"");
+                continue;
+            }
+            boolean right = true;
+            for (Object field : fields.keySet()) {
+                if (!STATE_FIELDS.contains(String.valueOf(field))) {
+                    problems.add(where + "." + field + " is not a field (the fields are " + STATE_FIELDS + ")");
+                    right = false;
+                }
+            }
+            String state = fields.get("state") instanceof String text ? text : "";
+            if (!STATES.contains(state)) {
+                problems.add(where + ".state must be one of " + STATES);
+                right = false;
+            }
+            String recipe = fields.get("recipe") instanceof String text ? text : null;
+            if (fields.get("recipe") != null && (recipe == null || !recipeIds.contains(recipe))) {
+                problems.add(where + ".recipe must be the id of a recipe in this list");
+                right = false;
+            }
+            if (state.equals("added") && recipe == null) {
+                problems.add(where + ": a contribution that is \"added\" names the recipe it was added to");
+                right = false;
+            }
+            String app = fields.get("app") instanceof String text ? text : null;
+            if (fields.get("app") != null && (app == null || !PACKAGE.matcher(app).matches())) {
+                problems.add(where + ".app must be a package name such as com.example.app");
+                right = false;
+            }
+            String from = fields.get("from") instanceof String text ? text : null;
+            if (fields.get("from") != null && (from == null || !SENDER.matcher(from).matches())) {
+                problems.add(where + ".from must be a sender as a recipe writes it, such as 15882100");
+                right = false;
+            }
+            if (app != null && from != null) {
+                problems.add(where + " names an app and a sender: a contribution came from one of the two");
+                right = false;
+            }
+            if ((app != null || from != null) && recipe == null) {
+                problems.add(where + " names a source but no recipe");
+                right = false;
+            }
+            if (!right) {
+                continue;
+            }
+            StringBuilder line = new StringBuilder("\"").append(issue).append("\":{\"state\":\"").append(state).append("\"");
+            if (recipe != null) {
+                line.append(",\"recipe\":\"").append(recipe).append("\"");
+            }
+            if (app != null) {
+                line.append(",\"app\":\"").append(app).append("\"");
+            }
+            if (from != null) {
+                line.append(",\"from\":\"").append(from).append("\"");
+            }
+            sorted.put(Long.parseLong(issue), line.append("}").toString());
+        }
+        lines.addAll(sorted.values());
+        return lines;
     }
 
     /** A day of the years 0001 to 9999: the days every engine that reads the list takes. */

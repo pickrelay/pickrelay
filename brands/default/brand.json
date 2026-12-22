@@ -8,6 +8,11 @@
     "listUrl": null,
     "publicKeys": []
   },
+  "give": {
+    "repository": null,
+    "relayUrl": null,
+    "githubClientId": null
+  },
   "about": {
     "sourceUrl": "https://github.com/pickrelay",
     "issuesUrl": "https://github.com/pickrelay",

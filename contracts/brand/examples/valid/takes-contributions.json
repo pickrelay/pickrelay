@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "shoprelay",
+  "name": {
+    "default": "Shop Relay",
+    "ko": "가게 릴레이",
+    "pt-BR": "Loja Relay"
+  },
+  "applicationId": {
+    "direct": "com.example.shoprelay",
+    "play": "com.example.shoprelay.play"
+  },
+  "icon": "icon",
+  "recipes": {
+    "listUrl": "https://example.com/recipes/v1/list.json",
+    "publicKeys": [
+      "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdXnELOtoKQhIGpvlgRbDSk3+F3rJMqJ8jNXmd8oBCIP56gH2oJmVpZRf2VIWRYqwAclSzpAW4RPGBpZkkenzjw=="
+    ]
+  },
+  "about": {
+    "sourceUrl": null,
+    "issuesUrl": "https://example.com/help",
+    "updatesUrl": "https://example.com/download",
+    "privacyUrl": "https://example.com/privacy",
+    "email": "privacy@example.com"
+  },
+  "give": {
+    "repository": "example-org/shoprelay-formats",
+    "relayUrl": "https://give.example.com",
+    "githubClientId": "Iv23liEXAMPLEclientid"
+  }
+}

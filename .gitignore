@@ -40,6 +40,15 @@ dist/
 *.egg-info/
 pickrelay-parser-*.tgz
 
+# Cloudflare (relay/) — wrangler가 만드는 폴더와, 이 컴퓨터에서 돌려 볼 때 비밀 값을 담는 파일
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# 현황표에 기다리는 기부를 셀 때 받는 이슈 목록과 그 결과 (recipes/README.md)
+/issues.json
+/status-with-issues.md
+
 # 운영체제 · 개인 설정
 .DS_Store
 .claude/settings.local.json

@@ -40,6 +40,10 @@ public final class Brand implements Serializable {
     private static final Pattern LANGUAGE_TAG = Pattern.compile("[a-z]{2,3}(-[A-Za-z0-9]{2,8})*");
     private static final Pattern ICON_FOLDER = Pattern.compile("[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*");
     private static final Pattern HTTPS_URL = Pattern.compile("https://[^\\s]+");
+    private static final List<String> GIVE_FIELDS = List.of("repository", "relayUrl", "githubClientId");
+    private static final Pattern GITHUB_REPOSITORY = Pattern.compile("[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}");
+    private static final Pattern RELAY_URL = Pattern.compile("https://[^\\s/?#]+(/[^\\s?#]*[^\\s/?#])?");
+    private static final Pattern GITHUB_CLIENT_ID = Pattern.compile("[A-Za-z0-9.]{16,40}");
 
     private final String id;
     private final File folder;
@@ -232,6 +236,36 @@ public final class Brand implements Serializable {
             }
         } else if (root.get("recipes") != null) {
             problems.add("\"recipes\" must be an object with listUrl and publicKeys");
+        }
+
+        // Where contributed formats go (contracts/contribution.md). The app reads these values itself when it runs;
+        // the build only refuses a file the app could not use.
+        if (root.get("give") instanceof Map<?, ?> give) {
+            for (Object key : give.keySet()) {
+                if (!GIVE_FIELDS.contains(String.valueOf(key))) {
+                    problems.add("\"give\"." + key + " is not a field (the fields are " + GIVE_FIELDS + ")");
+                }
+            }
+            Object repository = give.get("repository");
+            Object relayUrl = give.get("relayUrl");
+            Object clientId = give.get("githubClientId");
+            if (repository != null && (text(repository) == null || !GITHUB_REPOSITORY.matcher(text(repository)).matches())) {
+                problems.add("\"give\".repository must be a GitHub repository written as owner/name, or null");
+            }
+            if (relayUrl != null && (text(relayUrl) == null || !RELAY_URL.matcher(text(relayUrl)).matches())) {
+                problems.add("\"give\".relayUrl must be an address that starts with https:// and does not end with a slash, or null");
+            }
+            if (clientId != null && (text(clientId) == null || !GITHUB_CLIENT_ID.matcher(text(clientId)).matches())) {
+                problems.add("\"give\".githubClientId must be the client ID of a GitHub App, or null");
+            }
+            if ((repository == null) != (relayUrl == null)) {
+                problems.add("\"give\".repository and .relayUrl go together: name both, or neither");
+            }
+            if (clientId != null && repository == null) {
+                problems.add("\"give\".githubClientId needs .repository and .relayUrl");
+            }
+        } else if (root.get("give") != null) {
+            problems.add("\"give\" must be an object with repository, relayUrl and githubClientId");
         }
 
         if (!problems.isEmpty()) {

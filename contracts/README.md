@@ -13,6 +13,7 @@
 | [`recipe-tests/`](recipe-tests/) | 레시피 옆의 시험 글 파일(`tests.json`) — "이 글이면 이 결과" | 레시피를 만드는 사람, 해석기 |
 | [`list.md`](list.md) · [`list/`](list/) | 레시피 목록 파일 · 관리자 키 확인(서명) · 앱이 받는 법 | 전용 앱을 만드는 사람, 목록을 똑같이 두려는 사람 |
 | [`brand/`](brand/) | `brands/<이름>/brand.json` | 전용 앱을 만드는 사람 |
+| [`contribution.md`](contribution.md) · [`contribution/`](contribution/) | 모양 기부로 폰에서 나가는 글 · 익명 중계 · 이슈의 모양 · 지워 달라고 하기 | 중계를 돌리는 사람, 전용 앱을 만드는 사람 |
 
 폴더마다 `이름.schema.json`(JSON Schema 2020-12), `examples/valid/`(맞는 예시), `examples/invalid/`(틀린 예시)가 있다.
 예시에 나오는 사람 이름 · 금액 · 계좌 번호 · 열쇠는 모두 지어낸 것이다. 실제로 받은 문자는 넣지 않는다.
@@ -28,7 +29,7 @@
 4. **검사가 지킨다.** `./gradlew :contracts:test`가 맞는 예시는 통과하고 틀린 예시는 적어 둔 까닭으로 걸리는지,
    저장소의 `brands/*/brand.json`과 `recipes/`의 레시피 · 시험 글이 약속에 맞는지, 레시피의 정규식이 RE2로 읽히는지,
    규칙마다 읽는 시험 글이 있는지, 서명 시험 값(보낼 때의 서명 · 목록의 서명)이 계산과 같은지,
-   `recipe/regex-vectors.json`에 적은 답이 RE2(RE2/J)가 내는 답과 같은지 본다.
+   `recipe/regex-vectors.json`에 적은 답이 RE2(RE2/J)가 내는 답과 같은지, 기부의 시험 값(`contribution/vectors.json`)이 스키마와 문서에 맞는지 본다.
    시험 글을 레시피대로 실제로 읽어 보는 일은 엔진마다의 시험이 한다 — 앱(`./gradlew :app:testDirectDefaultDebugUnitTest --tests 'io.github.pickrelay.recipe.*'`)과
    서버 쪽 해석기([`../parsers/`](../parsers/)의 `node --test` · `python3 -m unittest`). 셋 다 같은 시험 글과 같은 벡터 파일을 읽는다([recipe/reading.md](recipe/reading.md) §10).
    목록에 서명하는 명령도 이 시험들을 먼저 돌린다([list.md](list.md) §5).
@@ -80,7 +81,11 @@
 - 패키지 이름은 만들 판의 것만 적는다(`direct` · `play` 가운데 하나 이상). 적지 않은 판은 만들어지지 않는다.
   둘 다 적으면 서로 달라야 하고, 공식 앱과도 달라야 한다.
 - 처리방침 글은 전용 앱이 자기 것을 따로 써야 한다(공식 앱의 글에는 'PickRelay 프로젝트가 만들어요'라고 적혀 있다).
-- 지금 있는 칸은 이름 · 패키지 이름 · 아이콘 · 정보 화면의 주소 · 레시피 목록을 받는 곳(`recipes.listUrl`)과 그 목록을 확인할 공개키(`recipes.publicKeys`)다.
+- 지금 있는 칸은 이름 · 패키지 이름 · 아이콘 · 정보 화면의 주소 · 레시피 목록을 받는 곳(`recipes.listUrl`)과 그 목록을 확인할 공개키(`recipes.publicKeys`) ·
+  모양 기부를 받는 곳(`give`)이다.
+- `give`에는 기부가 이슈로 올라갈 저장소(`repository`) · 익명 중계의 주소(`relayUrl`) · 내 GitHub 이름으로 올릴 때 쓰는 GitHub App의 Client ID(`githubClientId`)를 적는다([contribution.md](contribution.md)).
+  저장소와 중계는 함께 적거나 함께 비운다. 비운 앱에는 기부하는 줄이 아예 나오지 않는다. Client ID만 비우면 '이름 없이 올리기'만 나온다.
+  전용 앱은 자기 저장소와 자기 중계를 쓴다 — 공식 앱의 것을 적으면 공식 저장소에 그 앱의 기부가 올라간다.
   목록 주소나 공개키를 적지 않은 앱은 목록을 내려받지 않고 앱 안의 목록만 쓴다([list.md](list.md) §3 · §6). 레시피에 보낼 곳을 적을 수 없듯, 이 칸에도 보낼 곳은 없다.
   색 · 기본 레시피 · 고정할 설정 · 숨길 화면 · **전용 앱 자신의 처리방침 글**은 전용 앱을 실제로 만들어 보는 단계에서 **더한다**
   (더하기만 하므로 지금 파일은 그대로 쓸 수 있다). 그때까지 앱 안의 처리방침 글은 공식 앱의 것 하나뿐이다.
@@ -90,8 +95,10 @@
 - `message.v1`을 만드는 법 — 대화방과 보낸 사람이 알림의 어느 칸에 오는지 실제 폰에서 본 뒤에 정한다. 그때까지 엔진은 `output`이 `raw.v1` · `transaction.v1`인 레시피만 읽는다.
 - `senderMatch`의 `prefixTag`(본문 앞의 【서명】으로 보낸 곳을 아는 것)를 읽는 법 — 그런 줄이 있는 레시피는 지금 엔진이 건너뛴다([recipe/reading.md](recipe/reading.md) §3).
 - 레시피의 기본값(받는 길 · 정리한 내용과 받은 글 가운데 무엇을 보낼지)을 레시피 파일에 적을지. 지금은 앱의 화면이 정한다.
-- 새 버전 알림과 기부 현황을 레시피 목록 파일에 싣는 칸([list.md](list.md) §7).
+- 새 버전 알림을 레시피 목록 파일에 싣는 칸([list.md](list.md) §7).
+- 문자를 기부하는 화면과, 문자의 보낸 번호를 나라마다 어디까지 받을지([contribution.md](contribution.md) §2-1 · §8).
 - 처리방침(화면 51)에 '고른 것과 함께 가는 것'(레시피 이름 · 시각 · 보낸 번호나 앱 이름)을 적을지 — [signing.md](signing.md) §5.
 - `confidence`의 값(`high` · `low`)은 이번에 뜻을 붙인 것이다 — 규칙을 실제 글로 확인했으면 `high`, 초안이면 `low`.
 - `brands/default/brand.json`의 주소와 메일은 임시 값이다. 저장소 주소와 물어볼 메일이 정해지면 바꾼다.
   같은 파일의 `recipes.listUrl`과 `recipes.publicKeys`는 비어 있다 — 목록을 둘 주소와 관리자 키가 생기면 채운다([list.md](list.md) §5).
+  `give`의 세 칸도 비어 있다 — GitHub 저장소 · 프로젝트 봇 · 익명 중계가 생기면 채운다(앱을 내놓는 단계). 그때까지 공식 앱에는 기부하는 줄이 나오지 않는다.

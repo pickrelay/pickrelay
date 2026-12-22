@@ -16,11 +16,17 @@ object ConnectionLog {
         /** The server the person entered: what they chose goes there, and the test of the "send to" screen. */
         SERVER,
 
-        /** Where contributions go (a later step). */
+        /** Where contributions go: the relay of this build (give/GiveClient). */
         GIVE,
 
-        /** Where the list of recipes is downloaded from (a later step). */
+        /** Where the list of recipes is downloaded from (recipe/ListFetch). */
         RECIPES,
+
+        /**
+         * GitHub itself, only for a person who posts a contribution under their own GitHub name (give/GiveClient).
+         * The screen shows this place to nobody else (docs/화면-설계.md §4, 9).
+         */
+        GITHUB,
     }
 
     /** One more connection to [place], now. */

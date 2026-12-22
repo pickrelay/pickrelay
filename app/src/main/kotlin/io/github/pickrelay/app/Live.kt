@@ -5,6 +5,8 @@ import io.github.pickrelay.alive.Alive
 import io.github.pickrelay.alive.Beat
 import io.github.pickrelay.core.L
 import io.github.pickrelay.edition.EditionParts
+import io.github.pickrelay.give.GivenList
+import io.github.pickrelay.give.Giver
 import io.github.pickrelay.notify.AppNameList
 import io.github.pickrelay.permission.AccessLog
 import io.github.pickrelay.recipe.ListWorker
@@ -109,6 +111,14 @@ class Live(context: Context, tester: TestSend? = null) {
 
     /** The names of apps that their notifications told (notify/AppNames), and every change of them. */
     val names: Flow<AppNameList> get() = whenReadable(relay.names)
+
+    // ── contributing ──
+
+    /** What the person contributed ("my contributions"), and every change of it. */
+    val given: Flow<GivenList> get() = whenReadable(relay.given)
+
+    /** Posts a contribution, and goes on with it while the person is in the browser or on another screen. */
+    val giver: Giver by lazy { Giver(place = { relay.givePlace }, client = { relay.giveClient }, given = { relay.given }, scope = scope) }
 
     private fun <T : Any> whenReadable(file: JsonFile<T>): Flow<T> = flow {
         var wait = RETRY_FIRST_MS
@@ -291,8 +301,9 @@ class Live(context: Context, tester: TestSend? = null) {
 
     /**
      * "Delete everything and start over" (design §31): what the person chose (the recipes in use among it), the server
-     * and its key, what waits, the log and the kept notifications. Reading stops with the settings. What is already on
-     * the server stays there. A downloaded recipe list stays too: it is the file everyone downloads and tells nothing
+     * and its key, what waits, the log, the kept notifications and the list of what the person contributed. Reading
+     * stops with the settings. What is already on the server stays there, and so does what was contributed: it is
+     * public on GitHub. A downloaded recipe list stays too: it is the file everyone downloads and tells nothing
      * about the person, and without it the app would go back to an older list.
      */
     suspend fun wipe() = withContext(Dispatchers.IO + NonCancellable) {
@@ -301,6 +312,9 @@ class Live(context: Context, tester: TestSend? = null) {
             relay.settings.reset()
             relay.status.reset()
             relay.names.reset()
+            // A contribution on its way is given up first, so that it cannot put itself on the list afterwards.
+            giver.forget()
+            relay.given.reset()
             relay.db.wipe()
             AccessLog.forget(app)
             memory.clear()

@@ -1,0 +1,29 @@
+# 익명 기부 중계를 Cloudflare Workers에 올릴 때의 설정 (relay/README.md).
+name = "pickrelay-give"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-01"
+
+# 주소는 <name>.<계정의 하위 도메인>.workers.dev 가 된다.
+workers_dev = true
+
+# 아무것도 적어 두지 않는다 — 접속 기록 저장(Workers Logs)과 기록 내보내기(Logpush)를 모두 끈다.
+# Cloudflare는 새로 만든 프로그램의 기록 저장을 켠 채로 시작하고, 그 기록에는 요청의 주소와 헤더가 들어간다
+# (폰의 인터넷 주소가 든 헤더도 남을 수 있다). 그래서 이 줄들을 지우거나 true로 바꾸면 안 된다.
+# 검사(test/config.test.mjs)가 이 값을 본다.
+logpush = false
+
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false
+
+# 비밀이 아닌 값. 비밀 쪽 키(GITHUB_APP_PRIVATE_KEY)는 여기에 적지 않고 `npx wrangler secret put`으로 넣는다.
+[vars]
+# 기부가 이슈로 올라갈 저장소: "주인/이름". GitHub 조직과 저장소를 만든 뒤에 채운다(7단계).
+GITHUB_REPOSITORY = ""
+# 프로젝트 봇(GitHub App)의 Client ID. 봇을 만든 뒤에 채운다(7단계). 비밀이 아니다 — 앱의 brand.json에도 같은 값이 들어간다.
+GITHUB_CLIENT_ID = ""
+# 한 시간에 받는 기부 수(모두 합쳐서). 1~100.
+HOURLY_CAP = "30"

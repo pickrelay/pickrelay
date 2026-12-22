@@ -1,0 +1,54 @@
+name: "모양 구함 · Format wanted"
+description: "이 은행 · 카드 · 앱의 문자나 알림도 읽어 주세요 · Ask for a bank, card or app to be read"
+title: "모양 구함 · Format wanted: "
+labels: ["format-wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        어느 곳의 문자 · 알림이 필요한지만 알려 주세요. **받은 글은 여기에 붙이지 마세요.**
+        글을 보태려면 앱의 '이 알림 모양 기부하기'를 쓰세요 — 앱이 숫자를 바꾸고 이름을 가려 줍니다.
+
+        Tell us only where the messages come from. **Please don't paste a message here.**
+        To share one, use "Contribute this format" in the app — it replaces digits and hides names for you.
+  - type: input
+    id: institution
+    attributes:
+      label: "기관 · Institution"
+      description: "은행 · 카드사 · 가게 · 서비스의 이름 · The bank, card company, shop or service"
+      placeholder: "우리은행"
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: "나라 · Country"
+      description: "두 글자 나라 표시 · The two-letter country code"
+      placeholder: "KR"
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: "받는 길 · Channel"
+      options:
+        - "문자 · Text message"
+        - "앱 알림 · App notification"
+        - "둘 다 · Both"
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: "보낸 번호 또는 앱 · Sender or app"
+      description: "아는 만큼만 적어 주세요. 문자는 그 기관의 번호(사람의 번호는 적지 마세요), 앱은 Play 스토어 주소나 패키지 이름 · As far as you know. For texts the organization's number (never a person's); for an app its Play Store link or package name"
+      placeholder: "1588-5000 · com.wooribank.smart.npib"
+    validations:
+      required: false
+  - type: textarea
+    id: kinds
+    attributes:
+      label: "어떤 알림인가요 · What kind of messages"
+      description: "입금 · 출금 · 카드 결제 · 배송 … 받은 글은 붙이지 마세요 · Money in, money out, card payments, deliveries … Don't paste a message"
+    validations:
+      required: false

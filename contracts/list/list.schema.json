@@ -37,6 +37,58 @@
           }
         }
       }
+    },
+    "contributions": {
+      "description": "How far each contributed format has come (contracts/list.md §2-1, contracts/contribution.md): the number of its GitHub issue to its state. A number that is not here has not been looked at yet. The 'My contributions' screen of the phone that contributed reads its own numbers from this; nobody can tell from the list who contributed. Left out while there is nothing to tell. A reader skips an entry whose state it does not know.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[1-9][0-9]{0,9}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["state"],
+        "properties": {
+          "state": {
+            "description": "making: a rule is being made from it. added: its format is in a recipe of this list. known: a recipe read this format already, and the contribution counts as one more confirmation. removed: the issue was removed at its contributor's request.",
+            "enum": ["making", "added", "known", "removed"]
+          },
+          "recipe": {
+            "description": "The id of the recipe the format is in. Always there when the state is added.",
+            "type": "string",
+            "pattern": "^[a-z]{2,10}(\\.[a-z0-9]+){1,4}$"
+          },
+          "app": {
+            "description": "The package name of the app the contribution was about, as the recipe names it in sources.push.",
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$"
+          },
+          "from": {
+            "description": "The sender the contribution was about, as the recipe names it in sources.sms.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._&+-]{0,18}[A-Za-z0-9]$"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "added"
+                }
+              },
+              "required": ["state"]
+            },
+            "then": {
+              "required": ["recipe"]
+            }
+          },
+          {
+            "not": {
+              "required": ["app", "from"]
+            }
+          }
+        ]
+      }
     }
   }
 }

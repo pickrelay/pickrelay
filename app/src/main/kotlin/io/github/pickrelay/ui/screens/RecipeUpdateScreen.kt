@@ -37,15 +37,18 @@ import io.github.pickrelay.app.Live
 import io.github.pickrelay.app.LocalNav
 import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.bookNow
+import io.github.pickrelay.app.givenNow
 import io.github.pickrelay.app.settingsNow
 import io.github.pickrelay.fake.SampleTime
 import io.github.pickrelay.fake.Samples
 import io.github.pickrelay.fake.rememberSampleRecipes
+import io.github.pickrelay.recipe.ContributionState
 import io.github.pickrelay.recipe.PushSource
 import io.github.pickrelay.recipe.RecipeChoices
 import io.github.pickrelay.recipe.RecipeSource
 import io.github.pickrelay.recipe.SmsSource
 import io.github.pickrelay.recipe.localized
+import io.github.pickrelay.relay.Senders
 import io.github.pickrelay.send.Hosts
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.Divider
@@ -191,9 +194,9 @@ fun RecipeUpdateScreen() {
  * (recipe/RecipeChoices.pending). The answer is stored at once: what was allowed is read from now on, what was not is
  * not asked about again. Another recipe that asks comes next; after the last one the screen gives way to home.
  *
- * Why a new place can be trusted (whose contribution it comes from) and what changed without asking are not told
- * yet: contributions come with a later step, and the app keeps no record of the list it had before. Texts that
- * came before a number was allowed are not sent.
+ * Why a new place can be trusted is told when the list tells it (contracts/list.md §2-1): it comes from a format
+ * this very person contributed, or two or more contributions confirmed it. What changed without asking is not told
+ * yet: the app keeps no record of the list it had before. Texts that came before a number was allowed are not sent.
  */
 @Composable
 private fun RecipeUpdateLive(live: Live) {
@@ -201,6 +204,7 @@ private fun RecipeUpdateLive(live: Live) {
     val locale = currentLocale
     val settings = live.settingsNow()
     val book = live.bookNow()
+    val given = live.givenNow()
     val now by rememberNow()
     // The moment before the real app has read what was chosen: nothing can be said yet.
     if (settings == null || book == null) {
@@ -233,16 +237,29 @@ private fun RecipeUpdateLive(live: Live) {
     val asks = ArrayList<RecipeUpdateAsk>()
     for (source in pending.sources) {
         val bank = bankOf(source)
+        // The contributions the list says this place of this recipe comes from, by the number of their issue.
+        val from = book.contributions.filterValues { told ->
+            told.recipe == recipe.id && (told.stage == ContributionState.Stage.ADDED || told.stage == ContributionState.Stage.KNOWN) &&
+                when (source) {
+                    is PushSource -> told.app == source.app
+                    is SmsSource -> told.from != null && Senders.same(told.from, source.from)
+                }
+        }.keys
+        val why = when {
+            given?.items.orEmpty().any { it.issue in from } -> t(R.string.update_from_me, "name" to bank)
+            from.size >= 2 -> t(R.string.update_from_many, "name" to bank, "n" to from.size)
+            else -> bank
+        }
         asks += when (source) {
             is PushSource -> RecipeUpdateAsk(
                 chip = source.label,
                 name = t(R.string.update_source_app, "name" to source.label),
-                why = bank,
+                why = why,
             )
             is SmsSource -> RecipeUpdateAsk(
                 chip = t(R.string.update_source_number, "name" to bank),
                 name = t(R.string.update_source_texts, "name" to senderShown(source.from, locale.country)),
-                why = bank,
+                why = why,
             )
         }
     }

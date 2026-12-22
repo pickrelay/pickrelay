@@ -1,0 +1,32 @@
+# 앱에서 '내 GitHub 이름으로' 올린 모양 기부에 contribution 이름표를 붙인다 (contracts/contribution.md §5).
+#
+# 그렇게 올린 이슈는 올린 사람의 이름으로 만들어져서 이름표가 붙지 않는다 — GitHub는 저장소에 쓸 권한이 있는
+# 쪽이 붙인 이름표만 받는다. 그래서 이 일꾼이 본문의 첫 줄을 보고 붙인다.
+# 이름 없이 올린 것은 중계가 이름표를 붙여서 만들고, 웹의 양식으로 올린 것은 양식이 붙인다. 그 둘은 건너뛴다.
+name: Label contributions
+
+on:
+  issues:
+    types: [opened]
+
+# 이 일꾼이 할 수 있는 일은 이슈에 쓰기 하나다. 저장소의 코드를 읽지도 고치지도 않는다.
+permissions:
+  issues: write
+
+jobs:
+  label:
+    if: ${{ !contains(github.event.issue.labels.*.name, 'contribution') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Add the label when the first line says it is a contribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # 이슈의 글은 누구나 쓸 수 있다. 그래서 명령 줄에 끼워 넣지 않고, GitHub가 이 일을 알리며 준 파일에서 읽는다.
+        run: |
+          first_line="$(jq -r '(.issue.body // "") | split("\n") | (.[0] // "") | rtrimstr("\r")' "$GITHUB_EVENT_PATH")"
+          if [ "$first_line" = '<!-- pickrelay:contribution.v1 -->' ]; then
+            number="$(jq -r '.issue.number | tostring' "$GITHUB_EVENT_PATH")"
+            case "$number" in '' | *[!0-9]*) echo 'not an issue number' >&2; exit 1 ;; esac
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$number/labels" --silent --input - <<< '{"labels":["contribution"]}'
+          fi

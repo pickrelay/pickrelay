@@ -1,0 +1,15 @@
+{
+  "type": "contribution.v1",
+  "via": "push",
+  "app": "com.example.parcel",
+  "label": "Example Parcel",
+  "country": "US",
+  "language": "en-US",
+  "samples": [
+    {
+      "title": "Delivery",
+      "text": "Hello ○○○,\nyour parcel 5820-1174-3096 arrives today\nbetween 17 and 19."
+    }
+  ],
+  "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+}

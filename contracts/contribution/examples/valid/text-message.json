@@ -1,0 +1,13 @@
+{
+  "type": "contribution.v1",
+  "via": "sms",
+  "from": "15882100",
+  "country": "KR",
+  "language": "ko",
+  "samples": [
+    {
+      "text": "[Web발신] 농협 입금58,214원 03/17 14:22 352-****-1180-27 ○○○ 잔액901,337원"
+    }
+  ],
+  "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+}

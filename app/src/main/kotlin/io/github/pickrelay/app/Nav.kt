@@ -34,7 +34,8 @@ sealed interface Route : Serializable {
     /** @param app the package name of the app in the real app; null on a stage, which shows the design's sample */
     data class AppDetail(val app: String? = null) : Route
     data object Log : Route
-    data object Donate : Route
+    /** @param app the package name of the app whose notification is contributed; null on a stage */
+    data class Donate(val app: String? = null) : Route
     data object MyDonations : Route
     data object RecipeUpdate : Route
     /** @param recipe in the real app: the recipe whose settings [view] opens ([MyRecipesView.New], [MyRecipesView.Edit]) */

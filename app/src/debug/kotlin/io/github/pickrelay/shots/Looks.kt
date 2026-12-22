@@ -29,7 +29,7 @@ object Looks {
             Look("10-Home", Route.Home()),
             Look("11-HomeProblem", Route.Home(HomeState.PermissionOff)),
             Look("12-Log", Route.Log),
-            Look("13-Donate", Route.Donate),
+            Look("13-Donate", Route.Donate()),
             Look("14-NumberDetail", Route.NumberDetail),
             Look("15-MyDonations", Route.MyDonations),
             Look("16-HomeUpdate", Route.Home(HomeState.RecipeAsks)),

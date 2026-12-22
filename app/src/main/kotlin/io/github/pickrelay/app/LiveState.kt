@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.pickrelay.core.L
+import io.github.pickrelay.give.GivenList
 import io.github.pickrelay.notify.AppNames
 import io.github.pickrelay.permission.AccessLog
 import io.github.pickrelay.permission.Permissions
@@ -46,6 +47,10 @@ fun Live.bookNow(): Book? = produceState(relay.recipes.book.value, this) {
     }
     relay.recipes.book.collect { if (it != null) value = it }
 }.value
+
+/** What the person contributed ("my contributions"); null for the moment before it was read. */
+@Composable
+fun Live.givenNow(): GivenList? = produceState(relay.given.value, this) { given.collect { value = it } }.value
 
 /** How sending went lately; null for the moment before it was read. */
 @Composable

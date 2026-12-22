@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pickrelay:contract:contribution:1",
+  "title": "PickRelay format contribution, contribution.v1",
+  "description": "What the app sends when a person contributes the format of a text or an app notification: the words after masking, and where they came from. It becomes a public GitHub issue. The rules a contribution must keep are in contracts/contribution.md; this schema catches the common mistakes, and contribution/vectors.json holds every implementation to the same answers. A field this schema does not name is an error: nothing else leaves the phone.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "via",
+    "country",
+    "language",
+    "samples",
+    "removal"
+  ],
+  "properties": {
+    "type": {
+      "description": "The shape and its version.",
+      "const": "contribution.v1"
+    },
+    "via": {
+      "description": "push: an app notification. sms: a text message.",
+      "enum": [
+        "push",
+        "sms"
+      ]
+    },
+    "app": {
+      "description": "push only. The package name of the app that posted the notification.",
+      "type": "string",
+      "maxLength": 150,
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$",
+      "$ref": "#/$defs/oneLine"
+    },
+    "label": {
+      "description": "push only. The name of the app as the phone shows it. One line, no backtick, no space at either end.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^[^ `]([^`]*[^ `])?$",
+      "$ref": "#/$defs/oneLine"
+    },
+    "from": {
+      "description": "sms only. The sender, when it is surely no person's number: a sender name with a letter in it, a number of 3 to 6 digits, or a number of a shape a country gives to businesses only (contribution.md §2-1; this schema lets any 8 digits through and leaves the country to the rule).",
+      "type": "string",
+      "oneOf": [
+        {
+          "pattern": "^[0-9]{3,6}$"
+        },
+        {
+          "pattern": "^[0-9]{8}$"
+        },
+        {
+          "pattern": "^(?=.*[A-Za-z])[A-Za-z0-9][A-Za-z0-9 ._&-]{0,13}[A-Za-z0-9]$"
+        }
+      ]
+    },
+    "country": {
+      "description": "Where the format is used: an ISO 3166-1 alpha-2 code in capital letters.",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "language": {
+      "description": "The language of the words: a BCP 47 tag such as ko or en-US.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$"
+    },
+    "samples": {
+      "description": "The masked words. The app sends one sample; up to ten of the same source may come together.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "$ref": "#/$defs/sample"
+      }
+    },
+    "removal": {
+      "description": "The removal mark: the SHA-256 (lower-case hex) of a secret that stays on the phone. Whoever shows the secret later may ask for the issue to be removed.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "via": {
+            "const": "push"
+          }
+        },
+        "required": [
+          "via"
+        ]
+      },
+      "then": {
+        "required": [
+          "app",
+          "label"
+        ],
+        "properties": {
+          "from": false
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "via": {
+            "const": "sms"
+          }
+        },
+        "required": [
+          "via"
+        ]
+      },
+      "then": {
+        "required": [
+          "from"
+        ],
+        "properties": {
+          "app": false,
+          "label": false,
+          "samples": {
+            "items": {
+              "properties": {
+                "title": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "title": {
+          "description": "The title of the notification, or null when it has none. A text message has no title.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "$ref": "#/$defs/noControl",
+              "not": {
+                "pattern": "\\n"
+              }
+            }
+          ]
+        },
+        "text": {
+          "description": "The words. Lines are separated by a line feed (U+000A); there is no other control character.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "$ref": "#/$defs/noControl"
+        }
+      }
+    },
+    "noControl": {
+      "description": "No control character but the line feed, and no line or paragraph separator.",
+      "not": {
+        "pattern": "[\\u0000-\\u0009\\u000B-\\u001F\\u007F\\u0085\\u2028\\u2029]"
+      }
+    },
+    "oneLine": {
+      "description": "No line break anywhere. Some regular-expression engines let \"$\" match just before a line break at the end of a text; this closes that gap for every engine.",
+      "not": {
+        "pattern": "[\\r\\n]"
+      }
+    }
+  }
+}

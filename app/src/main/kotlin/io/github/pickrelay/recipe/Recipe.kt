@@ -120,6 +120,8 @@ data class PushSource(
  * @param reject words that must not be anywhere outside the counterparty: such a text gets no details at all
  * @param rejectIn words a field must not hold: then this rule does not fit and the next is tried
  * @param readiness parsed makes the event's confidence high; a draft, or nothing, low
+ * @param pii which field holds a name, a phone number, an address or an account: what is hidden when a format is
+ *   contributed (give/Giving). Reading does not use it
  */
 @Serializable
 data class Rule(
@@ -133,6 +135,7 @@ data class Rule(
     val reject: List<String>,
     val rejectIn: Map<String, List<String>> = emptyMap(),
     val readiness: Readiness? = null,
+    val pii: Map<String, String> = emptyMap(),
 )
 
 @Serializable

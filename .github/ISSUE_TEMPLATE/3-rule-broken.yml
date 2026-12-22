@@ -1,0 +1,85 @@
+name: "규칙이 깨졌어요 · A rule broke"
+description: "전에는 정리되던 문자 · 알림이 이제 정리되지 않거나 틀리게 정리돼요 · A message that used to be sorted no longer is, or is sorted wrongly"
+title: "규칙이 깨졌어요 · Rule broke: "
+labels: ["rule-broken"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        은행이나 앱이 글의 모양을 바꾸면 규칙이 그 글을 읽지 못합니다. 바뀐 글을 알려 주시면 규칙을 고칩니다.
+        여기에 적은 글은 **모두에게 공개되고 지우기 어렵습니다.** 숫자는 **모두** 자릿수가 같은 다른 숫자로 바꾸고, 이름 · 전화번호 · 주소는 `○○○`로 바꿔 주세요.
+
+        When a bank or an app changes its wording, the rule can no longer read it. Show us the new wording and we'll fix the rule.
+        What you write here is **public and hard to delete.** Replace **every** digit with another one, keeping the shape, and replace names, phone numbers and addresses with `○○○`.
+  - type: input
+    id: institution
+    attributes:
+      label: "기관 또는 앱 · Institution or app"
+      placeholder: "우리은행 · 우리WON뱅킹"
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: "나라 · Country"
+      placeholder: "KR"
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: "받은 길 · Channel"
+      options:
+        - "문자 · Text message"
+        - "앱 알림 · App notification"
+    validations:
+      required: true
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: "지금은 어떻게 되나요 · What happens now"
+      options:
+        - "정리되지 않고 받은 글만 와요 · It arrives as received, not sorted"
+        - "틀리게 정리돼요 · It is sorted wrongly"
+        - "아예 오지 않아요 · It doesn't arrive at all"
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: "레시피와 규칙 · Recipe and rule"
+      description: "알면 적어 주세요. 서버가 받은 값의 recipe와 rule · If you know them: the recipe and rule in what your server received"
+      placeholder: "kr.bank.transactions · woori-3"
+    validations:
+      required: false
+  - type: input
+    id: since
+    attributes:
+      label: "언제부터 · Since when"
+      placeholder: "2027-01"
+    validations:
+      required: false
+  - type: textarea
+    id: sample
+    attributes:
+      label: "바뀐 글(가려서) · The new message, masked"
+      description: "줄바꿈과 띄어쓰기는 그대로 두고, 숫자와 이름만 바꿔 주세요 · Keep line breaks and spaces as they came; change only digits and names"
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: "틀리게 정리됐다면 무엇이 틀렸나요 · If it is sorted wrongly, what is wrong"
+      description: "예: 금액에 잔액이 들어가요 · For example: the balance ends up as the amount"
+    validations:
+      required: false
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: "올리기 전에 · Before you post"
+      options:
+        - label: "숫자를 모두 다른 숫자로 바꿨고, 이름 · 전화번호 · 주소 · 링크는 남기지 않았어요 · I replaced every digit and left no names, phone numbers, addresses or links"
+          required: true
+        - label: "이 글이 모두에게 공개되고 지우기 어렵다는 것을 알아요 · I know this is public and hard to delete"
+          required: true

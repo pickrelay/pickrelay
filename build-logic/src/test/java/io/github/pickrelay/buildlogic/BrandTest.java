@@ -171,6 +171,40 @@ public class BrandTest {
     }
 
     @Test
+    public void readsWhereContributionsGo() throws IOException {
+        String base = json("gives", "com.example.a", "com.example.b");
+        String open = base.substring(0, base.length() - 1) + ",\"give\":";
+        // A brand that takes contributions, with and without the way to post under a GitHub name.
+        Brand.read(brand("gives", open + "{\"repository\":\"example-org/formats\",\"relayUrl\":\"https://give.example.com\","
+                + "\"githubClientId\":\"Iv23liEXAMPLEclientid\"}}"));
+        Brand.read(brand("gives", open + "{\"repository\":\"example-org/formats\",\"relayUrl\":\"https://give.example.com/relay\","
+                + "\"githubClientId\":null}}"));
+        // A brand that takes none.
+        Brand.read(brand("gives", open + "{\"repository\":null,\"relayUrl\":null,\"githubClientId\":null}}"));
+        Brand.read(brand("gives", open + "{}}"));
+        Brand.read(brand("gives", open + "null}"));
+    }
+
+    @Test
+    public void refusesAPlaceForContributionsTheAppCouldNotUse() throws IOException {
+        String base = json("bad", "com.example.a", "com.example.b");
+        String open = base.substring(0, base.length() - 1) + ",\"give\":";
+        String repository = "\"repository\":\"example-org/formats\"";
+        String relay = "\"relayUrl\":\"https://give.example.com\"";
+        assertRefused("bad", open + "{" + repository + ",\"relayUrl\":\"http://give.example.com\"}}", "https://");
+        assertRefused("bad", open + "{" + repository + ",\"relayUrl\":\"https://give.example.com/\"}}", "does not end with a slash");
+        assertRefused("bad", open + "{" + repository + ",\"relayUrl\":\"https://give.example.com/x?y=1\"}}", "https://");
+        assertRefused("bad", open + "{\"repository\":\"https://github.com/example-org/formats\"," + relay + "}}", "owner/name");
+        assertRefused("bad", open + "{\"repository\":\"formats\"," + relay + "}}", "owner/name");
+        assertRefused("bad", open + "{" + repository + "}}", "go together");
+        assertRefused("bad", open + "{" + relay + "}}", "go together");
+        assertRefused("bad", open + "{\"githubClientId\":\"Iv23liEXAMPLEclientid\"}}", "needs .repository");
+        assertRefused("bad", open + "{" + repository + "," + relay + ",\"githubClientId\":\"an id\"}}", "client ID");
+        assertRefused("bad", open + "{" + repository + "," + relay + ",\"sendTo\":\"https://example.com\"}}", "is not a field");
+        assertRefused("bad", open + "\"https://give.example.com\"}", "must be an object");
+    }
+
+    @Test
     public void iconFolderCannotLeaveTheBrandFolder() throws IOException {
         assertRefused("out", json("out", "com.example.a", "com.example.b").replace("\"icon\":\"icon\"", "\"icon\":\"../x\""),
                 "icon");

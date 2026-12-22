@@ -4,16 +4,19 @@
 
 ```
 recipes/
-  list.json              목록에 넣을 레시피 폴더와 차례, 목록의 번호(version)와 확인한 날(published)
+  list.json              목록에 넣을 레시피 폴더와 차례, 목록의 번호(version)와 확인한 날(published), 기부가 어디까지 왔는지(contributions)
   kr/bank/recipe.json    레시피 하나
   kr/bank/tests.json     그 레시피의 시험 글 — "이 글이 오면 이렇게 읽는다"
   …
+  STATUS.md              현황표 — 어느 곳을 어디까지 읽는지. 도구가 만든다(손으로 고치지 않는다)
 ```
 
 - 레시피 파일의 모양: [`contracts/recipe/`](../contracts/recipe/) · 글을 읽는 법: [`contracts/recipe/reading.md`](../contracts/recipe/reading.md)
 - 시험 글의 모양: [`contracts/recipe-tests/`](../contracts/recipe-tests/)
 - 목록이 폰까지 가는 길과 관리자 키 확인: [`contracts/list.md`](../contracts/list.md)
 - 같은 레시피를 서버에서 읽는 해석기(JavaScript · Python): [`parsers/`](../parsers/)
+- 지금 어느 은행 · 앱을 어디까지 읽는지: [현황표](STATUS.md)
+- 기부로 올라오는 글의 모양과 규칙: [`contracts/contribution.md`](../contracts/contribution.md)
 
 ## 레시피를 고치거나 더하려면
 
@@ -44,7 +47,18 @@ recipes/
 
    Node.js(18 이상)와 Python(3.9 이상)이 있어야 한다. 따로 받는 꾸러미는 없다.
 
-6. PR을 보낸다. 4에서 바뀐 두 파일(`parsers/js/recipe-list.json` · `parsers/python/src/pickrelay_parser/recipe-list.json`)도 함께 넣는다.
+6. 현황표를 다시 만든다. 읽는 곳이나 규칙이 바뀌면 표도 바뀐다 — 다시 만들지 않으면 둘째 줄의 시험이 걸린다.
+
+   ```bash
+   node tools/status-table/status-table.mjs --out recipes/STATUS.md
+   ```
+
+   ```bash
+   (cd tools/status-table && node --test)
+   ```
+
+7. PR을 보낸다. 4에서 바뀐 두 파일(`parsers/js/recipe-list.json` · `parsers/python/src/pickrelay_parser/recipe-list.json`)과
+   6에서 바뀐 `recipes/STATUS.md`도 함께 넣는다.
 
 지킬 것(자세한 것은 [`contracts/README.md`](../contracts/README.md)):
 
@@ -54,6 +68,75 @@ recipes/
 - 보낸 번호와 앱의 패키지 이름은 **확인한 것만** 넣고, 어디서 알았는지(`basis`)를 적는다. 짐작한 것은 넣지 않는다.
 - GPL · AGPL이나 라이선스가 없는 곳의 규칙은 가져오지 않는다(사실만 참고한다).
 - 레시피가 **더 많은 번호나 앱을 읽게 되는 변경**은 폰에서 저절로 켜지지 않는다. 이용자가 화면에서 하나씩 허락한다.
+
+## 기부로 올라온 모양을 레시피에 넣을 때
+
+앱에서 올린 기부는 이 저장소의 이슈로 온다(이름표 `contribution`). **가린 글**이다 — 가린 낱말은 `○○○`이고, 숫자는 자릿수와 모양만 같은 다른 숫자다.
+
+1. 이슈의 글로 규칙(정규식)을 만들거나 고치고, **모양만 같게 지어낸 글**을 `tests.json`에 넣는다. 이슈의 글을 그대로 옮겨 넣지 않는다 —
+   가린 글이라도 실제로 받은 글에서 나온 것이고, 올린 사람이 지워 달라고 하면 이슈는 지워져도 저장소에 넣은 글은 남는다.
+2. 실제로 받은 글에서 나온 모양으로 확인했으면 그 규칙의 `readiness`를 `parsed`로 둔다. 문서만 보고 짐작한 규칙은 `draft`다.
+3. 위 '레시피를 고치거나 더하려면'의 3~7을 한다.
+4. 목록을 내놓을 때(아래) 그 기부가 어디까지 왔는지를 `list.json`에 적는다 — 올린 사람의 폰이 '내 기부'에서 이것을 본다.
+
+## 기부가 어디까지 왔는지 적기 (관리자만)
+
+`list.json`의 `contributions`에 **이슈 번호**마다 한 줄을 적는다. 기부가 하나도 없는 동안에는 이 칸을 두지 않는다.
+
+```json
+{
+  "schema": 1,
+  "version": 2,
+  "published": "2027-01-15",
+  "recipes": ["kr/bank", "kr/card", "global/messenger"],
+  "contributions": {
+    "128": { "state": "added", "recipe": "kr.bank.transactions", "app": "com.nonghyup.nhallonebank" },
+    "131": { "state": "making" },
+    "140": { "state": "known", "recipe": "kr.bank.transactions", "from": "15882100" },
+    "152": { "state": "removed" }
+  }
+}
+```
+
+| `state` | 뜻 | 올린 사람의 폰에 보이는 것 |
+|---|---|---|
+| (줄이 없음) | 아직 보지 않았다 | 검토 전 |
+| `making` | 규칙을 만드는 중 | 규칙 만드는 중 |
+| `added` | 이 목록의 레시피에 들어갔다. `recipe`(레시피의 `id`)를 꼭 적는다 | 레시피에 들어감. 그 폰이 아직 읽지 않는 앱이면 '내 기부' 맨 위에 켜 보라는 카드가 뜬다 |
+| `known` | 레시피가 이미 읽는 모양이다 | 이미 읽는 모양이라 확인한 건수에 더했다는 글 |
+| `removed` | 올린 사람이 부탁해서 이슈를 지웠다 | 지워짐 |
+
+- `app`(패키지 이름)이나 `from`(보낸 번호)은 그 기부가 레시피의 **어느 줄**이 됐는지다. 둘 가운데 하나만 적고, 적을 때는 `recipe`도 적는다.
+  레시피가 새 번호나 앱을 더 읽으려 할 때(앱의 '레시피 업데이트' 화면) "내가 기부한 모양이에요" · "서로 다른 기부 n건으로 확인했어요"를 이것으로 센다.
+- 누가 올렸는지는 적지 않는다(적을 칸도 없다). 폰은 **자기가 올린 번호만** 여기서 찾는다.
+- 잘못 적으면 목록을 만드는 도구가 멈추고 어느 줄이 왜 틀렸는지 알려 준다 — 번호가 아닌 이름, 모르는 `state`, 목록에 없는 레시피, `recipe`가 없는 `added`, `app`과 `from`을 함께 적은 줄.
+- 고친 것은 **목록을 내놓아야** 폰에 간다(아래 '목록 내놓기'). 이슈를 지워 달라는 부탁을 처리하는 순서는 [`relay/README.md`](../relay/README.md)의 '관리자가 할 일'.
+
+## 현황표
+
+[`STATUS.md`](STATUS.md)는 레시피 파일에서 **도구가 만드는 표**다. 레시피가 읽는 곳마다 한 줄이고, 줄마다 셋 가운데 하나다 —
+✅ 규칙이 있어 금액 · 이름까지 나눠서 보낸다 · 🟡 규칙이 초안뿐이다 · 📨 규칙이 없어 받은 글 그대로 보낸다.
+어느 줄이 어느 것인지는 글을 읽는 법([`reading.md`](../contracts/recipe/reading.md) §5)과 같은 규칙으로 정한다.
+
+저장소에 둔 표는 **레시피가 말하는 것만** 담는다 — 그래서 레시피가 그대로면 언제 만들어도 같은 파일이고, 시험이 '표가 지금 레시피와 같은지'를 볼 수 있다.
+목록의 번호와 날짜도 넣지 않았다 — 목록을 내놓을 때마다 표를 다시 만들 일이 없다.
+
+**기다리는 기부까지 세려면** 열린 이슈를 파일로 받아 도구에 넘긴다. 도구는 인터넷에 나가지 않고 파일만 읽는다.
+이슈를 받는 첫 줄은 [GitHub CLI](https://cli.github.com/)(`gh`)에 로그인한 사람이 실행한다. `<조직>/<저장소>`는 이 저장소의 GitHub 이름이다.
+
+```bash
+gh issue list --repo <조직>/<저장소> --state open --limit 1000 --json number,title,body,labels > issues.json
+```
+
+```bash
+node tools/status-table/status-table.mjs --issues issues.json --out status-with-issues.md
+```
+
+이렇게 만든 표에는 세 가지가 더 나온다 — 레시피 줄마다 기다리는 기부 건수와 이슈 번호 · 아직 어느 레시피도 읽지 않는 곳의 기부(많은 곳부터) · '모양 구함' 이슈.
+세는 것은 앱(또는 중계)이 만든 모양 그대로인 이슈뿐이다. 손으로 쓰거나 고친 것은 "사람이 읽어야 한다"로 따로 센다.
+이슈에 적힌 글은 표에 글자 그대로만 나온다(링크나 꾸밈으로 읽히지 않는다). 두 파일(`issues.json` · `status-with-issues.md`)은 저장소에 넣지 않는다.
+
+이 표를 날마다 저절로 만들어 누리집(Pages)에 올리는 일은 저장소가 GitHub에 올라간 뒤에 한다.
 
 ## 목록이 폰까지 가는 두 길
 

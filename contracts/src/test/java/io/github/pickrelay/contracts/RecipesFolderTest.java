@@ -78,7 +78,7 @@ public class RecipesFolderTest {
         Iterator<String> names = list.fieldNames();
         while (names.hasNext()) {
             String name = names.next();
-            assertTrue("recipes/list.json: unknown field " + name, Set.of("schema", "version", "published", "recipes").contains(name));
+            assertTrue("recipes/list.json: unknown field " + name, Set.of("schema", "version", "published", "recipes", "contributions").contains(name));
         }
         List<String> folders = new ArrayList<>();
         for (JsonNode folder : list.path("recipes")) {

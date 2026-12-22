@@ -1,0 +1,88 @@
+{
+  "app-name-as-package.json": [
+    "/app pattern"
+  ],
+  "app-notification-with-sender.json": [
+    "/from false"
+  ],
+  "app-notification-without-app.json": [
+    "/ required(app)"
+  ],
+  "app-notification-without-label.json": [
+    "/ required(label)"
+  ],
+  "app-version-added.json": [
+    "/ additionalProperties(appVersion)"
+  ],
+  "country-in-small-letters.json": [
+    "/country pattern"
+  ],
+  "eleven-samples.json": [
+    "/samples maxItems"
+  ],
+  "label-ends-with-space.json": [
+    "/label pattern"
+  ],
+  "label-too-long.json": [
+    "/label maxLength"
+  ],
+  "label-with-backtick.json": [
+    "/label pattern"
+  ],
+  "language-as-name.json": [
+    "/language pattern"
+  ],
+  "no-removal.json": [
+    "/ required(removal)"
+  ],
+  "no-samples.json": [
+    "/samples minItems"
+  ],
+  "removal-in-capitals.json": [
+    "/removal pattern"
+  ],
+  "sample-with-time.json": [
+    "/samples/0 additionalProperties(receivedAt)"
+  ],
+  "sample-without-text.json": [
+    "/samples/0 required(text)"
+  ],
+  "text-message-from-mobile-number.json": [
+    "/from oneOf",
+    "/from pattern"
+  ],
+  "text-message-from-number-with-country.json": [
+    "/from oneOf",
+    "/from pattern"
+  ],
+  "text-message-with-app.json": [
+    "/app false",
+    "/label false"
+  ],
+  "text-message-with-title.json": [
+    "/samples/0/title type"
+  ],
+  "text-message-without-sender.json": [
+    "/ required(from)"
+  ],
+  "text-too-long.json": [
+    "/samples/0/text maxLength"
+  ],
+  "text-with-tab.json": [
+    "/samples/0/text not"
+  ],
+  "title-with-line-break.json": [
+    "/samples/0/title not",
+    "/samples/0/title oneOf",
+    "/samples/0/title type"
+  ],
+  "type-v2.json": [
+    "/type const"
+  ],
+  "via-email.json": [
+    "/via enum"
+  ],
+  "where-to-send-added.json": [
+    "/ additionalProperties(repository)"
+  ]
+}

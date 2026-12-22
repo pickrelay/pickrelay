@@ -1,25 +1,39 @@
 package io.github.pickrelay.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -32,9 +46,27 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
+import io.github.pickrelay.app.Live
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Route
+import io.github.pickrelay.app.appNamer
+import io.github.pickrelay.app.bookNow
+import io.github.pickrelay.app.fromDb
+import io.github.pickrelay.app.givenNow
 import io.github.pickrelay.fake.SampleRecipes
+import io.github.pickrelay.give.Draft
+import io.github.pickrelay.give.GiveClient
+import io.github.pickrelay.give.GiveFail
+import io.github.pickrelay.give.GiveState
+import io.github.pickrelay.give.Giving
+import io.github.pickrelay.give.Masking
+import io.github.pickrelay.permission.Permissions
+import io.github.pickrelay.relay.KeptWords
+import io.github.pickrelay.security.BoxUnavailable
+import io.github.pickrelay.security.unwrapString
+import io.github.pickrelay.store.RelayDb
+import io.github.pickrelay.store.StoreJson
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.PickScaffold
 import io.github.pickrelay.ui.kit.PrimaryButton
@@ -51,6 +83,10 @@ import io.github.pickrelay.ui.kit.widestText
 import io.github.pickrelay.ui.theme.Pick
 import io.github.pickrelay.ui.theme.Type
 import io.github.pickrelay.ui.theme.ts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.security.SecureRandom
 import java.util.Locale
 
 // The notification whose format is contributed: a delivery notice that came through a messenger app.
@@ -59,7 +95,7 @@ private const val DonatePackage = "com.kakao.talk"
 private const val DonateCountry = "KR"
 private const val DonateLanguage = "ko"
 private const val DonateHead = "CJ대한통운"
-private val DonateWords = listOf("홍길동", "고객님의", "상품이", "오늘", "17~19시에", "도착할", "예정입니다.", "운송장 5820-1174-3096")
+private val DonateSampleWords = listOf("홍길동", "고객님의", "상품이", "오늘", "17~19시에", "도착할", "예정입니다.", "운송장 5820-1174-3096")
 
 /** The code GitHub gives for "post with my GitHub name", and how long it can be used. */
 private const val DonateCode = "WDJB-MJHT"
@@ -73,12 +109,27 @@ private val DonateColumnGap = 14.dp
 private enum class DonateStep { Ready, Code, Sent }
 
 /**
+ * A word of the preview as the screen draws it.
+ *
+ * @param locked it stays hidden whatever is pressed: a link or a mail address
+ * @param newLine it begins a new line of the notification
+ */
+private class DonateWord(val text: String, val hidden: Boolean, val locked: Boolean = false, val newLine: Boolean = false, val onFlip: () -> Unit)
+
+/**
  * Screen 13 — "This is what goes public". Before the format of a notification is contributed, the person
  * sees exactly what will be posted (app, country, title, text) and can hide more words by pressing them.
  * It is posted without a name, or with their GitHub name after they entered a code on GitHub.
+ *
+ * @param app in the real app: the package name of the app whose notification is contributed
  */
 @Composable
-fun DonateScreen() {
+fun DonateScreen(app: String? = null) {
+    val live = LocalWorld.current.live
+    if (live != null) {
+        DonateLive(live, app)
+        return
+    }
     val nav = LocalNav.current
     val locale = currentLocale
     var step by rememberSaveable { mutableStateOf(DonateStep.Ready) }
@@ -86,45 +137,260 @@ fun DonateScreen() {
     // One bit per word of the text. The name was hidden before the screen opened.
     var hiddenWords by rememberSaveable { mutableIntStateOf(1) }
     val sent = step == DonateStep.Sent
-    val place = SampleRecipes.countryName(DonateCountry, locale) + ", " + Locale.forLanguageTag(DonateLanguage).getDisplayLanguage(locale)
 
-    PickScaffold(
-        topBar = { TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) },
-        bottomBar = {
-            when (step) {
-                DonateStep.Ready -> {
-                    PrimaryButton(text = t(R.string.give_send), onClick = { step = DonateStep.Sent }, tone = Tone.Blue)
-                    TextButton(text = t(R.string.give_send_github), onClick = { step = DonateStep.Code })
-                }
-                DonateStep.Code -> {
-                    Column(
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Txt(t(R.string.give_code), style = ts(17, 700, 1.4))
-                        Txt(t(R.string.give_code_why, "min" to DonateCodeMinutes), style = Type.note, color = Pick.colors.sub)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .padding(vertical = 4.dp)
-                            .fillMaxWidth()
-                            .heightIn(min = 64.dp)
-                            .background(Pick.colors.box, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Txt(DonateCode, style = ts(28, 700, tracking = 0.08), align = TextAlign.Center)
-                    }
-                    // Will copy the code and open GitHub's page for entering it; it is posted once the person allowed it there.
-                    PrimaryButton(text = t(R.string.give_code_open), onClick = { step = DonateStep.Sent }, tone = Tone.Blue)
-                    TextButton(text = t(R.string.common_cancel), onClick = { step = DonateStep.Ready })
-                }
-                DonateStep.Sent -> {
-                    PrimaryButton(text = t(R.string.give_see), onClick = { nav.go(Route.MyDonations) })
-                    TextButton(text = t(R.string.common_done), onClick = { nav.backTo(Route.AppDetail()) })
-                }
-            }
+    DonateFrame(
+        sent = sent,
+        editable = !sent,
+        appName = DonateAppName,
+        pkg = DonatePackage,
+        place = donatePlace(DonateCountry, DonateLanguage, locale),
+        head = listOf(DonateWord(DonateHead, headHidden) { headHidden = !headHidden }),
+        body = DonateSampleWords.mapIndexed { index, word ->
+            val bit = 1 shl index
+            DonateWord(word, (hiddenWords and bit) != 0) { hiddenWords = hiddenWords xor bit }
         },
+        onBack = { nav.back() },
+    ) {
+        when (step) {
+            DonateStep.Ready -> {
+                PrimaryButton(text = t(R.string.give_send), onClick = { step = DonateStep.Sent }, tone = Tone.Blue)
+                TextButton(text = t(R.string.give_send_github), onClick = { step = DonateStep.Code })
+            }
+            // Will copy the code and open GitHub's page for entering it; it is posted once the person allowed it there.
+            DonateStep.Code -> DonateCodeBar(DonateCode, DonateCodeMinutes, onOpen = { step = DonateStep.Sent }, onCancel = { step = DonateStep.Ready })
+            DonateStep.Sent -> {
+                PrimaryButton(text = t(R.string.give_see), onClick = { nav.go(Route.MyDonations) })
+                TextButton(text = t(R.string.common_done), onClick = { nav.backTo(Route.AppDetail()) })
+            }
+        }
+    }
+}
+
+/** "대한민국, 한국어": the country and the language a format is posted with. */
+private fun donatePlace(country: String, language: String, locale: Locale): String {
+    val where = SampleRecipes.countryName(country, locale)
+    val spoken = Locale.forLanguageTag(language).getDisplayLanguage(locale)
+    return if (spoken.isEmpty()) where else "$where, $spoken"
+}
+
+/** The preview kept while the person may come back to it. Never in saved state: it holds words of a notification. */
+private const val DonateMemory = "give.preview"
+
+/** How many of an app's newest kept notifications are looked through for one to contribute. */
+private const val DonateLook = 200
+
+/**
+ * The preview with what the person hid so far. It lives in the app's memory ([Live.memory]) while the screen may
+ * come back: the phone was turned, or the person went to the browser to approve the code.
+ */
+private class DonateHeld(val preview: Giving.Preview) {
+    val headHidden = mutableStateListOf<Boolean>().apply { addAll(preview.head.map { it.hidden }) }
+    val bodyHidden = mutableStateListOf<Boolean>().apply { addAll(preview.body.map { it.hidden }) }
+
+    /** What is posted when a button is pressed now: exactly what the chips show. */
+    fun draft(): Draft = preview.draft({ headHidden[it] }, { bodyHidden[it] })
+}
+
+/**
+ * The notifications kept of [app] that have words, the newest first. One whose words Android hid has none, and one
+ * that only shows something going on (music, a download) is no alert whose format helps anyone.
+ */
+internal fun giveCandidates(live: Live, db: RelayDb, app: String): List<Giving.Candidate> {
+    val box = live.relay.box
+    return db.keptOf(app, DonateLook).mapNotNull { row ->
+        if (row.redacted || row.ongoing) return@mapNotNull null
+        val words = try {
+            box.unwrapString(row.box)?.let { StoreJson.decodeFromString(KeptWords.serializer(), it) }
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+        val text = words?.text?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        Giving.Candidate(row.at, words.title?.takeIf { it.isNotBlank() }, text, words.chat)
+    }
+}
+
+/**
+ * What this build offers to contribute of the kept notifications of [app]; null for the moment before it was read.
+ * A build that names no place for contributions offers nothing.
+ */
+@Composable
+internal fun Live.giveOffer(app: String): Giving.Offer? {
+    val book = bookNow()
+    val given = givenNow()
+    return fromDb(app, book, given) { db ->
+        if (book == null || given == null || !relay.givePlace.takes) return@fromDb Giving.Offer.None
+        Giving.offer(book, app, giveCandidates(this, db, app), given.items.filter { it.app == app }.mapNotNull { it.source }.toSet())
+    }
+}
+
+/**
+ * Leaves what an earlier visit to the preview left behind, before a new one starts from the list of an app: a
+ * result that was shown, or a code that waits for nobody any more.
+ */
+internal fun Live.startGiving() {
+    giver.reset()
+    memory.remove(DonateMemory)
+}
+
+/**
+ * Screen 13 in the real app: the newest kept notification of [app] that may be contributed, masked on this phone
+ * before anything is shown. What the chips show when a button is pressed is what is posted, word for word; while it
+ * is on its way nothing can be changed any more.
+ */
+@Composable
+private fun DonateLive(live: Live, app: String?) {
+    val nav = LocalNav.current
+    val context = LocalContext.current
+    val locale = currentLocale
+    val nameOf = live.appNamer()
+    val state by live.giver.state.collectAsState()
+    val leave = { if (!nav.back()) nav.restart(Route.Keep()) }
+    // Made once, then kept: a new notification that comes while the person reads must not change what they look at.
+    val held by produceState(live.memory[DonateMemory] as? DonateHeld, live, app) {
+        if (app == null || value?.preview?.app == app) return@produceState
+        val made = withContext(Dispatchers.IO) {
+            try {
+                val relay = live.relay
+                if (!relay.givePlace.takes) return@withContext null
+                val book = relay.recipes.read()
+                val given = relay.given.read().items.filter { it.app == app }.mapNotNull { it.source }.toSet()
+                val offer = live.read { db -> Giving.offer(book, app, giveCandidates(live, db, app), given) } as? Giving.Offer.Give
+                offer?.let { Giving.preview(book, app, nameOf(app), it.of, homeCountry(context).code, locale, SecureRandom()) }
+            } catch (e: BoxUnavailable) {
+                null
+            } catch (e: IOException) {
+                null
+            }
+        }
+        if (made == null) {
+            // Nothing of this app can be contributed (any more): there is nothing to show.
+            leave()
+        } else {
+            value = DonateHeld(made).also { live.memory[DonateMemory] = it }
+        }
+    }
+    val now = held
+    if (app == null || now == null || now.preview.app != app) {
+        // Nothing in the real app leads here without an app; and the moment before the notification was read.
+        if (app == null) LaunchedEffect(Unit) { leave() }
+        PickScaffold(topBar = { TopBar(onBack = leave, backLabel = t(R.string.common_back)) }) {}
+        return
+    }
+    val preview = now.preview
+    val editable = state == GiveState.Idle || state is GiveState.Failed
+    val named = remember(live) { live.relay.givePlace.takesNamed }
+    fun words(list: List<Masking.Word>, hidden: MutableList<Boolean>): List<DonateWord> = list.mapIndexed { index, word ->
+        DonateWord(word.text, hidden[index] || word.locked, word.locked, word.joined == Masking.Joined.LINE) { hidden[index] = !hidden[index] }
+    }
+
+    DonateFrame(
+        sent = state is GiveState.Sent,
+        editable = editable,
+        appName = preview.label,
+        pkg = preview.app,
+        place = donatePlace(preview.country, preview.language, locale),
+        head = words(preview.head, now.headHidden),
+        body = words(preview.body, now.bodyHidden),
+        onBack = leave,
+    ) {
+        when (val s = state) {
+            GiveState.Idle, is GiveState.Failed -> {
+                if (s is GiveState.Failed) {
+                    DestinationAlert(
+                        t(
+                            when (s.why) {
+                                GiveFail.OFFLINE -> R.string.give_failed
+                                GiveFail.BUSY -> R.string.give_busy
+                                GiveFail.LATE -> R.string.give_code_late
+                            },
+                        ),
+                    )
+                }
+                PrimaryButton(text = t(R.string.give_send), onClick = { live.giver.post(now.draft()) }, tone = Tone.Blue)
+                if (named) TextButton(text = t(R.string.give_send_github), onClick = { live.giver.postNamed(now.draft()) })
+            }
+            GiveState.Sending -> PrimaryButton(
+                text = t(R.string.give_sending),
+                onClick = {},
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                enabled = false,
+                tone = Tone.Blue,
+            )
+            is GiveState.Code -> DonateCodeBar(
+                code = s.code,
+                minutes = s.minutes,
+                onOpen = {
+                    copyCode(context, s.code)
+                    // Always GitHub's own page, in the phone's internet app: this app shows no web page itself.
+                    Permissions.open(context, Intent(Intent.ACTION_VIEW, Uri.parse(GiveClient.CODE_PAGE)), fallback = null)
+                },
+                onCancel = { live.giver.reset() },
+            )
+            is GiveState.Sent -> {
+                PrimaryButton(text = t(R.string.give_see), onClick = { nav.go(Route.MyDonations) })
+                TextButton(text = t(R.string.common_done), onClick = leave)
+            }
+        }
+    }
+}
+
+/** Puts the code on the clipboard, for pasting it into GitHub's page. It is no secret: it only works with the person's approval there. */
+private fun copyCode(context: Context, code: String) {
+    val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
+    try {
+        clipboard.setPrimaryClip(ClipData.newPlainText("", code))
+    } catch (e: RuntimeException) {
+        // Some phones refuse the clipboard to an app that is not in front any more; the code is on the screen too.
+    }
+}
+
+/** The bottom of the screen while GitHub waits for the code: what to do, the code, and the two buttons. */
+@Composable
+private fun ColumnScope.DonateCodeBar(code: String, minutes: Int, onOpen: () -> Unit, onCancel: () -> Unit) {
+    Column(
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Txt(t(R.string.give_code), style = ts(17, 700, 1.4))
+        Txt(t(R.string.give_code_why, "min" to minutes), style = Type.note, color = Pick.colors.sub)
+    }
+    Box(
+        modifier = Modifier
+            .padding(vertical = 4.dp)
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .background(Pick.colors.box, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Txt(code, style = ts(28, 700, tracking = 0.08), align = TextAlign.Center)
+    }
+    PrimaryButton(text = t(R.string.give_code_open), onClick = onOpen, tone = Tone.Blue)
+    TextButton(text = t(R.string.common_cancel), onClick = onCancel)
+}
+
+/**
+ * The screen itself, the same for the sample of the design and for the real app.
+ *
+ * @param sent it was posted: the title says so, and what is no longer needed is gone
+ * @param editable words can still be hidden and shown
+ * @param head the words of the title; empty when the notification has none, and then the row is left out
+ */
+@Composable
+private fun DonateFrame(
+    sent: Boolean,
+    editable: Boolean,
+    appName: String,
+    pkg: String,
+    place: String,
+    head: List<DonateWord>,
+    body: List<DonateWord>,
+    onBack: () -> Unit,
+    bottomBar: @Composable ColumnScope.() -> Unit,
+) {
+    PickScaffold(
+        topBar = { TopBar(onBack = onBack, backLabel = t(R.string.common_back)) },
+        bottomBar = bottomBar,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Txt(
@@ -145,7 +411,8 @@ fun DonateScreen() {
                 // The longest word must fit on one line next to the names (a word keeps 10 at each side);
                 // when it cannot, every name goes above its value and the words get the whole width.
                 val stacked = mustStack(
-                    pairs = (DonateWords + DonateHead).map { "" to it },
+                    // (A link or a mail address is never shown, however long it is.)
+                    pairs = (body + head).map { "" to if (it.locked) Masking.HIDDEN else it.text },
                     firstStyle = Type.note,
                     secondStyle = DonateWordStyle,
                     width = maxWidth - 20.dp,
@@ -155,27 +422,17 @@ fun DonateScreen() {
                 DonateGrid(rowGap = 10.dp, columnGap = DonateColumnGap, stacked = stacked) {
                     DonateLabel(names[0])
                     Column {
-                        Txt(DonateAppName, style = DonateValueStyle)
-                        Txt(DonatePackage, style = Type.note, color = Pick.colors.blueSub)
+                        Txt(appName, style = DonateValueStyle)
+                        Txt(pkg, style = Type.note, color = Pick.colors.blueSub)
                     }
                     DonateLabel(names[1])
                     Txt(place, style = DonateValueStyle)
-                    DonateLabel(names[2], besideChips = !stacked)
-                    DonateWrap(gap = 6.dp) {
-                        DonateChip(word = DonateHead, hidden = headHidden, enabled = !sent, onFlip = { headHidden = !headHidden })
+                    if (head.isNotEmpty()) {
+                        DonateLabel(names[2], besideChips = !stacked)
+                        DonateWords(head, editable)
                     }
                     DonateLabel(names[3], besideChips = !stacked)
-                    DonateWrap(gap = 6.dp) {
-                        DonateWords.forEachIndexed { index, word ->
-                            val bit = 1 shl index
-                            DonateChip(
-                                word = word,
-                                hidden = (hiddenWords and bit) != 0,
-                                enabled = !sent,
-                                onFlip = { hiddenWords = hiddenWords xor bit },
-                            )
-                        }
-                    }
+                    DonateWords(body, editable)
                 }
             }
         }
@@ -193,6 +450,18 @@ fun DonateScreen() {
                 Txt(t(R.string.give_warn), style = ts(16, 700), color = Pick.colors.orangeDeep)
                 Txt(t(R.string.give_warn_why), style = Type.note, color = Pick.colors.orangeSub)
             }
+        }
+    }
+}
+
+/** The words of the title or the text, one chip each, filling lines as words do. */
+@Composable
+private fun DonateWords(words: List<DonateWord>, editable: Boolean) {
+    DonateWrap(gap = 6.dp) {
+        for (word in words) {
+            // Nothing to see, as wide as a line: what comes after it starts a new line.
+            if (word.newLine) Spacer(Modifier.fillMaxWidth().height(0.dp))
+            DonateChip(word = word.text, hidden = word.hidden, enabled = editable && !word.locked, onFlip = word.onFlip)
         }
     }
 }

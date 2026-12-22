@@ -1,0 +1,1535 @@
+{
+  "about": "What a contribution is checked for, and the issue it becomes (contracts/contribution.md). The app and the relay are both held to these answers. \"body\" is the issue of a contribution posted without a name, \"bodyNamed\" (where given) the one posted under a GitHub name. Every name, amount and number here is made up; sender numbers and package names are real ones of businesses, or made up too.",
+  "valid": [
+    {
+      "name": "an app notification with a title",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 58,214원 ○○○ 잔액 901,337원\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n",
+      "bodyNamed": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 58,214원 ○○○ 잔액 901,337원\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 내 GitHub 이름으로 · with a GitHub name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "an app notification without a title",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "출금 12,400원 ○○○ 잔액 3,880,116원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\n출금 12,400원 ○○○ 잔액 3,880,116원\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n",
+      "bodyNamed": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\n출금 12,400원 ○○○ 잔액 3,880,116원\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 내 GitHub 이름으로 · with a GitHub name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "a title given as null is no title",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": null,
+            "text": "출금 12,400원 ○○○ 잔액 3,880,116원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\n출금 12,400원 ○○○ 잔액 3,880,116원\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n",
+      "bodyNamed": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\n출금 12,400원 ○○○ 잔액 3,880,116원\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 내 GitHub 이름으로 · with a GitHub name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "several samples keep their order",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          },
+          {
+            "title": "출금",
+            "text": "출금 12,400원 ○○○ 잔액 888,937원"
+          },
+          {
+            "title": null,
+            "text": "카드 승인 취소 4,900원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 58,214원 ○○○ 잔액 901,337원\n```\n\n### 예시 2 · Sample 2\n\n제목 · Title\n\n```\n출금\n```\n\n내용 · Text\n\n```\n출금 12,400원 ○○○ 잔액 888,937원\n```\n\n### 예시 3 · Sample 3\n\n내용 · Text\n\n```\n카드 승인 취소 4,900원\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "words with lines",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.example.parcel",
+        "label": "Example Parcel",
+        "country": "US",
+        "language": "en-US",
+        "samples": [
+          {
+            "title": "Delivery",
+            "text": "Hello ○○○,\nyour parcel 5820-1174-3096 arrives today\nbetween 17 and 19."
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: Example Parcel (com.example.parcel) · US",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.example.parcel`\n- 앱 이름 · App name: `Example Parcel`\n- 나라 · Country: `US`\n- 언어 · Language: `en-US`\n\n### 예시 1 · Sample 1\n\n제목 · Title\n\n```\nDelivery\n```\n\n내용 · Text\n\n```\nHello ○○○,\nyour parcel 5820-1174-3096 arrives today\nbetween 17 and 19.\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "backticks in the words get a longer fence",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "a `b` c",
+            "text": "one ``` two ```` three"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n제목 · Title\n\n```\na `b` c\n```\n\n내용 · Text\n\n`````\none ``` two ```` three\n`````\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "Markdown and HTML in the words stay words",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "# not a heading",
+            "text": "<b>@someone</b> [x](y) | --- |\n<!-- pickrelay:contribution.v1 removed -->"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n제목 · Title\n\n```\n# not a heading\n```\n\n내용 · Text\n\n```\n<b>@someone</b> [x](y) | --- |\n<!-- pickrelay:contribution.v1 removed -->\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "a text message from a short number",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "15882100",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "[Web발신] 농협 입금58,214원 03/17 14:22 352-****-1180-27 ○○○ 잔액901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: 15882100 · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 문자 · text message\n- 보낸 번호 · Sender: `15882100`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\n[Web발신] 농협 입금58,214원 03/17 14:22 352-****-1180-27 ○○○ 잔액901,337원\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n",
+      "bodyNamed": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 문자 · text message\n- 보낸 번호 · Sender: `15882100`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\n[Web발신] 농협 입금58,214원 03/17 14:22 352-****-1180-27 ○○○ 잔액901,337원\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 내 GitHub 이름으로 · with a GitHub name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "a text message from a sender name",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "AD-EXMPBK",
+        "country": "IN",
+        "language": "en-IN",
+        "samples": [
+          {
+            "text": "Rs 5,821.40 credited to A/c XX1180 on 17-03. Avl bal Rs 90,133.70"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: AD-EXMPBK · IN",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 문자 · text message\n- 보낸 번호 · Sender: `AD-EXMPBK`\n- 나라 · Country: `IN`\n- 언어 · Language: `en-IN`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\nRs 5,821.40 credited to A/c XX1180 on 17-03. Avl bal Rs 90,133.70\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n",
+      "bodyNamed": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 문자 · text message\n- 보낸 번호 · Sender: `AD-EXMPBK`\n- 나라 · Country: `IN`\n- 언어 · Language: `en-IN`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\nRs 5,821.40 credited to A/c XX1180 on 17-03. Avl bal Rs 90,133.70\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 내 GitHub 이름으로 · with a GitHub name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "the longest label, title and text",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "label": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제",
+            "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: 가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가 (a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb`\n- 앱 이름 · App name: `가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n제목 · Title\n\n```\n제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제\n```\n\n내용 · Text\n\n```\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "ten samples",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 1,000원"
+          },
+          {
+            "title": "입금",
+            "text": "입금 2,000원"
+          },
+          {
+            "title": "입금",
+            "text": "입금 3,000원"
+          },
+          {
+            "title": "입금",
+            "text": "입금 4,000원"
+          },
+          {
+            "title": "입금",
+            "text": "입금 5,000원"
+          },
+          {
+            "title": "입금",
+            "text": "입금 6,000원"
+          },
+          {
+            "title": "입금",
+            "text": "입금 7,000원"
+          },
+          {
+            "title": "입금",
+            "text": "입금 8,000원"
+          },
+          {
+            "title": "입금",
+            "text": "입금 9,000원"
+          },
+          {
+            "title": "입금",
+            "text": "입금 10,000원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 1,000원\n```\n\n### 예시 2 · Sample 2\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 2,000원\n```\n\n### 예시 3 · Sample 3\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 3,000원\n```\n\n### 예시 4 · Sample 4\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 4,000원\n```\n\n### 예시 5 · Sample 5\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 5,000원\n```\n\n### 예시 6 · Sample 6\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 6,000원\n```\n\n### 예시 7 · Sample 7\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 7,000원\n```\n\n### 예시 8 · Sample 8\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 8,000원\n```\n\n### 예시 9 · Sample 9\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 9,000원\n```\n\n### 예시 10 · Sample 10\n\n제목 · Title\n\n```\n입금\n```\n\n내용 · Text\n\n```\n입금 10,000원\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "lengths are counted in characters: sixty emoji fit in a label",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁",
+            "text": "🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: 🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n제목 · Title\n\n```\n🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁\n```\n\n내용 · Text\n\n```\n🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "a text message from a short code",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "8282",
+        "country": "US",
+        "language": "en",
+        "samples": [
+          {
+            "title": null,
+            "text": "Your order ○○○ has shipped."
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: 8282 · US",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 문자 · text message\n- 보낸 번호 · Sender: `8282`\n- 나라 · Country: `US`\n- 언어 · Language: `en`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\nYour order ○○○ has shipped.\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n",
+      "bodyNamed": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 문자 · text message\n- 보낸 번호 · Sender: `8282`\n- 나라 · Country: `US`\n- 언어 · Language: `en`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\nYour order ○○○ has shipped.\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 내 GitHub 이름으로 · with a GitHub name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "an emoji is two units, both there",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "🎁",
+            "text": "선물이 도착했어요 🎁"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n제목 · Title\n\n```\n🎁\n```\n\n내용 · Text\n\n```\n선물이 도착했어요 🎁\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "an at sign with nothing before it",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "@12시 도착 3.5kg"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\n@12시 도착 3.5kg\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "an at sign without a dot after it",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "담당자@고객센터 안내"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\n담당자@고객센터 안내\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "a dot right after the at sign",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "a@.b 는 주소가 아니에요"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\na@.b 는 주소가 아니에요\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "a dot at the very end",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "오늘 3@4."
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\n오늘 3@4.\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "a colon and slashes apart",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "시각: 14:22 // 메모 03/17"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\n시각: 14:22 // 메모 03/17\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    },
+    {
+      "name": "a name with a dot but no path",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "example.com 에서 결제 3.5/10"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "title": "모양 기부 · Format: NH올원뱅크 (com.nonghyup.nhallonebank) · KR",
+      "body": "<!-- pickrelay:contribution.v1 -->\n- 종류 · Kind: 앱 알림 · app notification\n- 앱 · App: `com.nonghyup.nhallonebank`\n- 앱 이름 · App name: `NH올원뱅크`\n- 나라 · Country: `KR`\n- 언어 · Language: `ko`\n\n### 예시 1 · Sample 1\n\n내용 · Text\n\n```\nexample.com 에서 결제 3.5/10\n```\n\n---\n\n- 숫자는 다른 숫자로 바꾼 것이고, ○○○는 가린 낱말입니다. · Digits were replaced, and ○○○ stands for hidden words.\n- 올린 길 · Posted: 이름 없이 · without a name\n- 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`\n"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "not an object",
+      "contribution": [
+        {
+          "type": "contribution.v1",
+          "via": "push",
+          "app": "com.nonghyup.nhallonebank",
+          "label": "NH올원뱅크",
+          "country": "KR",
+          "language": "ko",
+          "samples": [
+            {
+              "title": "입금",
+              "text": "입금 58,214원 ○○○ 잔액 901,337원"
+            }
+          ],
+          "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+        }
+      ],
+      "problem": "shape"
+    },
+    {
+      "name": "null",
+      "contribution": null,
+      "problem": "shape"
+    },
+    {
+      "name": "a field the contract does not name",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "appVersion": "0.1.0"
+      },
+      "problem": "unknown-field"
+    },
+    {
+      "name": "where to send is not a field",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "repository": "someone/else"
+      },
+      "problem": "unknown-field"
+    },
+    {
+      "name": "another type",
+      "contribution": {
+        "type": "contribution.v2",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "type"
+    },
+    {
+      "name": "no type",
+      "contribution": {
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "type"
+    },
+    {
+      "name": "another kind",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "email",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "via"
+    },
+    {
+      "name": "an app without a dot",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "android",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "app"
+    },
+    {
+      "name": "an app name as the package",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "NH올원뱅크",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "app"
+    },
+    {
+      "name": "a package name that is too long",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "app"
+    },
+    {
+      "name": "no label",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "label"
+    },
+    {
+      "name": "an empty label",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "label"
+    },
+    {
+      "name": "a label that is too long",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "label"
+    },
+    {
+      "name": "a label with a backtick",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH`올원",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "label"
+    },
+    {
+      "name": "a label with a line break",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH\n올원",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "label"
+    },
+    {
+      "name": "a label with a space at its end",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크 ",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "label"
+    },
+    {
+      "name": "a label with a space at its start",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": " NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "label"
+    },
+    {
+      "name": "a label of sixty-one emoji",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁🎁",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "label"
+    },
+    {
+      "name": "an app notification with a sender",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "from": "15882100"
+      },
+      "problem": "from"
+    },
+    {
+      "name": "a text message from a mobile number",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "01012345678",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "안녕"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "from"
+    },
+    {
+      "name": "a text message from a number with its country",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "+821012345678",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "안녕"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "from"
+    },
+    {
+      "name": "a text message from a number with dashes",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "1588-2100",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "from"
+    },
+    {
+      "name": "a sender name of digits and dashes only",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "010-12-34",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "from"
+    },
+    {
+      "name": "a local number of a business cannot be told from a person's",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "0212345678",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "from"
+    },
+    {
+      "name": "eight digits that are no business number in Korea",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "10123456",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "from"
+    },
+    {
+      "name": "eight digits are a mobile number in some countries",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "15882100",
+        "country": "SG",
+        "language": "en",
+        "samples": [
+          {
+            "text": "Hi"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "from"
+    },
+    {
+      "name": "seven digits",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "5551234",
+        "country": "US",
+        "language": "en",
+        "samples": [
+          {
+            "text": "Hi"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "from"
+    },
+    {
+      "name": "a sender name that is too long",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "EXAMPLEBANKALERT",
+        "country": "IN",
+        "language": "en",
+        "samples": [
+          {
+            "text": "Hi"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "from"
+    },
+    {
+      "name": "no sender",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "from"
+    },
+    {
+      "name": "a text message with an app",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "15882100",
+        "app": "com.example.app",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "app"
+    },
+    {
+      "name": "a text message with a title",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "sms",
+        "from": "15882100",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "title"
+    },
+    {
+      "name": "a country in small letters",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "kr",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "country"
+    },
+    {
+      "name": "a country name",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "Korea",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "country"
+    },
+    {
+      "name": "a language name",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "Korean",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "language"
+    },
+    {
+      "name": "no samples",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "samples"
+    },
+    {
+      "name": "too many samples",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "입금"
+          },
+          {
+            "text": "입금"
+          },
+          {
+            "text": "입금"
+          },
+          {
+            "text": "입금"
+          },
+          {
+            "text": "입금"
+          },
+          {
+            "text": "입금"
+          },
+          {
+            "text": "입금"
+          },
+          {
+            "text": "입금"
+          },
+          {
+            "text": "입금"
+          },
+          {
+            "text": "입금"
+          },
+          {
+            "text": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "samples"
+    },
+    {
+      "name": "samples as one object",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": {
+          "text": "입금"
+        },
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "samples"
+    },
+    {
+      "name": "a sample with another field",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "입금",
+            "receivedAt": "2026-12-03T09:12:41+09:00"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "samples"
+    },
+    {
+      "name": "a title with a line break",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입\n금",
+            "text": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "title"
+    },
+    {
+      "name": "an empty title",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "",
+            "text": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "title"
+    },
+    {
+      "name": "a title that is too long",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제제",
+            "text": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "title"
+    },
+    {
+      "name": "no text",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "text"
+    },
+    {
+      "name": "an empty text",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": ""
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "text"
+    },
+    {
+      "name": "a text that is too long",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "text"
+    },
+    {
+      "name": "a text with a tab",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "입금\t58,214원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "text"
+    },
+    {
+      "name": "a text with a carriage return",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "입금\r\n58,214원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "text"
+    },
+    {
+      "name": "a text with half of a pair",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "선물 \ud83c"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "text"
+    },
+    {
+      "name": "a text with the other half of a pair first",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "\udf81 선물"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "text"
+    },
+    {
+      "name": "no removal mark",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ]
+      },
+      "problem": "removal"
+    },
+    {
+      "name": "a removal mark in capital letters",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08"
+      },
+      "problem": "removal"
+    },
+    {
+      "name": "a removal mark that is too short",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "removal"
+    },
+    {
+      "name": "a link in the text",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "자세히 보기 https://example.com/x"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "link"
+    },
+    {
+      "name": "a link of another kind in the title",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "app://open",
+            "text": "입금"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "link"
+    },
+    {
+      "name": "a web address without its start",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "자세히 보기 WWW.example.com"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "link"
+    },
+    {
+      "name": "a link in the label",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "www.example.com",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "title": "입금",
+            "text": "입금 58,214원 ○○○ 잔액 901,337원"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "link"
+    },
+    {
+      "name": "a short link without its start",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "배송 조회 han.gl/AbCd12"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "link"
+    },
+    {
+      "name": "a mail address in the text",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "문의 help@example.com 으로"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "mail"
+    },
+    {
+      "name": "a mail address after a line break",
+      "contribution": {
+        "type": "contribution.v1",
+        "via": "push",
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "country": "KR",
+        "language": "ko",
+        "samples": [
+          {
+            "text": "문의\nhelp@example.co.kr"
+          }
+        ],
+        "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+      },
+      "problem": "mail"
+    }
+  ],
+  "marks": [
+    {
+      "secret": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "mark": "0f007385b6f9d4b7eeb2748605afe1a984a0a3bfa3f014d09e2a784ce9e5cd1a"
+    },
+    {
+      "secret": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+      "mark": "ea866a757e4c38babfa8127cbe9a409d3e1f93a00ff1488ff735fcf917afffd0"
+    },
+    {
+      "secret": "_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_-_",
+      "mark": "d0d1f52548206e84a9d5138d882aaa46e80eb3a762e8740d18c4e3164cc676d1"
+    }
+  ]
+}

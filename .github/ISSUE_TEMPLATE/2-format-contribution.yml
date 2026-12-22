@@ -1,0 +1,85 @@
+name: "모양 기부 · Contribute a format"
+description: "가린 예시 글을 직접 올려요 · Post a masked sample by hand"
+title: "모양 기부 · Format: "
+labels: ["contribution"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **가장 쉽고 안전한 길은 앱입니다.** 모은 알림에서 앱을 누르고 '이 알림 모양 기부하기'를 누르면, 앱이 숫자를 바꾸고 이름을 가린 뒤 나갈 글을 그대로 보여 줍니다.
+        이 양식은 앱을 쓸 수 없을 때를 위한 것입니다. 여기에 적은 글은 **모두에게 공개되고 지우기 어렵습니다.** 아래를 지켜 주세요.
+
+        - 숫자는 **모두** 자릿수가 같은 다른 숫자로 바꿉니다(73,000 → 58,214). 금액 · 계좌 · 시각 · 주문 번호 모두.
+        - 이름 · 전화번호 · 주소는 `○○○`로 바꿉니다. 링크와 메일 주소는 지웁니다.
+        - 인증번호, 개인 번호에서 온 문자, 사람과 나눈 대화는 올리지 않습니다.
+
+        **The app is the easiest and safest way.** Open an app in your saved notifications and press "Contribute this format": it replaces digits, hides names and shows exactly what will be posted.
+        This form is for when you can't use the app. What you write here is **public and hard to delete.** Please:
+
+        - Replace **every** digit with another one, keeping the shape (73,000 → 58,214): amounts, accounts, times, order numbers.
+        - Replace names, phone numbers and addresses with `○○○`. Remove links and mail addresses.
+        - Don't post one-time codes, texts from personal numbers or conversations with people.
+  - type: dropdown
+    id: channel
+    attributes:
+      label: "받은 길 · Channel"
+      options:
+        - "앱 알림 · App notification"
+        - "문자 · Text message"
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: "보낸 번호 또는 앱 · Sender or app"
+      description: "앱은 이름과 패키지 이름, 문자는 그 기관의 번호(사람의 번호는 적지 마세요) · For an app its name and package name; for a text the organization's number (never a person's)"
+      placeholder: "NH올원뱅크 com.nonghyup.nhallonebank · 1588-2100"
+    validations:
+      required: true
+  - type: input
+    id: country
+    attributes:
+      label: "나라와 언어 · Country and language"
+      placeholder: "KR, ko"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "종류 · Kind"
+      options:
+        - "입금 · Money in"
+        - "출금 · Money out"
+        - "카드 결제 · Card payment"
+        - "배송 · Delivery"
+        - "주문 · Order"
+        - "그 밖 · Other"
+    validations:
+      required: true
+  - type: input
+    id: title
+    attributes:
+      label: "알림의 제목 · Notification title"
+      description: "앱 알림에 제목이 있을 때만. 이름이면 ○○○로 · Only if the notification has one. Write ○○○ if it is a name"
+    validations:
+      required: false
+  - type: textarea
+    id: sample
+    attributes:
+      label: "가린 예시 글 · Masked sample"
+      description: "받은 글의 줄바꿈과 띄어쓰기는 그대로 두고, 숫자와 이름만 바꿔 주세요 · Keep line breaks and spaces as they came; change only digits and names"
+      placeholder: "입금 58,214원 ○○○ 잔액 901,337원"
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: "올리기 전에 · Before you post"
+      options:
+        - label: "숫자를 모두 다른 숫자로 바꿨고, 이름 · 전화번호 · 주소 · 링크는 남기지 않았어요 · I replaced every digit and left no names, phone numbers, addresses or links"
+          required: true
+        - label: "인증번호, 개인 번호에서 온 문자, 사람과 나눈 대화가 아니에요 · It is not a one-time code, a text from a personal number or a conversation with a person"
+          required: true
+        - label: "이 글이 모두에게 공개되고 지우기 어렵다는 것을 알아요 · I know this is public and hard to delete"
+          required: true

@@ -4,6 +4,35 @@
     "/about/issuesUrl pattern",
     "/about/issuesUrl type"
   ],
+  "give-github-name-without-relay.json": [
+    "/give oneOf",
+    "/give/githubClientId type",
+    "/give/relayUrl type",
+    "/give/repository type"
+  ],
+  "give-relay-ends-with-slash.json": [
+    "/give/relayUrl oneOf",
+    "/give/relayUrl pattern",
+    "/give/relayUrl type"
+  ],
+  "give-relay-without-https.json": [
+    "/give/relayUrl oneOf",
+    "/give/relayUrl pattern",
+    "/give/relayUrl type"
+  ],
+  "give-relay-without-repository.json": [
+    "/give oneOf",
+    "/give/relayUrl type",
+    "/give/repository type"
+  ],
+  "give-repository-as-address.json": [
+    "/give/repository oneOf",
+    "/give/repository pattern",
+    "/give/repository type"
+  ],
+  "give-says-where-to-send.json": [
+    "/give additionalProperties(sendTo)"
+  ],
   "icon-outside-the-brand.json": [
     "/icon pattern"
   ],

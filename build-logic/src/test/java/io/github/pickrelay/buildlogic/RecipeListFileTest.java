@@ -89,6 +89,66 @@ public class RecipeListFileTest {
     }
 
     @Test
+    public void theStateOfContributionsGoesInAfterTheRecipes() throws IOException {
+        String open = "{\"schema\":1,\"version\":7,\"published\":\"2026-12-22\",\"recipes\":[\"kr/bank\"]";
+        write("kr/bank/recipe.json", recipe("kr.bank.transactions"));
+        String recipesPart = "{\"schema\":1,\"version\":7,\"published\":\"2026-12-22\",\"recipes\":[\n"
+                + recipe("kr.bank.transactions").strip() + "\n]";
+        // Nothing to tell: the list has the bytes it had before there were contributions.
+        write("list.json", open + "}");
+        String without = RecipeListFile.build(recipes);
+        assertEquals(recipesPart + "}\n", without);
+        write("list.json", open + ",\"contributions\":{}}");
+        assertEquals(without, RecipeListFile.build(recipes));
+        assertEquals(0, RecipeListFile.summary(recipes).contributions());
+
+        // Lowest issue number first, whatever the order in the file, and the fields in one order.
+        write("list.json", open + ",\"contributions\":{"
+                + "\"1000\":{\"state\":\"removed\"},"
+                + "\"131\":{\"state\":\"making\"},"
+                + "\"128\":{\"app\":\"com.example.bank\",\"recipe\":\"kr.bank.transactions\",\"state\":\"added\"},"
+                + "\"140\":{\"state\":\"known\",\"recipe\":\"kr.bank.transactions\",\"from\":\"15882100\"}}}");
+        assertEquals(recipesPart + ",\"contributions\":{\n"
+                + "\"128\":{\"state\":\"added\",\"recipe\":\"kr.bank.transactions\",\"app\":\"com.example.bank\"},\n"
+                + "\"131\":{\"state\":\"making\"},\n"
+                + "\"140\":{\"state\":\"known\",\"recipe\":\"kr.bank.transactions\",\"from\":\"15882100\"},\n"
+                + "\"1000\":{\"state\":\"removed\"}\n"
+                + "}}\n", RecipeListFile.build(recipes));
+        assertEquals(4, RecipeListFile.summary(recipes).contributions());
+        new JsonSlurper().parseText(RecipeListFile.build(recipes));
+    }
+
+    @Test
+    public void refusesAStateOfContributionsThatAPhoneCouldNotRead() throws IOException {
+        String open = "{\"schema\":1,\"version\":7,\"published\":\"2026-12-22\",\"recipes\":[\"kr/bank\"],\"contributions\":";
+        write("kr/bank/recipe.json", recipe("kr.bank.transactions"));
+        write("list.json", open + "[128]}");
+        refused("must be an object");
+        write("list.json", open + "{\"#128\":{\"state\":\"making\"}}}");
+        refused("is not an issue number");
+        write("list.json", open + "{\"0128\":{\"state\":\"making\"}}}");
+        refused("is not an issue number");
+        write("list.json", open + "{\"128\":\"making\"}}");
+        refused("must be an object with \"state\"");
+        write("list.json", open + "{\"128\":{\"state\":\"done\"}}}");
+        refused(".state must be one of");
+        write("list.json", open + "{\"128\":{\"state\":\"added\"}}}");
+        refused("names the recipe it was added to");
+        write("list.json", open + "{\"128\":{\"state\":\"added\",\"recipe\":\"kr.card.payments\"}}}");
+        refused("must be the id of a recipe in this list");
+        write("list.json", open + "{\"128\":{\"state\":\"known\",\"recipe\":\"kr.bank.transactions\",\"app\":\"not a package\"}}}");
+        refused(".app must be a package name");
+        write("list.json", open + "{\"128\":{\"state\":\"known\",\"recipe\":\"kr.bank.transactions\",\"from\":\"010\\\"1234\"}}}");
+        refused(".from must be a sender");
+        write("list.json", open + "{\"128\":{\"state\":\"known\",\"recipe\":\"kr.bank.transactions\",\"app\":\"com.example.bank\",\"from\":\"15882100\"}}}");
+        refused("an app and a sender");
+        write("list.json", open + "{\"128\":{\"state\":\"making\",\"app\":\"com.example.bank\"}}}");
+        refused("names a source but no recipe");
+        write("list.json", open + "{\"128\":{\"state\":\"making\",\"who\":\"someone\"}}}");
+        refused("is not a field");
+    }
+
+    @Test
     public void aListMayBeEmpty() throws IOException {
         write("list.json", "{\"schema\":1,\"version\":1,\"published\":\"2026-12-22\",\"recipes\":[]}");
         assertEquals("{\"schema\":1,\"version\":1,\"published\":\"2026-12-22\",\"recipes\":[]}\n", RecipeListFile.build(recipes));

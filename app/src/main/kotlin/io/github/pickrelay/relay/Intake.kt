@@ -28,12 +28,18 @@ import java.time.ZoneId
  * @param shownAt when the alert was shown: Notification.when, or in a conversation the time of the message it is about
  *   (the newest one someone else sent, else the newest); a hidden copy always has Notification.when; null when there is
  *   no time above 0. The same notification shown again keeps it, a new alert with the same words comes with a new one.
+ * @param chat the app showed it as a conversation, or filed it under messages, e-mail or calls: what people wrote to
+ *   each other. Sending does not look at it; only contributing a format does (give/Giving), which is public.
  */
-data class Opened(val title: String?, val text: String?, val redacted: Boolean, val shownAt: Long? = null)
+data class Opened(val title: String?, val text: String?, val redacted: Boolean, val shownAt: Long? = null, val chat: Boolean = false)
 
-/** The words of a kept notification, stored wrapped. */
+/**
+ * The words of a kept notification, stored wrapped.
+ *
+ * @param chat as [Opened.chat]; false for what was kept before the app noted it
+ */
 @Serializable
-data class KeptWords(val title: String?, val text: String?)
+data class KeptWords(val title: String?, val text: String?, val chat: Boolean = false)
 
 /**
  * A text one look found, as the reader hands it in ([Intake.texts]).
@@ -347,7 +353,7 @@ class Intake(
     }
 
     private fun wrapWords(o: Opened): String =
-        box.wrapString(StoreJson.encodeToString(KeptWords.serializer(), KeptWords(o.title, o.text)))
+        box.wrapString(StoreJson.encodeToString(KeptWords.serializer(), KeptWords(o.title, o.text, o.chat)))
 
     /**
      * What a notification showed, as a keyed digest ([SecretBox.digest]): equal looks give equal digests on this phone,

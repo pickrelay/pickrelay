@@ -146,6 +146,8 @@ android {
                 test.inputs.dir(rootProject.layout.projectDirectory.dir("contracts/recipe")).withPathSensitivity(PathSensitivity.RELATIVE)
                 test.inputs.dir(rootProject.layout.projectDirectory.dir("contracts/recipe-tests")).withPathSensitivity(PathSensitivity.RELATIVE)
                 test.inputs.dir(rootProject.layout.projectDirectory.dir("contracts/list")).withPathSensitivity(PathSensitivity.RELATIVE)
+                test.inputs.dir(rootProject.layout.projectDirectory.dir("contracts/contribution")).withPathSensitivity(PathSensitivity.RELATIVE)
+                test.inputs.dir(rootProject.layout.projectDirectory.dir("contracts/brand")).withPathSensitivity(PathSensitivity.RELATIVE)
                 test.maxHeapSize = "2g"
                 // 자바 17(ARM 맥)의 C1 번역기가 컴포즈의 큰 함수 하나를 번역하다가 통째로 멈춘다
                 // ("Field too big for insn"). 시험이 길어지면 늘 일어나서, 그 함수 하나만 번역하지 않게 한다.

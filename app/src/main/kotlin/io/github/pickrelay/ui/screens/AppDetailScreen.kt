@@ -1,5 +1,7 @@
 package io.github.pickrelay.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +20,8 @@ import io.github.pickrelay.app.Route
 import io.github.pickrelay.app.appNamer
 import io.github.pickrelay.app.fromDb
 import io.github.pickrelay.app.settingsNow
+import io.github.pickrelay.give.GiveNo
+import io.github.pickrelay.give.Giving
 import io.github.pickrelay.relay.KeptWords
 import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.security.unwrapString
@@ -25,9 +29,11 @@ import io.github.pickrelay.store.RelayDb
 import io.github.pickrelay.store.StoreJson
 import io.github.pickrelay.ui.kit.NavRow
 import io.github.pickrelay.ui.kit.PickScaffold
+import io.github.pickrelay.ui.kit.Txt
 import io.github.pickrelay.ui.kit.count
 import io.github.pickrelay.ui.kit.t
 import io.github.pickrelay.ui.theme.Pick
+import io.github.pickrelay.ui.theme.Type
 import io.github.pickrelay.ui.theme.ts
 
 /** The sample app, how many of its notifications are saved, and one notification of each title. */
@@ -88,7 +94,7 @@ fun AppDetailScreen(app: String? = null) {
         footer = {
             NavRow(
                 label = t(R.string.one_app_contribute),
-                onClick = { nav.go(Route.Donate) },
+                onClick = { nav.go(Route.Donate()) },
                 modifier = Modifier.padding(top = 8.dp),
                 minHeight = 52.dp,
                 labelStyle = ts(16, 600),
@@ -131,7 +137,11 @@ private fun keptTitles(live: Live, db: RelayDb, app: String): KeptTitles {
  * Screen 9 in the real app: which notifications of one app are sent — all of them, or only the titles (chats,
  * channels) the person switches on ([Settings.onlyTitles], relay/Sorting). The titles are those of the notifications
  * kept on this phone; one that is chosen stays on the list when nothing of it is kept any more. Every switch changes
- * the settings at once. What was kept before is not sent, and contributing a format comes with a later step.
+ * the settings at once. What was kept before is not sent.
+ *
+ * At the bottom the format of a notification can be contributed, when this build names a place for contributions
+ * and a kept notification of the app may be contributed. When none may (conversations with people, one-time codes),
+ * the reason stands in that place.
  */
 @Composable
 private fun AppDetailLive(live: Live, app: String) {
@@ -139,6 +149,7 @@ private fun AppDetailLive(live: Live, app: String) {
     val settings = live.settingsNow()
     val nameOf = live.appNamer()
     val kept = live.fromDb(app) { db -> keptTitles(live, db, app) }
+    val offer = live.giveOffer(app)
     // The titles that were on before "send all" was switched on: they are on again when it is switched off.
     var before by rememberSaveable { mutableStateOf(ArrayList<String>()) }
     // The moment before the real app has read what was chosen and kept: nothing can be said yet.
@@ -162,6 +173,30 @@ private fun AppDetailLive(live: Live, app: String) {
         onDone = { if (!nav.back()) nav.go(Route.Keep()) },
         bodyBottom = 16.dp,
         askPast = false,
+        footer = {
+            when (offer) {
+                is Giving.Offer.Give -> NavRow(
+                    label = t(R.string.one_app_contribute),
+                    onClick = {
+                        live.startGiving()
+                        nav.go(Route.Donate(app))
+                    },
+                    modifier = Modifier.padding(top = 8.dp),
+                    minHeight = 52.dp,
+                    labelStyle = ts(16, 600),
+                    labelColor = Pick.colors.ink,
+                    divider = false,
+                )
+                is Giving.Offer.Refused -> Column(
+                    modifier = Modifier.padding(top = 8.dp).padding(vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Txt(t(if (offer.why == GiveNo.CHAT) R.string.give_no_chat else R.string.give_no_code), style = ts(16, 600))
+                    Txt(t(R.string.give_no_why), style = Type.note, color = Pick.colors.sub)
+                }
+                else -> Unit
+            }
+        },
         onAll = {
             if (chosen != null) before = ArrayList(chosen)
             val back = before.toSet()

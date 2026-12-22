@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "version": 4,
+  "published": "2026-12-23",
+  "recipes": [
+    {
+      "schema": 1,
+      "id": "kr.card.payments",
+      "version": 1,
+      "name": {
+        "ko": "카드 결제 내역",
+        "en": "Card payments"
+      },
+      "description": {
+        "ko": "카드사 앱의 결제 알림을 받은 글 그대로 보내요.",
+        "en": "Sends payment notifications from your card’s app just as they arrive."
+      },
+      "country": [
+        "KR"
+      ],
+      "category": "payments",
+      "readiness": "raw",
+      "sources": {
+        "push": [
+          {
+            "app": "com.shcard.smartpay",
+            "label": "신한 SOL페이",
+            "title": null,
+            "basis": "play",
+            "signingCertSha256": null,
+            "until": null,
+            "replacedBy": null
+          },
+          {
+            "app": "com.kbcard.cxh.appcard",
+            "label": "KB Pay",
+            "title": null,
+            "basis": "play",
+            "signingCertSha256": null,
+            "until": null,
+            "replacedBy": null
+          },
+          {
+            "app": "com.hyundaicard.appcard",
+            "label": "현대카드",
+            "title": null,
+            "basis": "play",
+            "signingCertSha256": null,
+            "until": null,
+            "replacedBy": null
+          },
+          {
+            "app": "com.lcacApp",
+            "label": "디지로카",
+            "title": null,
+            "basis": "play",
+            "signingCertSha256": null,
+            "until": null,
+            "replacedBy": null
+          },
+          {
+            "app": "com.hanaskcard.paycla",
+            "label": "하나Pay",
+            "title": null,
+            "basis": "play",
+            "signingCertSha256": null,
+            "until": null,
+            "replacedBy": null
+          },
+          {
+            "app": "com.wooricard.smartapp",
+            "label": "우리WON카드",
+            "title": null,
+            "basis": "play",
+            "signingCertSha256": null,
+            "until": null,
+            "replacedBy": null
+          },
+          {
+            "app": "kvp.jjy.MispAndroid320",
+            "label": "페이북",
+            "title": null,
+            "basis": "play",
+            "signingCertSha256": null,
+            "until": null,
+            "replacedBy": null
+          },
+          {
+            "app": "nh.smart.nhallonepay",
+            "label": "NH pay",
+            "title": null,
+            "basis": "play",
+            "signingCertSha256": null,
+            "until": null,
+            "replacedBy": null
+          },
+          {
+            "app": "com.ibk.cdp",
+            "label": "IBK 카드",
+            "title": null,
+            "basis": "play",
+            "signingCertSha256": null,
+            "until": null,
+            "replacedBy": null
+          }
+        ]
+      },
+      "parse": [],
+      "output": "raw.v1"
+    }
+  ],
+  "contributions": [
+    {
+      "issue": 128,
+      "state": "making"
+    }
+  ]
+}

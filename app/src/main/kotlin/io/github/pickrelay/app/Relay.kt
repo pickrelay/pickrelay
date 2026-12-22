@@ -3,6 +3,10 @@ package io.github.pickrelay.app
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import io.github.pickrelay.alive.Beat
+import io.github.pickrelay.give.GiveClient
+import io.github.pickrelay.give.GiveHost
+import io.github.pickrelay.give.GivePlace
+import io.github.pickrelay.give.GivenList
 import io.github.pickrelay.notify.AppNameList
 import io.github.pickrelay.recipe.ListFetch
 import io.github.pickrelay.recipe.ListSource
@@ -28,15 +32,23 @@ import java.io.File
  * backs up (with backups also turned off in the manifest), so "only on this phone" stays true (design §6).
  *
  * What tells about the person is wrapped by [box]: the words of texts and notifications, the senders and apps, the
- * settings (with the server's key and header values), how sending went (send-status.json) and the names of the apps
- * whose notifications were listed or kept (app-names.json). What is only looked up
+ * settings (with the server's key and header values), how sending went (send-status.json), the names of the apps
+ * whose notifications were listed or kept (app-names.json) and the list of what the person contributed
+ * (contributions.json). What is only looked up
  * is stored as a keyed digest: the keys of notifications, what a notification showed, where a text is in the phone,
  * and the app its kept notifications are found by. What stays readable, so it can be sorted and counted: the times,
  * kinds, results, attempts and ids in the database ([RelayDb]), and where reading got to (app-read.json,
  * text-read.json), which holds only ids and times. A downloaded recipe list (recipe-list.json) is the file everyone
  * downloads.
  */
-class Relay private constructor(context: Context, val box: SecretBox, listSource: ListSource?, listFetch: ListFetch?) {
+class Relay private constructor(
+    context: Context,
+    val box: SecretBox,
+    listSource: ListSource?,
+    listFetch: ListFetch?,
+    givePlace: GivePlace?,
+    giveClient: GiveClient?,
+) {
     private val dir: File = context.noBackupFilesDir
 
     val db = RelayDb(context, box, File(dir, RelayDb.NAME).path)
@@ -45,6 +57,20 @@ class Relay private constructor(context: Context, val box: SecretBox, listSource
 
     /** The names of the apps whose notifications were listed or kept (notify/AppNames). */
     val names = JsonFile(File(dir, "app-names.json"), AppNameList.serializer(), box) { AppNameList() }
+
+    /** What the person contributed: "my contributions" (give/Given). Only on this phone. */
+    val given = JsonFile(File(dir, "contributions.json"), GivenList.serializer(), box) { GivenList() }
+
+    /** Where this build's contributions go (the brand's brand.json); a build that names no place offers none. */
+    val givePlace: GivePlace by lazy { givePlace ?: GivePlace.of(context) }
+
+    /**
+     * Posts contributions and asks for their removal. Every request is counted for the screen that tells where the
+     * app connects: those to the relay as one place, those to GitHub as another.
+     */
+    val giveClient: GiveClient by lazy {
+        giveClient ?: GiveClient(net = AndroidNetCheck(context), onCall = { host -> ConnectionLog.count(context, placeOf(host)) })
+    }
 
     /** Where this build gets newer recipe lists and whose signature they must carry (the brand's brand.json). */
     val listSource: ListSource by lazy { listSource ?: ListSource.of(context) }
@@ -91,22 +117,34 @@ class Relay private constructor(context: Context, val box: SecretBox, listSource
         @Volatile
         private var made: Relay? = null
 
+        /** The place a request about a contribution is counted under: the relay of this build, or GitHub itself. */
+        fun placeOf(host: GiveHost): ConnectionLog.Place = when (host) {
+            GiveHost.RELAY -> ConnectionLog.Place.GIVE
+            GiveHost.GITHUB -> ConnectionLog.Place.GITHUB
+        }
+
         fun get(context: Context): Relay = made ?: synchronized(this) {
-            made ?: context.applicationContext.let { app -> Relay(app, KeystoreSecretBox(app.noBackupFilesDir), null, null) }.also { made = it }
+            made ?: context.applicationContext.let { app -> Relay(app, KeystoreSecretBox(app.noBackupFilesDir), null, null, null, null) }.also { made = it }
         }
 
         /**
          * Tests only: the parts for this test's app, with a [box] that works without the Android Keystore.
          *
          * Tests never download the real recipe list, whatever address the build names: unless a test gives its own
-         * place ([listSource], with a [listFetch] that may ask its local server), there is none.
+         * place ([listSource], with a [listFetch] that may ask its local server), there is none. The same holds for
+         * contributions: no test ever posts to the real place ([givePlace], with a [giveClient] for its local server).
          */
         @VisibleForTesting
         internal fun forTests(
-            context: Context, box: SecretBox, listSource: ListSource = ListSource.NONE, listFetch: ListFetch? = null,
+            context: Context,
+            box: SecretBox,
+            listSource: ListSource = ListSource.NONE,
+            listFetch: ListFetch? = null,
+            givePlace: GivePlace = GivePlace.NONE,
+            giveClient: GiveClient? = null,
         ): Relay = synchronized(this) {
             made?.db?.close()
-            Relay(context.applicationContext, box, listSource, listFetch).also { made = it }
+            Relay(context.applicationContext, box, listSource, listFetch, givePlace, giveClient).also { made = it }
         }
 
         /** Tests only: forgets the parts made for an earlier test. */

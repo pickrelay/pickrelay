@@ -43,6 +43,7 @@ import io.github.pickrelay.app.Needs
 import io.github.pickrelay.app.Prefs
 import io.github.pickrelay.app.Route
 import io.github.pickrelay.app.ThemeChoice
+import io.github.pickrelay.app.givenNow
 import io.github.pickrelay.app.rememberAllowed
 import io.github.pickrelay.app.settingsNow
 import io.github.pickrelay.edition.EditionParts
@@ -176,8 +177,8 @@ fun SettingsScreen() {
     }
     val autoList = if (live == null) actedList else pressedList ?: storedList
     var asking by rememberSaveable { mutableStateOf(false) }
-    // Contributions come with a later step: the real app has none yet.
-    val donations = if (live == null) SettingsDonations else 0
+    // How many formats this person contributed: the list on this phone ("my contributions").
+    val donations = if (live == null) SettingsDonations else live.givenNow()?.items?.size ?: 0
 
     val permLines: List<SettingsPermLine> = if (live == null) {
         // The real app opens the phone's settings for this permission. Here it switches the sample.

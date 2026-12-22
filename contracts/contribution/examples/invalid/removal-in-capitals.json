@@ -1,0 +1,15 @@
+{
+  "type": "contribution.v1",
+  "via": "push",
+  "app": "com.nonghyup.nhallonebank",
+  "label": "NH올원뱅크",
+  "country": "KR",
+  "language": "ko",
+  "samples": [
+    {
+      "title": "입금",
+      "text": "입금 58,214원 ○○○ 잔액 901,337원"
+    }
+  ],
+  "removal": "9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08"
+}

@@ -84,6 +84,83 @@
         }
       }
     },
+    "give": {
+      "description": "Where a contributed format goes (contracts/contribution.md): the repository whose issues collect them, the relay that posts for people without a GitHub account, and the GitHub App people post through under their own name. A brand that leaves this out, or names no repository and no relay, builds an app that does not offer to contribute. Like a recipe, this names no place for the texts and notifications a person picked: those go to the person's own server only.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "description": "The GitHub repository whose issues collect the contributions: owner/name. The address of an issue on the 'My contributions' screen is made from it.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$",
+              "$ref": "#/$defs/oneLine"
+            }
+          ]
+        },
+        "relayUrl": {
+          "description": "The address of the relay, without a slash at its end; the app adds /v1/contributions and /v1/removals to it.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^https://[^\\s/?#]+(/[^\\s?#]*[^\\s/?#])?$",
+              "$ref": "#/$defs/oneLine"
+            }
+          ]
+        },
+        "githubClientId": {
+          "description": "The client ID of the GitHub App through which a person posts under their own GitHub name (device flow). Not secret. Null: the app offers only to post without a name.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9.]{16,40}$",
+              "$ref": "#/$defs/oneLine"
+            }
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "description": "No contributions: nothing is named.",
+          "properties": {
+            "repository": {
+              "type": "null"
+            },
+            "relayUrl": {
+              "type": "null"
+            },
+            "githubClientId": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "description": "Contributions: the repository and the relay are both named.",
+          "required": [
+            "repository",
+            "relayUrl"
+          ],
+          "properties": {
+            "repository": {
+              "type": "string"
+            },
+            "relayUrl": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
     "about": {
       "description": "What the About screen (50) and the privacy policy (51) point to. A row whose address is null or left out is not shown.",
       "type": "object",

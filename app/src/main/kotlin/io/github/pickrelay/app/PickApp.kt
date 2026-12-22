@@ -67,7 +67,7 @@ fun Screen(route: Route) {
         is Route.Keep -> KeepScreen(empty = route.empty)
         is Route.AppDetail -> AppDetailScreen(app = route.app)
         Route.Log -> LogScreen()
-        Route.Donate -> DonateScreen()
+        is Route.Donate -> DonateScreen(app = route.app)
         Route.MyDonations -> MyDonationsScreen()
         Route.RecipeUpdate -> RecipeUpdateScreen()
         is Route.MyRecipes -> MyRecipesScreen(view = route.view, recipe = route.recipe)
