@@ -39,6 +39,10 @@
     "description": {
       "$ref": "#/$defs/localized"
     },
+    "descriptionApps": {
+      "description": "Shown in place of `description` by an edition that reads app notifications only and never texts, when the description speaks of texts.",
+      "$ref": "#/$defs/localized"
+    },
     "country": {
       "description": "ISO 3166-1 codes of the countries this recipe is for. An empty list means every country.",
       "type": "array",
@@ -78,6 +82,10 @@
           "howToTurnOn": {
             "description": "How to turn on the notifications in this institution's own app, in a sentence or two.",
             "$ref": "#/$defs/localized"
+          },
+          "sameAs": {
+            "description": "For a second row of the list that is the same institution to a server (a bank and its local co-operatives that share one sender number): the id of the row whose name the events carry. Rules written for that id read the sources of this row too. The row named here must not name another one.",
+            "$ref": "#/$defs/institutionId"
           }
         }
       }
@@ -137,6 +145,12 @@
           "maxLength": 1
         }
       }
+    },
+    "timeZone": {
+      "description": "The time zone the texts write their times in, as an IANA name: Asia/Seoul. Needed when a rule reads a time (month, day, hour, minute): a text says no zone and often no year.",
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+){0,2}$",
+      "$ref": "#/$defs/oneLine"
     },
     "output": {
       "description": "The shape of `parsed` in the events this recipe makes. raw.v1 means: only the original text.",
@@ -410,9 +424,10 @@
           "uniqueItems": true
         },
         "pattern": {
-          "description": "A regular expression in the RE2 syntax, so that it runs the same in every engine and never runs slow. Groups are counted, not named: no look-ahead, no look-behind, no back-reference, no named group, no possessive or conditional form. The schema catches the common mistakes; the test of the project also compiles every pattern with RE2.",
+          "description": "A regular expression in the RE2 syntax, so that it runs the same in every engine and never runs slow. Groups are counted, not named: no look-ahead, no look-behind, no back-reference, no named group, no possessive or conditional form. The schema catches the common mistakes; the test of the project also compiles every pattern with RE2. It must fit the whole text after the text is made one line (contracts/recipe/reading.md). At most 500 characters.",
           "type": "string",
           "minLength": 1,
+          "maxLength": 500,
           "not": {
             "pattern": "\\(\\?(<[=!]|[=!]|P?<[A-Za-z_]|P=|>|\\(|#|')|\\\\[1-9]|\\\\[kg]|(^|[^\\\\])[*+?}]\\+"
           }
@@ -440,12 +455,34 @@
           }
         },
         "reject": {
-          "description": "Words of texts this rule must not take (cancelled, refused, refunded). Always written, even when empty.",
+          "description": "Words of texts this rule must not take (cancelled, refused, refunded). Always written, even when empty. They are looked for in the whole text except the part read as `counterparty`: a name may hold such letters by chance. A text that fits the pattern and holds one of them gets no details at all; no later rule is tried.",
           "type": "array",
           "items": {
             "type": "string",
             "minLength": 1
           }
+        },
+        "rejectIn": {
+          "description": "Words that the part read as a field must not hold: {\"counterparty\": [\"잔액\"]}. Such a word shows that the group took in the next part of the text, so the rule does not fit this text and the next rule is tried.",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/fieldName"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          }
+        },
+        "readiness": {
+          "description": "draft = written from a published example or a description, not yet checked against a real text; parsed = checked against real texts. Events say it as `confidence`: low for draft, high for parsed. A rule that does not say is a draft.",
+          "enum": [
+            "draft",
+            "parsed"
+          ]
         },
         "pii": {
           "description": "Which field holds a name, a phone number or an address. Used to hide them when a format is contributed.",
@@ -483,7 +520,7 @@
       }
     },
     "fieldName": {
-      "description": "A field of the output. Names the app fills in by itself cannot be set by a rule.",
+      "description": "A field of the output. Names the engine fills in by itself cannot be set by a rule: the institution comes from the rows of the recipe (`institutions`, `sources`), never from a rule's `fields` or `set`.",
       "type": "string",
       "pattern": "^[a-z][A-Za-z0-9]*$",
       "not": {
@@ -493,7 +530,8 @@
           "ruleVersion",
           "confidence",
           "dedupeKey",
-          "extra"
+          "extra",
+          "institution"
         ]
       },
       "$ref": "#/$defs/oneLine"

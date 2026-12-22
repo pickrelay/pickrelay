@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,10 +33,20 @@ import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
 import io.github.pickrelay.app.Edition
 import io.github.pickrelay.app.HomeState
+import io.github.pickrelay.app.Live
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
+import io.github.pickrelay.app.bookNow
+import io.github.pickrelay.app.settingsNow
 import io.github.pickrelay.fake.SampleTime
 import io.github.pickrelay.fake.Samples
 import io.github.pickrelay.fake.rememberSampleRecipes
+import io.github.pickrelay.recipe.PushSource
+import io.github.pickrelay.recipe.RecipeChoices
+import io.github.pickrelay.recipe.RecipeSource
+import io.github.pickrelay.recipe.SmsSource
+import io.github.pickrelay.recipe.localized
+import io.github.pickrelay.send.Hosts
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.Divider
 import io.github.pickrelay.ui.kit.Expander
@@ -43,6 +55,7 @@ import io.github.pickrelay.ui.kit.LockIcon
 import io.github.pickrelay.ui.kit.PickScaffold
 import io.github.pickrelay.ui.kit.PickSwitch
 import io.github.pickrelay.ui.kit.PrimaryButton
+import io.github.pickrelay.ui.kit.Times
 import io.github.pickrelay.ui.kit.Tone
 import io.github.pickrelay.ui.kit.ToneBox
 import io.github.pickrelay.ui.kit.TopBar
@@ -53,6 +66,7 @@ import io.github.pickrelay.ui.kit.count
 import io.github.pickrelay.ui.kit.currentLocale
 import io.github.pickrelay.ui.kit.dashedBorder
 import io.github.pickrelay.ui.kit.lineAtTextSize
+import io.github.pickrelay.ui.kit.rememberNow
 import io.github.pickrelay.ui.kit.richCount
 import io.github.pickrelay.ui.kit.scaled
 import io.github.pickrelay.ui.kit.t
@@ -113,33 +127,172 @@ private enum class RecipeUpdateChipLook { Read, Allowed, NotYet }
 private fun Int.hasBit(index: Int): Boolean = (this and (1 shl index)) != 0
 
 /**
+ * A place the changed recipe asks to read, in the words of the screen.
+ *
+ * @param chip its name in the row of what is read
+ * @param name its name next to its switch
+ * @param why what is said under the name
+ * @param pastTexts texts that already came from a new number before it was allowed
+ */
+private class RecipeUpdateAsk(val chip: String, val name: String, val why: String, val pastTexts: Int = 0)
+
+/**
  * Screen 17 — "OK to read more?" A recipe that changed wants to read more places. Each new place starts
  * turned off and is allowed on its own; what was read before goes on either way. A new number that already
  * sent texts asks whether those should go out too. The Play edition never reads texts: it shows new apps only.
  */
 @Composable
 fun RecipeUpdateScreen() {
+    val live = LocalWorld.current.live
+    if (live != null) {
+        RecipeUpdateLive(live)
+        return
+    }
     val nav = LocalNav.current
     val locale = currentLocale
-    val recipe = rememberSampleRecipes().find("KR", "Bank transactions").name(locale)
     val readNow = RecipeUpdateReadNow.filter { it.isApp || Edition.readsTexts }
     val requests = recipeUpdateRequests()
-    val quiet = if (Edition.readsTexts) {
-        listOf(
-            t(R.string.update_quiet_fixed, "what" to RecipeUpdateFixedFormat),
-            count(R.plurals.update_quiet_removed, RecipeUpdateRemovedSenders),
+    val asks = ArrayList<RecipeUpdateAsk>()
+    for (request in requests) {
+        asks += RecipeUpdateAsk(
+            chip = if (request.isApp) request.source else t(R.string.update_source_number, "name" to request.bank),
+            name = t(if (request.isApp) R.string.update_source_app else R.string.update_source_texts, "name" to request.source),
+            why = if (request.mine) {
+                t(R.string.update_from_me, "name" to request.bank)
+            } else {
+                t(R.string.update_from_many, "name" to request.bank, "n" to request.confirmedBy)
+            },
+            pastTexts = request.pastTexts,
         )
-    } else {
-        emptyList()
     }
+    val chips = ArrayList<String>()
+    for (source in readNow) chips += if (source.isApp) source.name else t(R.string.update_source_texts, "name" to source.name)
+    RecipeUpdateView(
+        recipe = rememberSampleRecipes().find("KR", "Bank transactions").name(locale),
+        readNow = chips,
+        asks = asks,
+        host = RecipeUpdateHost,
+        quiet = if (Edition.readsTexts) {
+            listOf(
+                t(R.string.update_quiet_fixed, "what" to RecipeUpdateFixedFormat),
+                count(R.plurals.update_quiet_removed, RecipeUpdateRemovedSenders),
+            )
+        } else {
+            emptyList()
+        },
+        signedOn = SampleTime.monthDay(12, 17, locale),
+        // The question is answered, so the home below no longer asks it. Any other home stays as it is.
+        onDone = { nav.backToHome { if (it.state == HomeState.RecipeAsks) it.copy(state = HomeState.Normal) else it } },
+    )
+}
+
+/**
+ * The same screen in the real app, for the first recipe in use that would read more after its list changed
+ * (recipe/RecipeChoices.pending). The answer is stored at once: what was allowed is read from now on, what was not is
+ * not asked about again. Another recipe that asks comes next; after the last one the screen gives way to home.
+ *
+ * Why a new place can be trusted (whose contribution it comes from) and what changed without asking are not told
+ * yet: contributions come with a later step, and the app keeps no record of the list it had before. Texts that
+ * came before a number was allowed are not sent.
+ */
+@Composable
+private fun RecipeUpdateLive(live: Live) {
+    val nav = LocalNav.current
+    val locale = currentLocale
+    val settings = live.settingsNow()
+    val book = live.bookNow()
+    val now by rememberNow()
+    // The moment before the real app has read what was chosen: nothing can be said yet.
+    if (settings == null || book == null) {
+        PickScaffold(topBar = { TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) }) {}
+        return
+    }
+    val pending = RecipeChoices.pending(settings, book, Edition.readsTexts).firstOrNull()
+    if (pending == null) {
+        // Everything is answered: home has nothing left to ask.
+        LaunchedEffect(Unit) { nav.backToHome() }
+        PickScaffold(topBar = { TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) }) {}
+        return
+    }
+    val recipe = pending.recipe.recipe
+    val use = pending.use
+    val bankOf: (RecipeSource) -> String = { source ->
+        source.institution?.let { id -> recipe.institutions.firstOrNull { it.id == id } }?.let { localized(it.name, locale) } ?: source.label
+    }
+    // What it reads now: the texts of a bank count once, whatever its numbers; every app by its name.
+    val chips = LinkedHashSet<String>()
+    if (Edition.readsTexts) {
+        for (source in recipe.sources.sms) {
+            if (!RecipeChoices.reads(use, source)) continue
+            // A number two banks share is named by the banks the person chose.
+            if (use.rows != null && source.institution != null && source.institution !in use.rows) continue
+            chips += t(R.string.update_source_texts, "name" to bankOf(source))
+        }
+    }
+    for (source in recipe.sources.push) if (RecipeChoices.reads(use, source)) chips += source.label
+    val asks = ArrayList<RecipeUpdateAsk>()
+    for (source in pending.sources) {
+        val bank = bankOf(source)
+        asks += when (source) {
+            is PushSource -> RecipeUpdateAsk(
+                chip = source.label,
+                name = t(R.string.update_source_app, "name" to source.label),
+                why = bank,
+            )
+            is SmsSource -> RecipeUpdateAsk(
+                chip = t(R.string.update_source_number, "name" to bank),
+                name = t(R.string.update_source_texts, "name" to senderShown(source.from, locale.country)),
+                why = bank,
+            )
+        }
+    }
+    val asked = pending.sources.map(RecipeChoices::key)
+    // Another recipe's question starts with nothing allowed.
+    key(use.id) {
+        RecipeUpdateView(
+            recipe = localized(recipe.name, locale) ?: recipe.id,
+            readNow = chips.toList(),
+            asks = asks,
+            host = settings.destination?.let { Hosts.hostOf(it.url) ?: it.url },
+            quiet = emptyList(),
+            signedOn = Times.date(book.published, now, locale),
+            onDone = { allowed ->
+                val yes = asked.filterIndexedTo(HashSet()) { index, _ -> allowed.hasBit(index) }
+                live.change { RecipeChoices.answer(it, use.id, asked.toSet(), yes) }
+            },
+        )
+    }
+}
+
+/**
+ * What screen 17 shows, for the design's sample and for the real app.
+ *
+ * @param recipe the name of the recipe that asks
+ * @param readNow what it reads already, each as its chip says it
+ * @param asks what it asks to read as well
+ * @param host where everything goes; null when no server is set (then nothing is said about it)
+ * @param quiet what the new version changed without asking, in sentences
+ * @param signedOn the day the maintainer checked the list
+ * @param onDone the person answered: one bit for every place of [asks] that is allowed
+ */
+@Composable
+private fun RecipeUpdateView(
+    recipe: String,
+    readNow: List<String>,
+    asks: List<RecipeUpdateAsk>,
+    host: String?,
+    quiet: List<String>,
+    signedOn: String,
+    onDone: (allowed: Int) -> Unit,
+) {
+    val nav = LocalNav.current
     // One bit per new place the person allowed. They all start turned off.
     var allowed by rememberSaveable { mutableIntStateOf(0) }
     var answer by rememberSaveable { mutableStateOf(RecipeUpdateAnswer.None) }
     var quietOpen by rememberSaveable { mutableStateOf(true) }
     var whoOpen by rememberSaveable { mutableStateOf(false) }
-
     val allowedNow = allowed
-    val granted = requests.filterIndexed { index, _ -> allowedNow.hasBit(index) }
+    val granted = asks.filterIndexed { index, _ -> allowedNow.hasBit(index) }
     val more = granted.size
     val past = granted.sumOf { it.pastTexts }
 
@@ -166,10 +319,7 @@ fun RecipeUpdateScreen() {
                 }
                 PrimaryButton(
                     text = if (more > 0) count(R.plurals.update_more, more) else count(R.plurals.update_keep, readNow.size),
-                    // The question is answered, so the home below no longer asks it. Any other home stays as it is.
-                    onClick = {
-                        nav.backToHome { if (it.state == HomeState.RecipeAsks) it.copy(state = HomeState.Normal) else it }
-                    },
+                    onClick = { onDone(allowedNow) },
                 )
             }
         },
@@ -177,7 +327,7 @@ fun RecipeUpdateScreen() {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Txt(t(R.string.update_title), style = Type.title, modifier = Modifier.semantics { heading() })
             Txt(
-                count(R.plurals.update_sub, requests.size, "recipe" to recipe),
+                count(R.plurals.update_sub, asks.size, "recipe" to recipe),
                 style = Type.titleSub,
                 color = Pick.colors.sub,
             )
@@ -190,15 +340,10 @@ fun RecipeUpdateScreen() {
                 modifier = Modifier.semantics { heading() },
             )
             DonateWrap(gap = 8.dp) {
-                readNow.forEach { source ->
+                readNow.forEach { source -> RecipeUpdateChip(text = source, look = RecipeUpdateChipLook.Read) }
+                asks.forEachIndexed { index, ask ->
                     RecipeUpdateChip(
-                        text = if (source.isApp) source.name else t(R.string.update_source_texts, "name" to source.name),
-                        look = RecipeUpdateChipLook.Read,
-                    )
-                }
-                requests.forEachIndexed { index, request ->
-                    RecipeUpdateChip(
-                        text = if (request.isApp) request.source else t(R.string.update_source_number, "name" to request.bank),
+                        text = ask.chip,
                         look = if (allowedNow.hasBit(index)) RecipeUpdateChipLook.Allowed else RecipeUpdateChipLook.NotYet,
                     )
                 }
@@ -210,14 +355,10 @@ fun RecipeUpdateScreen() {
                 style = Type.section,
                 modifier = Modifier.padding(bottom = 2.dp).semantics { heading() },
             )
-            requests.forEachIndexed { index, request ->
+            asks.forEachIndexed { index, ask ->
                 RecipeUpdateRequestRow(
-                    name = t(if (request.isApp) R.string.update_source_app else R.string.update_source_texts, "name" to request.source),
-                    why = if (request.mine) {
-                        t(R.string.update_from_me, "name" to request.bank)
-                    } else {
-                        t(R.string.update_from_many, "name" to request.bank, "n" to request.confirmedBy)
-                    },
+                    name = ask.name,
+                    why = ask.why,
                     on = allowedNow.hasBit(index),
                     onChange = {
                         // Another choice: what was said about earlier texts no longer fits.
@@ -227,14 +368,17 @@ fun RecipeUpdateScreen() {
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            LockIcon(color = Pick.colors.ink)
-            Txt(
-                t(R.string.update_dest, "host" to RecipeUpdateHost),
-                style = Type.note,
-                color = Pick.colors.sub,
-                modifier = Modifier.weight(1f),
-            )
+        // A recipe only says what to read. Where it goes stays what the person set. (Nothing to say before there is a server.)
+        if (host != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                LockIcon(color = Pick.colors.ink)
+                Txt(
+                    t(R.string.update_dest, "host" to host),
+                    style = Type.note,
+                    color = Pick.colors.sub,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
         ToneBox(tone = BoxTone.Grey, corner = 14.dp, padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
             if (quiet.isNotEmpty()) {
@@ -251,7 +395,7 @@ fun RecipeUpdateScreen() {
             }
             Expander(title = t(R.string.update_who), open = whoOpen, onToggle = { whoOpen = !whoOpen }) {
                 Txt(
-                    t(R.string.update_who_why, "date" to SampleTime.monthDay(12, 17, locale)),
+                    t(R.string.update_who_why, "date" to signedOn),
                     style = Type.note,
                     color = Pick.colors.sub,
                     modifier = Modifier.padding(bottom = 14.dp),

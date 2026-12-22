@@ -1,6 +1,8 @@
 package io.github.pickrelay.relay
 
 import io.github.pickrelay.send.Signing
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.ZoneId
@@ -50,5 +52,48 @@ class EventTest {
         val json = Events.encode(e).decodeToString()
         assertEquals(true, json.contains(""""from":null"""))
         assertEquals(true, json.contains(""""text":"농협 입금 \"5만원\"\n끝""""))
+    }
+
+    private val details = buildJsonObject {
+        put("type", "transaction.v1")
+        put("amount", "73000")
+    }
+
+    @Test
+    fun whatARecipeReadGoesWithItsNameAndItsDetails() {
+        val raw = Events.rawText("15882100", "농협 입금73,000원", 0, ZoneOffset.UTC)
+        val both = Events.encode(Events.byRecipe("01JF8M300000000000000TEST1", RecipeRef("kr.bank.transactions", 3), details, raw, original = true)).decodeToString()
+        assertEquals(
+            """{"schema":1,"eventId":"01JF8M300000000000000TEST1","test":false,"recipe":{"id":"kr.bank.transactions","version":3},""" +
+                """"parsed":{"type":"transaction.v1","amount":"73000"},"raw":{"type":"raw.v1","source":"sms","from":"15882100","app":null,""" +
+                """"title":null,"text":"농협 입금73,000원","receivedAt":"1970-01-01T00:00:00Z","redacted":false}}""",
+            both,
+        )
+    }
+
+    /** A part that is not sent is left out, never written as null (contracts/event). */
+    @Test
+    fun aPartThatIsNotSentIsLeftOut() {
+        val raw = Events.rawText("15882100", "농협 입금73,000원", 0, ZoneOffset.UTC)
+        val ref = RecipeRef("kr.bank.transactions", 3)
+        val detailsOnly = Events.encode(Events.byRecipe("01JF8M300000000000000TEST1", ref, details, raw, original = false)).decodeToString()
+        assertEquals(
+            """{"schema":1,"eventId":"01JF8M300000000000000TEST1","test":false,"recipe":{"id":"kr.bank.transactions","version":3},""" +
+                """"parsed":{"type":"transaction.v1","amount":"73000"}}""",
+            detailsOnly,
+        )
+        // No details to send: the text as it arrived goes, also when the person turned it off.
+        val nothingRead = Events.encode(Events.byRecipe("01JF8M300000000000000TEST1", ref, null, raw, original = false)).decodeToString()
+        assertEquals(false, nothingRead.contains("parsed"))
+        assertEquals(true, nothingRead.contains(""""raw":{"type":"raw.v1""""))
+    }
+
+    @Test
+    fun anEventAlwaysCarriesSomethingAndDetailsOnlyWithARecipe() {
+        assertEquals(true, runCatching { Event(eventId = "E", test = false, recipe = null) }.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(
+            true,
+            runCatching { Event(eventId = "E", test = false, recipe = null, parsed = details, raw = null) }.exceptionOrNull() is IllegalArgumentException,
+        )
     }
 }

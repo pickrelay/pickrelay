@@ -1192,7 +1192,7 @@ class NotificationEngineTest {
     /** What the sender would send at [at], oldest first. */
     private fun dueTexts(at: Long): List<String?> = db.due(at, 100).map { raw(it.body).text }
 
-    private fun raw(body: String): Raw = Json.decodeFromString(Event.serializer(), box.unwrapString(body)!!).raw
+    private fun raw(body: String): Raw = Json.decodeFromString(Event.serializer(), box.unwrapString(body)!!).raw!!
 
     /** The log, oldest first. */
     private fun log(): List<LogRow> = db.recentLog(100).sortedBy { it.id }

@@ -25,11 +25,17 @@ import io.github.pickrelay.app.HomeState
 import io.github.pickrelay.app.LocalNav
 import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Route
+import io.github.pickrelay.app.bookNow
 import io.github.pickrelay.app.rememberAllowed
 import io.github.pickrelay.app.settingsNow
 import io.github.pickrelay.app.statusNow
 import io.github.pickrelay.fake.Samples
 import io.github.pickrelay.permission.Permissions
+import io.github.pickrelay.recipe.Book
+import io.github.pickrelay.recipe.RecipeChoices
+import io.github.pickrelay.recipe.RecipeSource
+import io.github.pickrelay.recipe.localized
+import io.github.pickrelay.relay.Chooser
 import io.github.pickrelay.relay.Mode
 import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.send.Hosts
@@ -45,12 +51,14 @@ import io.github.pickrelay.ui.kit.Txt
 import io.github.pickrelay.ui.kit.WordsAndButton
 import io.github.pickrelay.ui.kit.bottomLine
 import io.github.pickrelay.ui.kit.count
+import io.github.pickrelay.ui.kit.currentLocale
 import io.github.pickrelay.ui.kit.scaled
 import io.github.pickrelay.ui.kit.stateButtonsGoBelow
 import io.github.pickrelay.ui.kit.t
 import io.github.pickrelay.ui.theme.Pick
 import io.github.pickrelay.ui.theme.Type
 import io.github.pickrelay.ui.theme.ts
+import java.util.Locale
 
 /**
  * Ready (5): what is read and where it goes, at a glance, and the one question that is left — whether to
@@ -66,6 +74,7 @@ fun ReadyScreen() {
     val live = LocalWorld.current.live
     val settings = live?.settingsNow()
     val status = live?.statusNow()
+    val book = live?.bookNow()
     val allowed = rememberAllowed(live)
     val askQuiet = rememberPermissionGrantAction(Permissions.notifyPermissions)
     var actedQuiet by rememberSaveable { mutableStateOf(false) }
@@ -108,7 +117,7 @@ fun ReadyScreen() {
             ReadyRow(
                 label = t(R.string.ready_reads),
                 value = if (settings != null) {
-                    readsOf(settings)
+                    readsOf(settings, book)
                 } else {
                     t(if (Edition.readsTexts) R.string.ready_reads_both else R.string.ready_reads_apps, "names" to banks)
                 },
@@ -172,29 +181,59 @@ fun ReadyScreen() {
 }
 
 /**
- * What is read, for what the person chose by hand: how many senders and apps, or all of them. App notifications
- * that are only kept (no app chosen yet) are said to stay on this phone.
+ * What is read: the banks or apps of the recipes in use by name, as the design says it ("Texts and app notifications
+ * from …"), when everything chosen came with a recipe; else how many senders and apps, or all of them. App
+ * notifications that are only kept (no app chosen yet) are said to stay on this phone.
  */
 @Composable
-private fun readsOf(settings: Settings): String {
+private fun readsOf(settings: Settings, book: Book?): String {
+    val locale = currentLocale
     val texts = settings.texts
     val apps = settings.apps
+    // With the ones the recipes in use read.
+    val senders = Chooser.chosenSenders(settings).size
+    val chosenApps = Chooser.chosenApps(settings).size
+    val textNames = if (texts.mode == Mode.PICKED && texts.picked.isEmpty()) recipeNames(settings, book, locale, texts = true) else null
+    val appNames = if (apps.mode == Mode.PICKED && apps.picked.isEmpty()) recipeNames(settings, book, locale, texts = false) else null
+    val readsTexts = Edition.readsTexts && texts.mode == Mode.PICKED && senders > 0
+    val readsApps = apps.mode == Mode.PICKED && chosenApps > 0
+    // The same banks both ways: one line says it.
+    if (readsTexts && readsApps && textNames != null && textNames == appNames) return t(R.string.ready_reads_both, "names" to textNames)
     val lines = buildList {
         if (Edition.readsTexts) {
             when {
                 texts.mode == Mode.ALL -> add(t(R.string.common_texts) + " · " + t(R.string.common_all))
-                texts.mode == Mode.PICKED && texts.picked.isNotEmpty() ->
-                    add(t(R.string.ready_reads_texts, "names" to count(R.plurals.common_senders, texts.picked.size)))
+                readsTexts -> add(t(R.string.ready_reads_texts, "names" to (textNames ?: count(R.plurals.common_senders, senders))))
             }
         }
         when {
             apps.mode == Mode.ALL -> add(t(R.string.common_notifications) + " · " + t(R.string.common_all))
-            apps.mode == Mode.PICKED && apps.picked.isNotEmpty() ->
-                add(t(R.string.ready_reads_apps, "names" to count(R.plurals.common_apps, apps.picked.size)))
+            readsApps -> add(t(R.string.ready_reads_apps, "names" to (appNames ?: count(R.plurals.common_apps, chosenApps))))
             settings.keep.on -> add(t(R.string.perm_tell_only_save))
         }
     }
     return if (lines.isEmpty()) t(R.string.one_nothing) else lines.joinToString("\n")
+}
+
+/**
+ * The names of what the recipes in use read through one channel: the bank of a sender or an app where the recipe has
+ * banks, else the name the recipe gives it. Null when there is nothing to name, or the list is not read yet.
+ */
+private fun recipeNames(settings: Settings, book: Book?, locale: Locale, texts: Boolean): String? {
+    if (book == null) return null
+    val names = LinkedHashSet<String>()
+    for (use in settings.recipes) {
+        val recipe = book[use.id]?.recipe ?: continue
+        val sources: List<RecipeSource> = if (texts) recipe.sources.sms else recipe.sources.push
+        for (source in sources) {
+            if (!RecipeChoices.reads(use, source)) continue
+            // A number two banks share is named by the banks the person chose.
+            if (use.rows != null && source.institution != null && source.institution !in use.rows) continue
+            val row = source.institution?.let { id -> recipe.institutions.firstOrNull { it.id == id } }
+            names += row?.let { localized(it.name, locale) } ?: source.label
+        }
+    }
+    return names.takeIf { it.isNotEmpty() }?.joinToString(", ")
 }
 
 /** A small label with its answer under it, and a line below. [note] says more about the answer, in small letters. */

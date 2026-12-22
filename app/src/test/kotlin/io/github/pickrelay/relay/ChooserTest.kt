@@ -52,4 +52,30 @@ class ChooserTest {
         assertTrue(Chooser.readsApps(Settings(apps = Reading(Mode.ALL))))
         assertFalse(Chooser.appChosen(Settings(apps = Reading(Mode.ALL, skipped = setOf("com.example.game"))), "com.example.game"))
     }
+
+    @Test
+    fun whatARecipeInUseReadsIsChosenWhileOnlyChosenIsOn() {
+        val bank = RecipeUse(id = "kr.bank.transactions", senders = setOf("15882100"), apps = setOf("com.example.bank"))
+        val picked = Settings(texts = Reading(Mode.PICKED), apps = Reading(Mode.PICKED), recipes = listOf(bank), destination = server)
+        assertTrue(Chooser.textChosen(picked, "1588-2100"))
+        assertTrue(Chooser.appChosen(picked, "com.example.bank"))
+        assertFalse(Chooser.textChosen(picked, "15889999"))
+        assertEquals(Decision(send = true, keep = false, skip = null), Chooser.forText(picked, "15882100"))
+        // The recipe brought it; the person did not choose it by hand.
+        assertFalse(Chooser.textByHand(picked, "15882100"))
+        assertFalse(Chooser.appByHand(picked, "com.example.bank"))
+        assertTrue(Chooser.textByHand(picked.copy(texts = Reading(Mode.PICKED, setOf("1588-2100"))), "15882100"))
+
+        // Off is off, whatever a recipe reads.
+        val off = picked.copy(texts = Reading(Mode.OFF), apps = Reading(Mode.OFF))
+        assertFalse(Chooser.textChosen(off, "15882100"))
+        assertFalse(Chooser.appChosen(off, "com.example.bank"))
+        assertFalse(Chooser.readsApps(off))
+
+        // With all of them read, only the list of the ones left out counts; everything else goes by hand.
+        val all = picked.copy(texts = Reading(Mode.ALL, skipped = setOf("1588-2100")), apps = Reading(Mode.ALL))
+        assertFalse(Chooser.textChosen(all, "15882100"))
+        assertTrue(Chooser.appChosen(all, "com.example.bank"))
+        assertTrue(Chooser.appByHand(all, "com.example.bank"))
+    }
 }

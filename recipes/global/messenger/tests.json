@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "recipe": "global.messenger.chat",
+  "tests": [
+    {"name": "kakaotalk-chat-original-only", "via": "push", "app": "com.kakao.talk", "title": "예시 가게", "text": "주문하신 상품이 준비됐어요.", "receivedAt": "2026-12-19T09:00:01+09:00", "expect": {"read": "original"}},
+    {"name": "kakaotalk-without-title", "via": "push", "app": "com.kakao.talk", "title": null, "text": "새 메시지가 왔어요.", "receivedAt": "2026-12-19T09:00:05+09:00", "expect": {"read": "original"}},
+    {"name": "another-messenger-is-not-read", "via": "push", "app": "com.example.messenger", "title": "예시 가게", "text": "주문하신 상품이 준비됐어요.", "receivedAt": "2026-12-19T09:00:09+09:00", "expect": {"read": "none"}}
+  ]
+}

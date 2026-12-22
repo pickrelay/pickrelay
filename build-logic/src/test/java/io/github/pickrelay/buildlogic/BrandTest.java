@@ -46,7 +46,7 @@ public class BrandTest {
     }
 
     private File brand(String folderName, String json) throws IOException {
-        File folder = temp.newFolder("brands", folderName);
+        File folder = new File(temp.getRoot(), "brands/" + folderName);
         File icons = new File(folder, "icon");
         Files.createDirectories(icons.toPath());
         for (String name : Brand.ICON_FILES) {
@@ -123,6 +123,51 @@ public class BrandTest {
     public void unknownSchemaIsRefused() throws IOException {
         assertRefused("next", json("next", "com.example.a", "com.example.b").replace("\"schema\":1", "\"schema\":2"),
                 "schema");
+    }
+
+    /** The official app names no address and no key until the maintainer's key exists: it uses its own list only. */
+    @Test
+    public void theOfficialBrandSaysWhereItsRecipeListComesFrom() {
+        Brand official = Brand.discover(new File(repoRoot(), "brands")).get("default");
+        assertEquals("an address and a key come together, or neither",
+                official.getRecipeListUrl() == null, official.getRecipePublicKeys().isEmpty());
+    }
+
+    @Test
+    public void readsWhereTheRecipeListComesFrom() throws IOException {
+        String key = new TestKeys().publicKey();
+        String other = new TestKeys().publicKey();
+        String base = json("lists", "com.example.a", "com.example.b");
+        Brand none = Brand.read(brand("lists", base));
+        assertEquals(null, none.getRecipeListUrl());
+        assertTrue(none.getRecipePublicKeys().isEmpty());
+
+        String with = base.substring(0, base.length() - 1)
+                + ",\"recipes\":{\"listUrl\":\"https://example.com/v1/list.json\",\"publicKeys\":[\"" + key + "\",\"" + other + "\"]}}";
+        Brand brand = Brand.read(brand("lists2", with.replace("\"id\":\"lists\"", "\"id\":\"lists2\"")));
+        assertEquals("https://example.com/v1/list.json", brand.getRecipeListUrl());
+        assertEquals(java.util.List.of(key, other), brand.getRecipePublicKeys());
+
+        Brand empty = Brand.read(brand("lists3", base.substring(0, base.length() - 1).replace("\"id\":\"lists\"", "\"id\":\"lists3\"")
+                + ",\"recipes\":{\"listUrl\":null,\"publicKeys\":[]}}"));
+        assertEquals(null, empty.getRecipeListUrl());
+        assertTrue(empty.getRecipePublicKeys().isEmpty());
+    }
+
+    @Test
+    public void refusesARecipeListThatCouldNotBeChecked() throws IOException {
+        String key = new TestKeys().publicKey();
+        String base = json("bad", "com.example.a", "com.example.b");
+        String open = base.substring(0, base.length() - 1) + ",\"recipes\":";
+        assertRefused("bad", open + "{\"listUrl\":\"http://example.com/v1/list.json\",\"publicKeys\":[\"" + key + "\"]}}", "https://");
+        assertRefused("bad", open + "{\"listUrl\":7,\"publicKeys\":[]}}", "https://");
+        assertRefused("bad", open + "{\"listUrl\":null,\"publicKeys\":[\"my-key\"]}}", "not an ECDSA P-256 public key");
+        assertRefused("bad", open + "{\"listUrl\":null,\"publicKeys\":[7]}}", "not an ECDSA P-256 public key");
+        assertRefused("bad", open + "{\"listUrl\":null,\"publicKeys\":[\"" + new TestKeys("secp384r1").publicKey() + "\"]}}",
+                "not an ECDSA P-256 public key");
+        assertRefused("bad", open + "{\"listUrl\":null,\"publicKeys\":[\"" + key + "\",\"" + key + "\"]}}", "twice");
+        assertRefused("bad", open + "{\"listUrl\":null,\"publicKeys\":\"" + key + "\"}}", "must be a list");
+        assertRefused("bad", open + "\"https://example.com/v1/list.json\"}", "must be an object");
     }
 
     @Test

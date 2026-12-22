@@ -23,6 +23,7 @@ import io.github.pickrelay.app.LocalNav
 import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Route
 import io.github.pickrelay.app.settingsNow
+import io.github.pickrelay.relay.Chooser
 import io.github.pickrelay.relay.Mode
 import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.ui.kit.BoxTone
@@ -115,8 +116,9 @@ fun PickScreen() {
         settings == null || fresh -> actedSave
         else -> settings.keep.on
     }
-    val sendersChosen = if (settings == null) PickChosenSenders else settings.texts.picked.size
-    val appsChosen = if (settings == null) PickChosenApps else settings.apps.picked.size
+    // With the ones the recipes in use read: they are sent too while "only chosen" is on.
+    val sendersChosen = if (settings == null) PickChosenSenders else Chooser.chosenSenders(settings).size
+    val appsChosen = if (settings == null) PickChosenApps else Chooser.chosenApps(settings).size
 
     // Every change is stored at once: the screens to choose senders and apps, which open from here, show it.
     val set: (Int, Int, Boolean) -> Unit = { newTexts, newApps, newSave ->

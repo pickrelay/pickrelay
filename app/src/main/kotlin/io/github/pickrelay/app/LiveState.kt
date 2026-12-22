@@ -11,14 +11,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import io.github.pickrelay.core.L
 import io.github.pickrelay.notify.AppNames
 import io.github.pickrelay.permission.AccessLog
 import io.github.pickrelay.permission.Permissions
+import io.github.pickrelay.recipe.Book
 import io.github.pickrelay.relay.Chooser
 import io.github.pickrelay.relay.Mode
 import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.send.SendStatus
 import io.github.pickrelay.store.RelayDb
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -31,19 +34,39 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun Live.settingsNow(): Settings? = produceState(relay.settings.value, this) { settings.collect { value = it } }.value
 
+/** The recipes the app can use right now (recipe/RecipeBook), and every newer list; null for the moment before they were read. */
+@Composable
+fun Live.bookNow(): Book? = produceState(relay.recipes.book.value, this) {
+    try {
+        value = relay.recipes.read()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        L.w("Live") { "the recipes were not read: ${e.javaClass.simpleName}" }
+    }
+    relay.recipes.book.collect { if (it != null) value = it }
+}.value
+
 /** How sending went lately; null for the moment before it was read. */
 @Composable
 fun Live.statusNow(): SendStatus? = produceState(relay.status.value, this) { status.collect { value = it } }.value
 
-/** Turns the package name of an app into the name to show (notify/AppNames). */
+/**
+ * Turns the package name of an app into the name to show (notify/AppNames): what the phone tells, else what a
+ * notification of the app told, else the name a recipe gives the app, else the package name.
+ */
 @Composable
 fun Live.appNamer(): (String) -> String {
     val context = LocalContext.current
     val learned = produceState(relay.names.value?.names.orEmpty(), this) { names.collect { value = it.names } }.value
-    return remember(context, learned) {
+    val book = bookNow()
+    return remember(context, learned, book) {
+        val byRecipe = HashMap<String, String>()
+        for (recipe in book?.recipes.orEmpty()) for (source in recipe.recipe.sources.push) byRecipe.getOrPut(source.app) { source.label }
+        val known = byRecipe + learned
         // Asked once for each app while the screen shows: the phone is not asked again for every line of a list.
         val shown = HashMap<String, String>()
-        return@remember { pkg: String -> shown.getOrPut(pkg) { AppNames.show(context, pkg, learned) } }
+        return@remember { pkg: String -> shown.getOrPut(pkg) { AppNames.show(context, pkg, known) } }
     }
 }
 

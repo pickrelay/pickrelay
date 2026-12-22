@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.annotation.VisibleForTesting
 import io.github.pickrelay.alive.Beat
 import io.github.pickrelay.notify.AppNameList
+import io.github.pickrelay.recipe.ListFetch
+import io.github.pickrelay.recipe.ListSource
+import io.github.pickrelay.recipe.RecipeBook
+import io.github.pickrelay.recipe.RecipeChoices
 import io.github.pickrelay.relay.Intake
 import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.relay.TidyWorker
@@ -29,9 +33,10 @@ import java.io.File
  * is stored as a keyed digest: the keys of notifications, what a notification showed, where a text is in the phone,
  * and the app its kept notifications are found by. What stays readable, so it can be sorted and counted: the times,
  * kinds, results, attempts and ids in the database ([RelayDb]), and where reading got to (app-read.json,
- * text-read.json), which holds only ids and times.
+ * text-read.json), which holds only ids and times. A downloaded recipe list (recipe-list.json) is the file everyone
+ * downloads.
  */
-class Relay private constructor(context: Context, val box: SecretBox) {
+class Relay private constructor(context: Context, val box: SecretBox, listSource: ListSource?, listFetch: ListFetch?) {
     private val dir: File = context.noBackupFilesDir
 
     val db = RelayDb(context, box, File(dir, RelayDb.NAME).path)
@@ -41,13 +46,41 @@ class Relay private constructor(context: Context, val box: SecretBox) {
     /** The names of the apps whose notifications were listed or kept (notify/AppNames). */
     val names = JsonFile(File(dir, "app-names.json"), AppNameList.serializer(), box) { AppNameList() }
 
+    /** Where this build gets newer recipe lists and whose signature they must carry (the brand's brand.json). */
+    val listSource: ListSource by lazy { listSource ?: ListSource.of(context) }
+
+    /** Downloads the list. Every request is counted for the screen that tells where the app connects. */
+    val listFetch: ListFetch by lazy { listFetch ?: ListFetch(onCall = { ConnectionLog.count(context, ConnectionLog.Place.RECIPES) }) }
+
+    /**
+     * The recipes: those of the list built into the app, or of a newer one that was downloaded and is signed by the
+     * maintainer. The downloaded file tells nothing about the person (everyone gets the same), so it is not wrapped.
+     */
+    val recipes: RecipeBook by lazy {
+        RecipeBook(
+            bundled = { context.assets.open(RecipeBook.ASSET).use { it.readBytes() } },
+            file = File(dir, "recipe-list.json"),
+            publicKeys = this.listSource.publicKeys,
+        )
+    }
+
     val intake = Intake(
         db, settings, box,
         // A new alert on the list: send now, and set the local wake-up that tries again while something waits.
         wake = { SendWorker.enqueueNow(context); Beat.arm(context) },
         // Kept notifications are deleted after the chosen days even when nothing is sent.
         kept = { TidyWorker.schedule(context) },
+        recipes = { recipes.read() },
     )
+
+    /**
+     * Makes what the person chose fit the recipes the app has now ([RecipeChoices.settle]): after a newer list came,
+     * and when the app starts (a new version of the app may bring a newer list). Nothing is ever added to what is read.
+     */
+    suspend fun settleRecipes() {
+        val book = recipes.read()
+        settings.update { RecipeChoices.settle(it, book, Edition.readsTexts) }
+    }
     val sender: SendEngine by lazy {
         // Every request to the person's server is counted for the screen that tells where the app connects.
         val webhook = Webhook(Webhook.client(), onCall = { ConnectionLog.count(context, ConnectionLog.Place.SERVER) })
@@ -59,14 +92,21 @@ class Relay private constructor(context: Context, val box: SecretBox) {
         private var made: Relay? = null
 
         fun get(context: Context): Relay = made ?: synchronized(this) {
-            made ?: context.applicationContext.let { app -> Relay(app, KeystoreSecretBox(app.noBackupFilesDir)) }.also { made = it }
+            made ?: context.applicationContext.let { app -> Relay(app, KeystoreSecretBox(app.noBackupFilesDir), null, null) }.also { made = it }
         }
 
-        /** Tests only: the parts for this test's app, with a [box] that works without the Android Keystore. */
+        /**
+         * Tests only: the parts for this test's app, with a [box] that works without the Android Keystore.
+         *
+         * Tests never download the real recipe list, whatever address the build names: unless a test gives its own
+         * place ([listSource], with a [listFetch] that may ask its local server), there is none.
+         */
         @VisibleForTesting
-        internal fun forTests(context: Context, box: SecretBox): Relay = synchronized(this) {
+        internal fun forTests(
+            context: Context, box: SecretBox, listSource: ListSource = ListSource.NONE, listFetch: ListFetch? = null,
+        ): Relay = synchronized(this) {
             made?.db?.close()
-            Relay(context.applicationContext, box).also { made = it }
+            Relay(context.applicationContext, box, listSource, listFetch).also { made = it }
         }
 
         /** Tests only: forgets the parts made for an earlier test. */

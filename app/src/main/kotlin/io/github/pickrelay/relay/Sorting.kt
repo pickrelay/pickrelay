@@ -1,0 +1,93 @@
+package io.github.pickrelay.relay
+
+import io.github.pickrelay.recipe.Book
+import io.github.pickrelay.recipe.Channel
+import io.github.pickrelay.recipe.Incoming
+import io.github.pickrelay.recipe.LoadedRecipe
+import io.github.pickrelay.recipe.PushSource
+import io.github.pickrelay.recipe.Reading
+import io.github.pickrelay.recipe.RecipeReader
+import io.github.pickrelay.recipe.RecipeSource
+import io.github.pickrelay.recipe.SmsSource
+
+/** What becomes of one alert whose sender or app is chosen ([Chooser]), now that its words are open. */
+sealed interface Sorted {
+    /** It goes as it arrived, with no recipe: the person chose the sender or app by hand, or sends everything. */
+    data object ByHand : Sorted
+
+    /**
+     * A recipe in use reads it.
+     *
+     * @param details what a rule took out of it; null when the recipe passes it on as it is, or no rule could read it
+     */
+    class ByRecipe(val use: RecipeUse, val recipe: LoadedRecipe, val details: Reading.Details?) : Sorted
+
+    /** The sender or app is chosen, but not this kind of alert: it is not sent ([Skip.NOT_KIND]). */
+    data object NotKind : Sorted
+}
+
+/**
+ * Decides what an alert of a chosen sender or app is sent as (docs/구상.md §13-1).
+ *
+ * - A recipe in use that reads it wins: the event names the recipe and carries what its rule took out. Of several
+ *   recipes, the first one whose rule reads the details; else the first that passes it on.
+ * - What no recipe reads goes as it arrived when the person chose the sender or app by hand, or sends everything. A
+ *   recipe's filter is never a limit of the app.
+ * - What only a recipe brought, and the recipe does not want (an ad from the bank's number), is not sent.
+ *
+ * An app the person sends only some titles of (screen 9) is asked first: another title is not sent, whoever chose
+ * the app.
+ */
+object Sorting {
+    fun text(settings: Settings, book: Book?, from: String?, body: String, receivedAt: Long): Sorted {
+        val m = Incoming(Channel.SMS, from, null, null, body, receivedAt)
+        return byRecipe(settings, book, m, hidden = false)
+            ?: if (Chooser.textByHand(settings, from.orEmpty())) Sorted.ByHand else Sorted.NotKind
+    }
+
+    /**
+     * @param opened the notification as the reader opened it. When Android hid its words, no title can be compared and
+     *   no filter can look for its words: it counts as none of the chosen titles, and as wanted by the recipe that
+     *   reads its app (it goes marked as hidden, without words).
+     */
+    fun app(settings: Settings, book: Book?, pkg: String, opened: Opened, postedAt: Long): Sorted {
+        val titles = settings.onlyTitles[pkg]
+        if (titles != null && (opened.redacted || opened.title !in titles)) return Sorted.NotKind
+        val m = Incoming(Channel.PUSH, null, pkg, opened.title, if (opened.redacted) null else opened.text, postedAt)
+        return byRecipe(settings, book, m, hidden = opened.redacted)
+            ?: if (Chooser.appByHand(settings, pkg)) Sorted.ByHand else Sorted.NotKind
+    }
+
+    /** The recipe in use that reads [m]; null when none does. */
+    private fun byRecipe(settings: Settings, book: Book?, m: Incoming, hidden: Boolean): Sorted.ByRecipe? {
+        if (book == null) return null
+        var passedOn: Sorted.ByRecipe? = null
+        for (use in settings.recipes) {
+            val recipe = book[use.id] ?: continue
+            val within = { source: RecipeSource -> use.reads(source) }
+            if (hidden) {
+                if (passedOn == null && RecipeReader.sources(recipe.recipe, m, within).isNotEmpty()) passedOn = Sorted.ByRecipe(use, recipe, null)
+                continue
+            }
+            when (val reading = RecipeReader.read(recipe, m, within)) {
+                is Reading.Details -> return Sorted.ByRecipe(use, recipe, reading)
+                Reading.Original -> if (passedOn == null) passedOn = Sorted.ByRecipe(use, recipe, null)
+                Reading.Filtered, Reading.None -> Unit
+            }
+        }
+        return passedOn
+    }
+}
+
+/**
+ * Whether the person reads [source] with this recipe: its row is chosen, the recipe reads that kind of alert, and the
+ * person agreed to the sender or app.
+ */
+fun RecipeUse.reads(source: RecipeSource): Boolean {
+    val row = source.institution
+    if (rows != null && row != null && row !in rows) return false
+    return when (source) {
+        is SmsSource -> way != Way.APPS && Senders.inList(source.from, senders)
+        is PushSource -> way != Way.TEXTS && source.app in apps
+    }
+}

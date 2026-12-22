@@ -6,6 +6,10 @@ package io.github.pickrelay.relay
  *
  * With "only chosen" a switch puts the sender or app on the chosen list or takes it off; with "all" it takes it off
  * the list of the ones left out, or puts it there.
+ *
+ * A line a recipe in use brought is switched like any other. Off: the recipe reads it no more, and remembers that the
+ * person said no ([RecipeUse.declined]), so that it is not asked about as something new. On again: the recipe reads it
+ * again; a line no recipe had goes on the list chosen by hand.
  */
 object Choices {
     /**
@@ -18,23 +22,49 @@ object Choices {
         if (name.isEmpty()) return settings
         val without = { list: Set<String> -> list.filterNotTo(LinkedHashSet()) { Senders.same(it, name) } }
         val with = { list: Set<String> -> if (Senders.inList(name, list)) list else list + name }
-        val texts = when (t.mode) {
-            Mode.ALL -> t.copy(skipped = if (send) without(t.skipped) else with(t.skipped))
-            Mode.PICKED -> t.copy(picked = if (send) with(t.picked) else without(t.picked))
-            Mode.OFF -> if (send) t.copy(mode = Mode.PICKED, picked = with(t.picked)) else t.copy(picked = without(t.picked))
+        if (t.mode == Mode.ALL) {
+            val texts = t.copy(skipped = if (send) without(t.skipped) else with(t.skipped))
+            return if (texts == t) settings else settings.copy(texts = texts)
         }
-        return if (texts == t) settings else settings.copy(texts = texts)
+        if (!send) {
+            val texts = t.copy(picked = without(t.picked))
+            val recipes = settings.recipes.map { use ->
+                val mine = use.senders.filterTo(LinkedHashSet()) { Senders.same(it, name) }
+                if (mine.isEmpty()) use else use.copy(senders = use.senders - mine, declined = use.declined + mine.map(RecipeUse::sender))
+            }
+            return if (texts == t && recipes == settings.recipes) settings else settings.copy(texts = texts, recipes = recipes)
+        }
+        val recipes = settings.recipes.map { use ->
+            val back = use.declined.filterTo(LinkedHashSet()) { entry -> RecipeUse.senderOf(entry)?.let { Senders.same(it, name) } == true }
+            if (back.isEmpty()) use else use.copy(senders = use.senders + back.mapNotNull(RecipeUse::senderOf), declined = use.declined - back)
+        }
+        // A recipe reads it again: that is the line coming back. Otherwise the person chose it by hand.
+        val byRecipe = recipes != settings.recipes || settings.recipes.any { Senders.inList(name, it.senders) }
+        val texts = t.copy(mode = Mode.PICKED, picked = if (byRecipe) t.picked else with(t.picked))
+        return if (texts == t && recipes == settings.recipes) settings else settings.copy(texts = texts, recipes = recipes)
     }
 
     /** Notifications of the app [pkg] are sent, or not; as [sender] for texts. */
     fun app(settings: Settings, pkg: String, send: Boolean): Settings {
         val a = settings.apps
-        val apps = when (a.mode) {
-            Mode.ALL -> a.copy(skipped = if (send) a.skipped - pkg else a.skipped + pkg)
-            Mode.PICKED -> a.copy(picked = if (send) a.picked + pkg else a.picked - pkg)
-            Mode.OFF -> if (send) a.copy(mode = Mode.PICKED, picked = a.picked + pkg) else a.copy(picked = a.picked - pkg)
+        if (a.mode == Mode.ALL) {
+            val apps = a.copy(skipped = if (send) a.skipped - pkg else a.skipped + pkg)
+            return if (apps == a) settings else settings.copy(apps = apps)
         }
-        return if (apps == a) settings else settings.copy(apps = apps)
+        if (!send) {
+            val apps = a.copy(picked = a.picked - pkg)
+            val recipes = settings.recipes.map { use ->
+                if (pkg !in use.apps) use else use.copy(apps = use.apps - pkg, declined = use.declined + RecipeUse.app(pkg))
+            }
+            return if (apps == a && recipes == settings.recipes) settings else settings.copy(apps = apps, recipes = recipes)
+        }
+        val entry = RecipeUse.app(pkg)
+        val recipes = settings.recipes.map { use ->
+            if (entry !in use.declined) use else use.copy(apps = use.apps + pkg, declined = use.declined - entry)
+        }
+        val byRecipe = recipes != settings.recipes || settings.recipes.any { pkg in it.apps }
+        val apps = a.copy(mode = Mode.PICKED, picked = if (byRecipe) a.picked else a.picked + pkg)
+        return if (apps == a && recipes == settings.recipes) settings else settings.copy(apps = apps, recipes = recipes)
     }
 }
 

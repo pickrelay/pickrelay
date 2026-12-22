@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "ownlist",
+  "name": {
+    "default": "Own List Relay"
+  },
+  "applicationId": {
+    "direct": "com.example.ownlist"
+  },
+  "icon": "icon",
+  "recipes": {
+    "listUrl": null,
+    "publicKeys": []
+  }
+}

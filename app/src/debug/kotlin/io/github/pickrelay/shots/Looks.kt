@@ -18,14 +18,14 @@ object Looks {
     private val direct: Map<Int, List<Look>> = mapOf(
         892 to listOf(
             Look("01-Main", Route.Main()),
-            Look("02-Recipe", Route.Recipe),
+            Look("02-Recipe", Route.Recipe()),
             Look("03-Destination", Route.Destination()),
             Look("04-Permission", Route.Permission),
             Look("05-Ready", Route.Ready),
             Look("06-Pick", Route.Pick),
             Look("07-Numbers", Route.Numbers()),
             Look("08-Keep", Route.Keep()),
-            Look("09-AppDetail", Route.AppDetail),
+            Look("09-AppDetail", Route.AppDetail()),
             Look("10-Home", Route.Home()),
             Look("11-HomeProblem", Route.Home(HomeState.PermissionOff)),
             Look("12-Log", Route.Log),
@@ -61,7 +61,7 @@ object Looks {
         ),
         1176 to listOf(Look("31-HomeLarge", Route.Home(), fontScale = 2f)),
         1310 to listOf(Look("49-MainLarge", Route.Main(), fontScale = 2f)),
-        1372 to listOf(Look("32-RecipeLarge", Route.Recipe, fontScale = 2f)),
+        1372 to listOf(Look("32-RecipeLarge", Route.Recipe(), fontScale = 2f)),
         1994 to listOf(Look("51-Privacy", Route.Privacy)),
     )
 
@@ -69,7 +69,7 @@ object Looks {
     private val play: Map<Int, List<Look>> = mapOf(
         892 to listOf(
             Look("25-PlayMain", Route.Main()),
-            Look("26-PlayRecipe", Route.Recipe),
+            Look("26-PlayRecipe", Route.Recipe()),
             Look("27-PlayPick", Route.Pick),
             Look("28-PlayPermission", Route.Permission),
             Look("46-PlayHome", Route.Home(HomeState.Empty)),

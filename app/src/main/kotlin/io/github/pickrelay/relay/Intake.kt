@@ -2,6 +2,7 @@ package io.github.pickrelay.relay
 
 import io.github.pickrelay.core.L
 import io.github.pickrelay.core.Ulid
+import io.github.pickrelay.recipe.Book
 import io.github.pickrelay.security.SecretBox
 import io.github.pickrelay.security.digestString
 import io.github.pickrelay.security.wrapString
@@ -9,6 +10,7 @@ import io.github.pickrelay.store.JsonFile
 import io.github.pickrelay.store.KeepLook
 import io.github.pickrelay.store.LogResult
 import io.github.pickrelay.store.LogRow
+import io.github.pickrelay.store.Once
 import io.github.pickrelay.store.RelayDb
 import io.github.pickrelay.store.StoreJson
 import io.github.pickrelay.store.ToSend
@@ -56,6 +58,11 @@ data class TextHandIn(
  * chose (relay/Chooser). The readers look only at the sender or the app first, and open the words only when this
  * alert is sent or kept.
  *
+ * Once the words are open, the recipes in use are asked ([Sorting]): one that reads the alert puts its name on the
+ * event, and what its rule took out of the text (transaction.v1). What only a recipe brought and the recipe does not
+ * want is listed as not sent. The same transaction that comes as a text and as an app notification goes once, when the
+ * recipe is set so ([Once]).
+ *
  * What one alert writes is written in one step ([RelayDb.look], [RelayDb.handText]): when something fails on the way,
  * none of it is written, so the same alert handed in again is taken then. Calls for notifications must not overlap
  * (the reader makes them one at a time); a look for texts may come at the same time.
@@ -63,6 +70,7 @@ data class TextHandIn(
  * @param wake the sender has something new on its list: called once per hand-in, not once per text
  * @param kept something was kept: books the daily tidy ([TidyWorker]). Called with the first thing kept in this
  *   process, and again only after the tidy stopped itself ([stopTidyWhenIdle]) or the booking failed.
+ * @param recipes the recipes the app can use right now (recipe/RecipeBook); null reads nothing with a recipe
  */
 class Intake(
     private val db: RelayDb,
@@ -73,6 +81,7 @@ class Intake(
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val newId: () -> String = { Ulid.next() },
     private val kept: () -> Unit = {},
+    private val recipes: suspend () -> Book? = { null },
 ) {
     /** Guards [tidyBooked]: booking the daily tidy ([bookTidy]) and its stop ([stopTidyWhenIdle]) never cross. */
     private val booking = Any()
@@ -95,10 +104,12 @@ class Intake(
     suspend fun texts(batch: List<TextHandIn>) {
         if (batch.isEmpty()) return
         val s = settings.read()
+        // Asked for only when a text was opened: that is when a recipe has something to read.
+        val book = if (batch.any { it.body != null }) recipes() else null
         var queued = 0
         try {
             io {
-                for (t in batch) if (handIn(t, s)) queued++
+                for (t in batch) if (handIn(t, s, book)) queued++
             }
         } finally {
             if (queued > 0) wake()
@@ -137,15 +148,17 @@ class Intake(
             appNotChosen(pkg, postedAt, decision.skip ?: Skip.NOT_APP)
             return Took(queued = false, kept = false)
         }
-        val took = io { take(pkg, key, postedAt, ongoing, opened, decision) }
+        val s = settings.read()
+        val book = if (decision.send) recipes() else null
+        val took = io { take(pkg, key, postedAt, ongoing, opened, decision, s, book) }
         if (took.queued) wake()
         if (took.kept) afterKeeping()
         return took
     }
 
     /**
-     * Deletes kept notifications older than the person's choice, old looks at notifications, and old marks of texts
-     * handed in. It runs every day ([TidyWorker]) and, while notifications are kept, at most once an hour after one.
+     * Deletes kept notifications older than the person's choice, old looks at notifications, old marks of texts handed
+     * in, and of the transactions sent once. It runs every day ([TidyWorker]) and, while notifications are kept, at most once an hour after one.
      */
     suspend fun tidy() {
         val s = settings.read()
@@ -155,6 +168,7 @@ class Intake(
             s.keep.days?.let { db.dropKeptBefore(now - it * DAY_MS) }
             db.forgetSeenBefore(now - SEEN_DAYS * DAY_MS)
             db.forgetHandedBefore(now - HANDED_DAYS * DAY_MS)
+            db.forgetOnceBefore(now - DAY_MS)
             // Lines of a deleted log stayed only to be counted: nothing counts further back.
             db.dropClearedBefore(now - RelayDb.COUNTED_DAYS * DAY_MS)
         }
@@ -184,7 +198,7 @@ class Intake(
     }
 
     /** Writes one text; true when it went on the list to send. Runs on the IO dispatcher. */
-    private fun handIn(t: TextHandIn, s: Settings): Boolean {
+    private fun handIn(t: TextHandIn, s: Settings, book: Book?): Boolean {
         val mark = box.digestString("text\u0000${if (t.mms) "mms" else "sms"}\u0000${t.id}\u0000${t.receivedAt}")
         if (db.wasHanded(mark)) return false
         val line = LogRow(at = t.receivedAt, via = VIA_TEXT, label = t.from.orEmpty(), result = LogResult.WAITING)
@@ -196,8 +210,46 @@ class Intake(
             db.handText(mark, clock(), line.copy(result = LogResult.NOT_SENT, reason = reason.name), null)
             return false
         }
-        val event = Events.text(newId(), t.from, body, t.receivedAt, zone())
-        return db.handText(mark, clock(), line, ToSend(event.eventId, box.wrap(Events.encode(event)), t.receivedAt))
+        val now = clock()
+        val handed = when (val sorted = Sorting.text(s, book, t.from, body, t.receivedAt)) {
+            Sorted.NotKind -> db.handText(mark, now, line.copy(result = LogResult.NOT_SENT, reason = Skip.NOT_KIND.name), null)
+            Sorted.ByHand -> {
+                val event = Events.text(newId(), t.from, body, t.receivedAt, zone())
+                db.handText(mark, now, line, ToSend(event.eventId, box.wrap(Events.encode(event)), t.receivedAt))
+            }
+            is Sorted.ByRecipe -> {
+                val read = byRecipe(sorted, Events.rawText(t.from, body, t.receivedAt, zone()), text = true, now = now)
+                db.handText(mark, now, read.line(line), ToSend(read.event.eventId, box.wrap(Events.encode(read.event)), t.receivedAt), read.once)
+            }
+        }
+        return handed == RelayDb.Handed.QUEUED
+    }
+
+    /**
+     * What a recipe made of an alert: the event to send, and the transaction it is when the recipe sends the same one
+     * once.
+     */
+    private class Read(val event: Event, val once: Once?) {
+        /** [line] telling which recipe read it and what is sent of it. */
+        fun line(line: LogRow): LogRow = line.copy(recipe = event.recipe?.id, details = event.parsed != null, original = event.raw != null)
+    }
+
+    /**
+     * The event of an alert the recipe of [sorted] reads. The details go when the person sends them; the text as it
+     * arrived goes when the person sends it, and always when there are no details in its place.
+     *
+     * The same transaction is sent once only when its key holds the balance: without it two different transactions
+     * could share a key, and one of them would be lost (contracts/recipe/reading.md §7).
+     */
+    private fun byRecipe(sorted: Sorted.ByRecipe, raw: Raw, text: Boolean, now: Long): Read {
+        val recipe = sorted.recipe.recipe
+        val details = sorted.details
+        val event = Events.byRecipe(
+            newId(), RecipeRef(recipe.id, recipe.version), details?.parsed?.takeIf { sorted.use.details }, raw, sorted.use.original,
+        )
+        val key = details?.dedupeKey?.takeIf { sorted.use.once && details.strong }
+        val once = key?.let { Once(box.digestString("once\u0000${recipe.id}\u0000$it"), text, since = now - DAY_MS) }
+        return Read(event, once)
     }
 
     /**
@@ -209,7 +261,9 @@ class Intake(
     data class Took(val queued: Boolean, val kept: Boolean)
 
     /** Writes one look at a notification that is sent or kept. Runs on the IO dispatcher. */
-    private fun take(pkg: String, key: String?, postedAt: Long, ongoing: Boolean, opened: Opened, decision: Decision): Took {
+    private fun take(
+        pkg: String, key: String?, postedAt: Long, ongoing: Boolean, opened: Opened, decision: Decision, s: Settings, book: Book?,
+    ): Took {
         val now = clock()
         val digest = digest(opened, ongoing)
         val before = key?.let { db.seen(pkg, it) }
@@ -218,15 +272,23 @@ class Intake(
             db.saw(pkg, key, digest, now, before.sentAt)
             return Took(queued = false, kept = false)
         }
+        // The app is chosen: now that the words are open, what is it sent as?
+        val sorted = if (decision.send) Sorting.app(s, book, pkg, opened, postedAt) else null
         val keep = if (decision.keep) KeepLook(postedAt, wrapWords(opened), opened.redacted, ongoing) else null
         val line = LogRow(at = postedAt, via = VIA_APP, label = pkg, result = LogResult.WAITING, redacted = opened.redacted)
-        if (!decision.send) {
-            // Kept, not sent. A notification that keeps changing is listed once, not at every change.
-            val log = if (ongoing && before != null) null else line.copy(result = LogResult.NOT_SENT, reason = notSent(decision, opened).name)
+        if (sorted == null || sorted == Sorted.NotKind) {
+            // Not sent; kept when keeping is on. A notification that keeps changing is listed once, not at every change.
+            val reason = if (sorted == null) notSent(decision, opened) else Skip.NOT_KIND
+            val log = if (ongoing && before != null) null else line.copy(result = LogResult.NOT_SENT, reason = reason.name)
             db.look(pkg, key, digest, now, before?.sentAt, keep, log, null)
             return Took(queued = false, kept = keep != null)
         }
-        val event = Events.app(newId(), pkg, opened.title, opened.text, postedAt, opened.redacted, zone())
+        val read = when (sorted) {
+            is Sorted.ByRecipe ->
+                byRecipe(sorted, Events.rawApp(pkg, opened.title, opened.text, postedAt, opened.redacted, zone()), text = false, now = now)
+            else -> Read(Events.app(newId(), pkg, opened.title, opened.text, postedAt, opened.redacted, zone()), null)
+        }
+        val event = read.event
         val body = box.wrap(Events.encode(event))
         // A last send noted further ahead than any wait was noted before the clock was set back: it holds nothing back,
         // and the minute starts again from this send.
@@ -237,7 +299,9 @@ class Intake(
         } else {
             ToSend(event.eventId, body, postedAt)
         }
-        val queued = db.look(pkg, key, digest, now, if (send.lastLook) send.dueAt else now, keep, line, send)
+        // A notification that keeps changing is one alert shown many times: it is never counted as a transaction.
+        val once = read.once.takeIf { !ongoing }
+        val queued = db.look(pkg, key, digest, now, if (send.lastLook) send.dueAt else now, keep, read.line(line), send, once)
         return Took(queued, kept = keep != null)
     }
 

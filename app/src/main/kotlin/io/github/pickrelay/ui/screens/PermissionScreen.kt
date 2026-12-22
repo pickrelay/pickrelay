@@ -36,6 +36,7 @@ import io.github.pickrelay.app.settingsNow
 import io.github.pickrelay.edition.EditionParts
 import io.github.pickrelay.fake.Samples
 import io.github.pickrelay.permission.Permissions
+import io.github.pickrelay.relay.Chooser
 import io.github.pickrelay.relay.Mode
 import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.send.Hosts
@@ -316,7 +317,7 @@ private fun tellOf(settings: Settings, nameOf: (String) -> String): Tell {
     val appName = t(R.string.app_name)
     val host = settings.destination?.let { Hosts.hostOf(it.url) ?: it.url }
     val all = settings.apps.mode == Mode.ALL
-    val chosen = if (settings.apps.mode == Mode.PICKED) settings.apps.picked else emptySet()
+    val chosen = if (settings.apps.mode == Mode.PICKED) Chooser.chosenApps(settings) else emptySet()
     val sends = host != null && (all || chosen.isNotEmpty())
     val destination = listOfNotNull(host?.let { t(R.string.common_destination) to it })
     return when {

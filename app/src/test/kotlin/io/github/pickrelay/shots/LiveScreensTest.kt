@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.LocaleList
 import android.os.Looper
+import android.telephony.TelephonyManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -27,25 +28,33 @@ import io.github.pickrelay.R
 import io.github.pickrelay.app.Edition
 import io.github.pickrelay.app.DestinationStart
 import io.github.pickrelay.app.Live
+import io.github.pickrelay.app.MyRecipesView
 import io.github.pickrelay.app.Prefs
 import io.github.pickrelay.app.Relay
 import io.github.pickrelay.app.Route
 import io.github.pickrelay.app.World
 import io.github.pickrelay.notify.AppNameList
 import io.github.pickrelay.permission.AccessLog
+import io.github.pickrelay.recipe.RecipeChoices
+import io.github.pickrelay.recipe.RepoFiles
 import io.github.pickrelay.relay.Destination
 import io.github.pickrelay.relay.Keeping
+import io.github.pickrelay.relay.KeptWords
 import io.github.pickrelay.relay.Mode
 import io.github.pickrelay.relay.Reading
+import io.github.pickrelay.relay.RecipeUse
 import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.relay.Skip
+import io.github.pickrelay.relay.Way
 import io.github.pickrelay.security.PlainSecretBox
+import io.github.pickrelay.security.wrapString
 import io.github.pickrelay.send.NetNow
 import io.github.pickrelay.send.SendStatus
 import io.github.pickrelay.send.TestSend
 import io.github.pickrelay.send.Webhook
 import io.github.pickrelay.store.LogResult
 import io.github.pickrelay.store.LogRow
+import io.github.pickrelay.store.StoreJson
 import io.github.pickrelay.ui.kit.Times
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
@@ -85,6 +94,10 @@ class LiveScreensTest {
     private val bank = "com.example.bank"
     private val shop = "com.example.shop"
     private val elsewhere = Destination("https://example.com/hook")
+    private val talk = "com.kakao.talk"
+
+    /** The name of the bank recipe of this repository, in Korean. */
+    private val bankRecipe = "은행 거래내역 저장"
     private lateinit var relay: Relay
     private lateinit var prefs: Prefs
     private lateinit var world: World
@@ -409,8 +422,8 @@ class LiveScreensTest {
         until { shown(word(R.string.ready_title)) }
         sees(word(R.string.common_notifications) + " · " + word(R.string.common_all))
         sees("example.com")
-        // "Test later": said until the server took something.
-        sees(word(R.string.ready_untested))
+        // "Test later": said until the server took something. (How sending went is read a moment after what was chosen.)
+        until { shown(word(R.string.ready_untested)) }
 
         press(word(R.string.common_home))
         until { shown(word(R.string.home_first)) && prefs.started }
@@ -461,9 +474,9 @@ class LiveScreensTest {
         relay.db.addLog(LogRow(at = now, via = "APP", label = bank, result = LogResult.SENT, eventId = "E1", attempts = 1, sentAt = now, tookMs = 800))
         relay.db.keep(shop, "k1", now, "p:AA==", redacted = true, ongoing = false)
         val routes = listOf(
-            Route.Main(), Route.Recipe, Route.Destination(), Route.Destination(DestinationStart.Plain, edit = true), Route.Permission,
+            Route.Main(), Route.Recipe(), Route.Destination(), Route.Destination(DestinationStart.Plain, edit = true), Route.Permission,
             Route.Ready, Route.Home(), Route.Pick, Route.Numbers(), Route.Numbers(ask = true), Route.NumberDetail, Route.Keep(),
-            Route.Keep(empty = true), Route.AppDetail, Route.Log, Route.Donate, Route.MyDonations, Route.RecipeUpdate, Route.MyRecipes(),
+            Route.Keep(empty = true), Route.AppDetail(), Route.Log, Route.Donate, Route.MyDonations, Route.RecipeUpdate, Route.MyRecipes(),
             Route.Settings, Route.Connections, Route.Export, Route.Import, Route.About, Route.Privacy, Route.License(0),
         )
         var route by mutableStateOf(routes.first())
@@ -476,7 +489,304 @@ class LiveScreensTest {
         }
     }
 
+    // ── recipes ──
+
+    @Test
+    fun theFirstScreenOffersThisCountrysRecipesAndPutsTheChosenOneInUse() {
+        simCountry("kr")
+        show(Route.Main())
+        until { shown(bankRecipe) }
+        sees("카드 결제 내역")
+        sees("메신저 알림")
+
+        press(word(R.string.main_start))
+        until { shown(word(R.string.recipe_banks_title)) }
+        // No bank is ticked for the person: "next" waits for one, and nothing is stored yet.
+        assertFalse(clickable(word(R.string.common_next)))
+        assertEquals(Settings(), stored())
+
+        press("KB국민은행")
+        press(word(R.string.common_next))
+        until { stored().recipes.size == 1 }
+        val use = stored().recipes.single()
+        assertEquals("kr.bank.transactions", use.id)
+        assertEquals(setOf("kb"), use.rows)
+        assertEquals(setOf("com.kbstar.kbbank"), use.apps)
+        assertEquals(if (Edition.readsTexts) setOf("15889999", "16449999") else emptySet(), use.senders)
+        // What it reads is switched on with it: nothing was chosen before, so there is nothing to ask.
+        assertEquals(Mode.PICKED, stored().apps.mode)
+        assertEquals(if (Edition.readsTexts) Mode.PICKED else Mode.OFF, stored().texts.mode)
+        assertEquals("a recipe cannot say where things go", null, stored().destination)
+        until { shown(word(R.string.dest_title)) }
+    }
+
+    @Test
+    fun aPhoneOfACountryWithoutRecipesStillGetsTheOnesOfEveryCountry() {
+        simCountry("us")
+        show(Route.Main())
+        until { shown("메신저 알림") }
+        notShown(bankRecipe)
+
+        // A recipe without banks: the first step is the list of what it can read.
+        press(word(R.string.main_start))
+        until { shown("카카오톡") }
+        press(word(R.string.common_next))
+        until { stored().recipes.singleOrNull()?.apps == setOf(talk) }
+        assertEquals(Mode.PICKED, stored().apps.mode)
+        // A messenger sends nothing until its chats are chosen.
+        assertEquals(mapOf(talk to emptySet<String>()), stored().onlyTitles)
+        until { shown(word(R.string.dest_title)) }
+    }
+
+    @Test
+    fun choosingByHandAfterAllTakesTheRecipeOfTheFirstScreenOutAgain() {
+        simCountry("kr")
+        chosen { RecipeChoices.put(it, bankUse("kb"), textsOn = true, appsOn = true) }
+        show(Route.Main())
+        until { shown(bankRecipe) }
+        press(word(R.string.common_custom))
+        until { stored().recipes.isEmpty() }
+        until { shown(word(R.string.pick_sub)) }
+    }
+
+    @Test
+    fun myRecipesShowsWhatIsInUseAndARemovedRecipeComesBack() {
+        simCountry("kr")
+        chosen { RecipeChoices.put(it.copy(destination = elsewhere), bankUse("kb"), textsOn = true, appsOn = true) }
+        val before = stored()
+        show(Route.MyRecipes())
+        until { shown(bankRecipe) }
+        sees(word(R.string.recipes_title))
+        // It never sent anything: it waits for its first alert.
+        sees(word(R.string.home_first))
+
+        press(bankRecipe)
+        until { clickable(word(R.string.edit_remove)) }
+        press(word(R.string.edit_remove))
+        until { stored().recipes.isEmpty() }
+        until { shown(word(R.string.recipes_removed).replace("{recipe}", bankRecipe)) }
+        // Only what the recipe brought is gone.
+        assertEquals(before.copy(recipes = emptyList()), stored())
+
+        press(word(R.string.common_undo))
+        until { stored() == before }
+        until { !shown(word(R.string.recipes_removed).replace("{recipe}", bankRecipe)) }
+    }
+
+    @Test
+    fun aRecipeAddedWhileAppNotificationsAreOffAsksOnce() {
+        simCountry("kr")
+        show(Route.MyRecipes(MyRecipesView.New, recipe = "kr.card.payments"))
+        until { shown("카드 결제 내역") }
+        // Nothing is known of this phone: no app is ticked for the person.
+        assertFalse(clickable(word(R.string.common_add)))
+        press("KB Pay")
+        press(word(R.string.common_add))
+        until { shown(word(R.string.add_apps_off)) }
+        assertEquals("nothing is stored before the answer", Settings(), stored())
+
+        // "Later": the recipe is in use, and app notifications stay off.
+        press(word(R.string.perm_later))
+        until { stored().recipes.singleOrNull()?.apps == setOf("com.kbcard.cxh.appcard") }
+        assertEquals(Mode.OFF, stored().apps.mode)
+        until { shown(word(R.string.recipes_added).replace("{recipe}", "카드 결제 내역")) }
+    }
+
+    @Test
+    fun aMessengerRecipeLeadsToItsChatsAndSendsOnlyTheChosenOnes() {
+        val now = System.currentTimeMillis()
+        chosen { it.copy(keep = Keeping(on = true)) }
+        keep(talk, "k1", now - 60_000, "CJ대한통운", "배송이 시작되었습니다")
+        keep(talk, "k2", now - 30_000, "김하늘", "저녁 먹었어?")
+        keep(talk, "k3", now, "CJ대한통운", "배송이 완료되었습니다")
+        show(Route.MyRecipes(MyRecipesView.New, recipe = "global.messenger.chat"))
+        until { clickable(word(R.string.add_choose_chats)) }
+        // It tells what is already saved of the app.
+        sees(plural(R.plurals.saved_title, 3, "n" to 3))
+
+        press(word(R.string.add_choose_chats))
+        until { shown(word(R.string.add_apps_off)) }
+        press(word(R.string.common_turn_on))
+        until { stored().recipes.singleOrNull()?.apps == setOf(talk) }
+        assertEquals(Mode.PICKED, stored().apps.mode)
+        assertEquals(mapOf(talk to emptySet<String>()), stored().onlyTitles)
+
+        // The app's own screen: its titles, and nothing is sent yet.
+        until { shown("김하늘") }
+        sees("CJ대한통운")
+        sees("배송이 완료되었습니다")
+        sees(word(R.string.one_nothing))
+        val parcels = hasContentDescription(word(R.string.common_send_label).replace("{name}", "CJ대한통운")) and hasClickAction()
+        compose.onNode(parcels).performSemanticsAction(SemanticsActions.OnClick)
+        until { stored().onlyTitles == mapOf(talk to setOf("CJ대한통운")) }
+        until { shown(word(R.string.one_app_from_now)) }
+
+        // "Send all": the app is no longer sent by its titles. Off again: the chosen titles are back.
+        val all = hasContentDescription(word(R.string.one_app_all)) and hasClickAction()
+        compose.onNode(all).performSemanticsAction(SemanticsActions.OnClick)
+        until { stored().onlyTitles.isEmpty() }
+        compose.onNode(all).performSemanticsAction(SemanticsActions.OnClick)
+        until { stored().onlyTitles == mapOf(talk to setOf("CJ대한통운")) }
+
+        // "Done" goes back to the recipes, where the new one is listed.
+        press(word(R.string.one_done))
+        until { shown(word(R.string.recipes_title)) }
+        sees("메신저 알림")
+
+        // Removing the recipe keeps the titles that were chosen, and takes an unanswered "no title yet" with it.
+        chosen { RecipeChoices.remove(it, "global.messenger.chat") }
+        assertEquals(mapOf(talk to setOf("CJ대한통운")), stored().onlyTitles)
+        chosen { RecipeChoices.remove(RecipeChoices.put(it.copy(onlyTitles = mapOf(talk to emptySet())), messengerUse()), "global.messenger.chat") }
+        assertEquals(emptyMap<String, Set<String>>(), stored().onlyTitles)
+    }
+
+    @Test
+    fun savedNotificationsSayWhichTitlesOfAnAppAreSent() {
+        val now = System.currentTimeMillis()
+        chosen { RecipeChoices.put(it.copy(keep = Keeping(on = true), onlyTitles = mapOf(talk to emptySet())), messengerUse(), appsOn = true) }
+        keep(talk, "k1", now, "CJ대한통운", "배송이 완료되었습니다")
+        show(Route.Keep())
+        // No chat is chosen yet: nothing of the app is sent, and the row leads to where they are chosen.
+        until { shown(word(R.string.one_nothing)) }
+        assertTrue(nodes(hasContentDescription(word(R.string.common_send_label).replace("{name}", "카카오톡"))).isEmpty())
+
+        chosen { it.copy(onlyTitles = mapOf(talk to setOf("CJ대한통운", "우체국"))) }
+        until { shown(word(R.string.saved_some).replace("{title}", "CJ대한통운, 우체국")) }
+        press("카카오톡")
+        until { shown(word(R.string.one_app_some)) }
+        // A chosen title of which nothing is saved any more stays on the list, so that it can be switched off.
+        sees("우체국")
+    }
+
+    @Test
+    fun savedNotificationsOfferTheRecipeThatReadsTheirApp() {
+        val now = System.currentTimeMillis()
+        chosen { it.copy(keep = Keeping(on = true)) }
+        keep("com.kbstar.kbbank", "k1", now, "KB스타뱅킹", "입금 10,000원")
+        show(Route.Keep())
+        until { shown(word(R.string.saved_recipe).replace("{recipe}", bankRecipe)) }
+
+        // In use: the recipe is no longer offered for the app it reads.
+        chosen { RecipeChoices.put(it, bankUse("kb"), textsOn = true, appsOn = true) }
+        until { !shown(word(R.string.saved_recipe).replace("{recipe}", bankRecipe)) }
+    }
+
+    @Test
+    fun aRecipeThatWouldReadMoreAsksOnHomeAndReadsOnlyWhatIsAllowed() {
+        val allOne = "com.nonghyup.nhallonebank"
+        // As after a newer list added an app to a bank the person uses: it is neither read nor said no to.
+        val use = bankUse("nh").let { it.copy(apps = it.apps - allOne) }
+        chosen { RecipeChoices.put(it.copy(destination = elsewhere), use, textsOn = true, appsOn = true) }
+        show(Route.Home())
+        until { shown(plural(R.plurals.home_update, 1, "n" to 1)) }
+        // The recipe line names the recipe in use.
+        sees(bankRecipe)
+
+        press(plural(R.plurals.home_update, 1, "n" to 1))
+        until { shown(word(R.string.update_title)) }
+        sees(plural(R.plurals.update_sub, 1, "recipe" to bankRecipe, "n" to 1))
+        sees(word(R.string.update_source_app).replace("{name}", "NH올원뱅크"))
+        sees(word(R.string.update_dest).replace("{host}", "example.com"))
+        // New places start turned off: the button keeps what is read now.
+        val reads = if (Edition.readsTexts) 2 else 1
+        sees(plural(R.plurals.update_keep, reads, "n" to reads))
+
+        val allow = hasContentDescription(word(R.string.common_read_label).replace("{name}", word(R.string.update_source_app).replace("{name}", "NH올원뱅크"))) and hasClickAction()
+        compose.onNode(allow).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        press(plural(R.plurals.update_more, 1, "n" to 1))
+        until { allOne in stored().recipes.single().apps }
+        assertEquals(emptySet<String>(), stored().recipes.single().declined)
+        // Answered: home took the place of the question, and has nothing left to ask.
+        until { !shown(word(R.string.update_title)) && shown(bankRecipe) }
+        notShown(plural(R.plurals.home_update, 1, "n" to 1))
+    }
+
+    @Test
+    fun whatARecipeMayNotReadIsNotAskedAgain() {
+        val allOne = "com.nonghyup.nhallonebank"
+        val use = bankUse("nh").let { it.copy(apps = it.apps - allOne) }
+        chosen { RecipeChoices.put(it, use, textsOn = true, appsOn = true) }
+        show(Route.RecipeUpdate)
+        until { shown(word(R.string.update_title)) }
+        // Without a server nothing is said about where things go.
+        assertFalse(nodes(hasText("example.com", substring = true)).isNotEmpty())
+        val reads = if (Edition.readsTexts) 2 else 1
+        press(plural(R.plurals.update_keep, reads, "n" to reads))
+        until { stored().recipes.single().declined == setOf("push:$allOne") }
+        assertFalse(allOne in stored().recipes.single().apps)
+        // Home took the place of the question.
+        until { !shown(word(R.string.update_title)) }
+    }
+
+    @Test
+    fun theScreensCountWhatARecipeReadsWithWhatWasChosenByHand() {
+        chosen {
+            RecipeChoices.put(it.copy(apps = Reading(Mode.PICKED, picked = setOf(shop)), destination = elsewhere), bankUse("kb"), textsOn = true, appsOn = true)
+        }
+        show(Route.Home())
+        until { shown(bankRecipe) }
+        // The shop chosen by hand and the bank's app.
+        sees(plural(R.plurals.common_apps, 2, "n" to 2))
+    }
+
+    @Test
+    fun theSendersOfARecipeAreListedByNameWithTheOnesChosenByHand() {
+        assumeTrue("only the direct edition reads texts", Edition.readsTexts)
+        chosen {
+            RecipeChoices.put(it.copy(texts = Reading(Mode.PICKED, picked = setOf("1566-0000"))), bankUse("woori"), textsOn = true, appsOn = true)
+        }
+        show(Route.Numbers())
+        until { shown("우리은행") }
+        // The number chosen by hand keeps its number and says so; the recipe's is named, with its number under it.
+        sees("1566-0000")
+        sees(word(R.string.senders_added))
+        // (The test's phone has a language and no region, so the number is not shaped: it shows as the recipe writes it.)
+        sees("15885000")
+        until { clickable(plural(R.plurals.senders_done, 2, "n" to 2)) }
+
+        // Its switch takes the number out of the recipe: it is not read, and not asked about again.
+        val switch = hasContentDescription(word(R.string.common_send_label).replace("{name}", "우리은행")) and hasClickAction()
+        compose.onNode(switch).performSemanticsAction(SemanticsActions.OnClick)
+        until { stored().recipes.single().senders.isEmpty() }
+        assertEquals(setOf("sms:15885000"), stored().recipes.single().declined)
+    }
+
+    @Test
+    fun readyNamesTheBanksOfTheRecipe() {
+        chosen { RecipeChoices.put(it.copy(destination = elsewhere), bankUse("kb", "woori"), textsOn = true, appsOn = true) }
+        show(Route.Ready)
+        val names = "KB국민은행, 우리은행"
+        until { shown(word(if (Edition.readsTexts) R.string.ready_reads_both else R.string.ready_reads_apps).replace("{names}", names)) }
+    }
+
     // ── helpers ──
+
+    /** The phone's SIM is of the country [iso]: the first screens start with that country's recipes. */
+    private fun simCountry(iso: String) {
+        shadowOf(app.getSystemService(TelephonyManager::class.java)).setSimCountryIso(iso)
+    }
+
+    /** The bank recipe of this repository with the banks [rows] chosen, read every way this edition can. */
+    private fun bankUse(vararg rows: String): RecipeUse = RecipeChoices.choose(
+        recipe = RepoFiles.bank.recipe,
+        before = null,
+        rows = rows.toSet(),
+        way = if (Edition.readsTexts) Way.BOTH else Way.APPS,
+        details = true,
+        original = true,
+        once = true,
+        readsTexts = Edition.readsTexts,
+    )
+
+    /** The messenger recipe of this repository with its app. */
+    private fun messengerUse(): RecipeUse = RecipeUse(id = "global.messenger.chat", way = Way.APPS, apps = setOf(talk))
+
+    /** A notification kept on this phone, as the reader keeps it. */
+    private fun keep(pkg: String, key: String, at: Long, title: String, text: String) {
+        val words = relay.box.wrapString(StoreJson.encodeToString(KeptWords.serializer(), KeptWords(title, text)))
+        relay.db.keep(pkg, key, at, words, redacted = false, ongoing = false)
+    }
 
     private fun chosen(change: (Settings) -> Settings) {
         runBlocking { relay.settings.update(change) }

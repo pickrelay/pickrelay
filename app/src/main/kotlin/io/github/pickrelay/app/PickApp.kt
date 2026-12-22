@@ -54,7 +54,7 @@ fun PickApp(start: Route = Route.Main(), world: World = remember { World() }) {
 fun Screen(route: Route) {
     when (route) {
         is Route.Main -> MainScreen(simCountry = route.simCountry, pickingCountry = route.pickingCountry)
-        Route.Recipe -> RecipeScreen()
+        is Route.Recipe -> RecipeScreen(id = route.id)
         is Route.Destination -> DestinationScreen(start = route.start, edit = route.edit)
         Route.Permission -> PermissionScreen()
         Route.Ready -> ReadyScreen()
@@ -65,12 +65,12 @@ fun Screen(route: Route) {
         is Route.Numbers -> if (Edition.readsTexts) NumbersScreen(ask = route.ask) else HomeScreen()
         Route.NumberDetail -> if (Edition.readsTexts) NumberDetailScreen() else HomeScreen()
         is Route.Keep -> KeepScreen(empty = route.empty)
-        Route.AppDetail -> AppDetailScreen()
+        is Route.AppDetail -> AppDetailScreen(app = route.app)
         Route.Log -> LogScreen()
         Route.Donate -> DonateScreen()
         Route.MyDonations -> MyDonationsScreen()
         Route.RecipeUpdate -> RecipeUpdateScreen()
-        is Route.MyRecipes -> MyRecipesScreen(view = route.view)
+        is Route.MyRecipes -> MyRecipesScreen(view = route.view, recipe = route.recipe)
         Route.Settings -> SettingsScreen()
         Route.Connections -> ConnectionsScreen()
         Route.Export -> ExportScreen()

@@ -79,6 +79,12 @@ object Times {
         }
     }
 
+    /** The day [date] as its date: "12월 17일", with the year when it is not this year's. */
+    fun date(date: LocalDate, now: Long, locale: Locale, zone: ZoneId = ZoneId.systemDefault()): String {
+        val at = date.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+        return format(if (date.year == dateOf(now, zone).year) "MMMMd" else "yMMMMd", at, locale, zone)
+    }
+
     /** The time of day of [at], in 12 or 24 hours as the phone is set: "14:22", "오후 2:22", "2:22 PM". */
     fun clock(at: Long, locale: Locale, twentyFour: Boolean, zone: ZoneId = ZoneId.systemDefault()): String =
         format(if (twentyFour) "Hm" else "hm", at, locale, zone)

@@ -1,0 +1,98 @@
+#!/bin/sh
+# 레시피 목록을 관리자 키로 서명해서, 앱이 내려받을 파일을 만든다 (recipes/README.md · contracts/list.md).
+#
+#   tools/sign-recipe-list.sh <키 파일> [<또 다른 키 파일> …]
+#
+# 키 파일은 비밀번호가 걸린 채로 USB 메모리에 있는 것을 그대로 가리킨다. 이 컴퓨터로 복사하지 않는다.
+# 비밀번호는 openssl이 직접 묻는다 — 이 스크립트도 빌드도 비밀번호나 비밀 쪽 키를 읽거나 적어 두지 않는다.
+# 키를 바꾸는 동안에는 옛 키와 새 키를 함께 적는다(서명이 둘 들어간다).
+set -eu
+
+if [ "$#" -lt 1 ]; then
+  echo "쓰는 법: tools/sign-recipe-list.sh <키 파일> [<또 다른 키 파일> …]" >&2
+  exit 2
+fi
+if [ "$#" -gt 8 ]; then
+  echo "서명은 8개까지 들어갑니다." >&2
+  exit 2
+fi
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+for key in "$@"; do
+  if [ ! -f "$key" ]; then
+    echo "키 파일이 없습니다: $key (USB 메모리를 꽂았는지 확인해 주세요)" >&2
+    exit 2
+  fi
+  key_dir=$(CDPATH= cd -- "$(dirname -- "$key")" && pwd -P)
+  case "$key_dir/" in
+    "$root"/*)
+      echo "키 파일이 저장소 폴더 안에 있습니다: $key" >&2
+      echo "비밀 쪽 키는 저장소에도 이 컴퓨터에도 두지 않습니다. USB 메모리에 있는 파일을 가리켜 주세요." >&2
+      exit 2
+      ;;
+  esac
+done
+
+cd "$root"
+
+# 서명하는 목록은 저장소에 올라간 것과 같아야 한다: 커밋하지 않은 레시피는 서명하지 않는다.
+if command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  if [ -n "$(git status --porcelain -- recipes)" ]; then
+    echo "recipes/ 에 커밋하지 않은 변경이 있습니다. 먼저 커밋하거나 되돌려 주세요:" >&2
+    git status --short -- recipes >&2
+    exit 1
+  fi
+fi
+
+out="$root/app/build/recipe-list"
+list="$out/unsigned/recipes/list.json"
+signatures="$out/signatures"
+signed="$out/signed/v1/list.json"
+
+# 전에 만든 서명과 파일은 먼저 지운다: 중간에 멈추면 올릴 파일이 남아 있지 않아야 한다.
+rm -rf "$signatures" "$out/signed"
+
+echo "1/3 레시피를 검사하고 목록 파일을 만듭니다…"
+if ! ./gradlew --quiet :contracts:test :build-logic:test :app:testDirectDefaultDebugUnitTest --tests 'io.github.pickrelay.recipe.*' :app:recipeList; then
+  echo >&2
+  echo "검사에서 걸렸습니다. 위에 나온 까닭을 고친 뒤 다시 실행해 주세요. 서명은 하지 않았습니다." >&2
+  exit 1
+fi
+
+mkdir -p "$signatures"
+to_sign="$out/to-sign.bin"
+# 서명하는 바이트: 정해 둔 첫 줄 + 목록 파일 (contracts/list.md §3).
+{ printf 'pickrelay-recipes/1\n'; cat "$list"; } > "$to_sign"
+
+echo
+echo "서명할 목록:"
+sed -n '1p' "$list" | cut -c1-120
+echo "  크기 $(wc -c < "$list" | tr -d ' ') 바이트 · SHA-256 $(openssl dgst -sha256 -r "$list" | cut -d' ' -f1)"
+echo
+echo "2/3 서명합니다. 키 파일의 비밀번호를 묻습니다(입력한 글자는 보이지 않습니다)."
+n=0
+for key in "$@"; do
+  n=$((n + 1))
+  if ! openssl dgst -sha256 -sign "$key" -out "$signatures/$n.sig" "$to_sign"; then
+    rm -rf "$signatures" "$to_sign"
+    echo >&2
+    echo "서명하지 못했습니다(비밀번호가 틀렸을 수 있습니다): $key" >&2
+    echo "올릴 파일은 만들지 않았습니다. 다시 실행해 주세요." >&2
+    exit 1
+  fi
+done
+rm -f "$to_sign"
+
+echo "3/3 앱이 받아들일 서명인지 확인하고 파일을 만듭니다…"
+if ! ./gradlew --quiet :app:sealRecipeList; then
+  rm -rf "$out/signed"
+  echo >&2
+  echo "서명이 앱에 넣어 둔 공개 쪽 키(brand.json 의 recipes.publicKeys)와 맞지 않습니다." >&2
+  echo "다른 키 파일로 서명했거나, 공개 쪽 키를 아직 brand.json 에 넣지 않았을 수 있습니다. 올릴 파일은 만들지 않았습니다." >&2
+  exit 1
+fi
+
+echo
+echo "다 됐습니다. 올릴 파일:"
+echo "  $signed"
+echo "이 파일을 목록 주소(brands/default/brand.json 의 recipes.listUrl)에 그대로 올리면, 앱이 하루 안에 받아 갑니다."

@@ -25,6 +25,9 @@ tasks.test {
     // 라이선스 시험은 third_party/의 글과 NOTICE를 읽는다: 그것만 바뀌어도 시험이 다시 돈다.
     inputs.dir(rootDir.parentFile.resolve("third_party")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootDir.parentFile.resolve("NOTICE")).withPathSensitivity(PathSensitivity.NONE)
+    // 목록을 만드는 시험은 진짜 레시피(recipes/)를, 서명 시험은 약속의 시험 값을 읽는다.
+    inputs.dir(rootDir.parentFile.resolve("recipes")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootDir.parentFile.resolve("contracts/list/signature-vectors.json")).withPathSensitivity(PathSensitivity.NONE)
 }
 
 gradlePlugin {

@@ -1,0 +1,32 @@
+{
+  "details-without-parsed.json": [
+    "/tests/0/expect required(parsed)"
+  ],
+  "name-with-capitals.json": [
+    "/tests/0/name pattern"
+  ],
+  "no-tests.json": [
+    "/tests minItems"
+  ],
+  "notification-without-title.json": [
+    "/tests/3 required(title)"
+  ],
+  "parsed-when-not-read.json": [
+    "/tests/1/expect/parsed false"
+  ],
+  "schema-2.json": [
+    "/schema const"
+  ],
+  "text-with-app.json": [
+    "/tests/0/app false"
+  ],
+  "text-without-sender.json": [
+    "/tests/0 required(from)"
+  ],
+  "time-without-offset.json": [
+    "/tests/1/receivedAt format"
+  ],
+  "unknown-result.json": [
+    "/tests/1/expect/read enum"
+  ]
+}

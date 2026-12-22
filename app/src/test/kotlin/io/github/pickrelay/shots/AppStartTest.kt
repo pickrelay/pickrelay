@@ -1,6 +1,8 @@
 package io.github.pickrelay.shots
 
+import android.os.Looper
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -12,6 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -22,7 +25,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "ko-w412dp-h892dp-xhdpi")
+@Config(sdk = [35], qualifiers = "ko-rKR-w412dp-h892dp-xhdpi")
 class AppStartTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
@@ -46,7 +49,17 @@ class AppStartTest {
         )
     }
 
+    /** The real app reads its recipe list and what was chosen off the screen's thread: the screen follows a moment later. */
     private fun sees(id: Int) {
-        assertTrue("“${word(id)}” should be on the screen", compose.onAllNodes(hasText(word(id))).fetchSemanticsNodes().isNotEmpty())
+        val shown = { compose.onAllNodes(hasText(word(id))).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            compose.waitUntil(10_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+                shown()
+            }
+        } catch (e: ComposeTimeoutException) {
+            // Said below, in words.
+        }
+        assertTrue("“${word(id)}” should be on the screen", shown())
     }
 }

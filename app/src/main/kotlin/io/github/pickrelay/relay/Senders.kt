@@ -29,6 +29,12 @@ object Senders {
      */
     fun same(a: String, b: String): Boolean = same(read(a), read(b))
 
+    /**
+     * Whether [address] is a number written the international way, with `+` or `00` in front. A bank's own short
+     * number that arrives so may have been sent from abroad in the bank's name.
+     */
+    fun isInternational(address: String): Boolean = read(address).let { it.number && it.international && it.key.isNotEmpty() }
+
     /** Whether [sender] is one of [list], as [same] tells. */
     fun inList(sender: String, list: Collection<String>): Boolean {
         val s = read(sender)

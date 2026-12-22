@@ -1,0 +1,155 @@
+{
+  "about": "Test values for contracts/list.md. A downloaded file is JSON: {\"schema\":1,\"list\":<standard Base64 of the list file>,\"signatures\":[<standard Base64 of an ECDSA P-256 signature with SHA-256, DER>]}. It is taken when one of the signatures, checked with one of the public keys the app has, signs the bytes of the line \"pickrelay-recipes/1\\n\" followed by the bytes of the list. The keys here were made for these tests only and their private halves were thrown away. Only the first eight signatures of a file are looked at.",
+  "prefix": "pickrelay-recipes/1\n",
+  "publicKeys": {
+    "a": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdXnELOtoKQhIGpvlgRbDSk3+F3rJMqJ8jNXmd8oBCIP56gH2oJmVpZRf2VIWRYqwAclSzpAW4RPGBpZkkenzjw==",
+    "b": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+SSXJoVtsWTyDMW6+Hu2K435sM8VDdKQ83TINV8cLZzf4hkYAmWbO+es3f3IddUAordW6M7W6/0EP/tVnloESw=="
+  },
+  "vectors": [
+    {
+      "name": "signed with the key the app has",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[\"MEUCIQD5w9XTaPYoJ4Z+XVKbrbRwuhgZstUWFIMOowoGUEU06wIgcTom1SsffSq/77lBQigjfLUFMUJib8ahGYEfbBZLbMs=\"]}",
+      "accept": true,
+      "list": "{\"schema\":1,\"version\":3,\"published\":\"2026-12-22\",\"recipes\":[{\"schema\":1,\"id\":\"global.messenger.chat\",\"version\":1,\"name\":{\"ko\":\"메신저 알림\",\"en\":\"Messenger notifications\"},\"description\":{\"ko\":\"메신저 앱에서 고른 대화방의 알림을 보내요. 어느 나라에서나 써요.\",\"en\":\"Sends notifications from the chats you choose in messenger apps. Works in every country.\"},\"country\":[],\"category\":\"messages\",\"readiness\":\"raw\",\"sources\":{\"push\":[{\"app\":\"com.kakao.talk\",\"label\":\"카카오톡\",\"title\":null,\"basis\":\"play\",\"signingCertSha256\":null,\"until\":null,\"replacedBy\":null}]},\"parse\":[],\"output\":\"raw.v1\"}]}"
+    },
+    {
+      "name": "two signatures, the app has only the newer key",
+      "keys": [
+        "b"
+      ],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[\"MEUCIQD5w9XTaPYoJ4Z+XVKbrbRwuhgZstUWFIMOowoGUEU06wIgcTom1SsffSq/77lBQigjfLUFMUJib8ahGYEfbBZLbMs=\",\"MEYCIQDfMWZ4zuSBZzYW8R1a2K8XmvFJDDYWCfW6O7GEVIgwKwIhAK6dSUSCIoucwwfNEEYRGsIzgiVI8EZ6E+203njrJnVn\"]}",
+      "accept": true,
+      "list": "{\"schema\":1,\"version\":3,\"published\":\"2026-12-22\",\"recipes\":[{\"schema\":1,\"id\":\"global.messenger.chat\",\"version\":1,\"name\":{\"ko\":\"메신저 알림\",\"en\":\"Messenger notifications\"},\"description\":{\"ko\":\"메신저 앱에서 고른 대화방의 알림을 보내요. 어느 나라에서나 써요.\",\"en\":\"Sends notifications from the chats you choose in messenger apps. Works in every country.\"},\"country\":[],\"category\":\"messages\",\"readiness\":\"raw\",\"sources\":{\"push\":[{\"app\":\"com.kakao.talk\",\"label\":\"카카오톡\",\"title\":null,\"basis\":\"play\",\"signingCertSha256\":null,\"until\":null,\"replacedBy\":null}]},\"parse\":[],\"output\":\"raw.v1\"}]}",
+      "why": "How a key is changed: for a while the file carries a signature of the old key and one of the new key."
+    },
+    {
+      "name": "the app has two keys, the file is signed with the second",
+      "keys": [
+        "b",
+        "a"
+      ],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[\"MEUCIQD5w9XTaPYoJ4Z+XVKbrbRwuhgZstUWFIMOowoGUEU06wIgcTom1SsffSq/77lBQigjfLUFMUJib8ahGYEfbBZLbMs=\"]}",
+      "accept": true,
+      "list": "{\"schema\":1,\"version\":3,\"published\":\"2026-12-22\",\"recipes\":[{\"schema\":1,\"id\":\"global.messenger.chat\",\"version\":1,\"name\":{\"ko\":\"메신저 알림\",\"en\":\"Messenger notifications\"},\"description\":{\"ko\":\"메신저 앱에서 고른 대화방의 알림을 보내요. 어느 나라에서나 써요.\",\"en\":\"Sends notifications from the chats you choose in messenger apps. Works in every country.\"},\"country\":[],\"category\":\"messages\",\"readiness\":\"raw\",\"sources\":{\"push\":[{\"app\":\"com.kakao.talk\",\"label\":\"카카오톡\",\"title\":null,\"basis\":\"play\",\"signingCertSha256\":null,\"until\":null,\"replacedBy\":null}]},\"parse\":[],\"output\":\"raw.v1\"}]}"
+    },
+    {
+      "name": "a signature that is not one comes before the real one",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[\"AAAA\",\"MEUCIQD5w9XTaPYoJ4Z+XVKbrbRwuhgZstUWFIMOowoGUEU06wIgcTom1SsffSq/77lBQigjfLUFMUJib8ahGYEfbBZLbMs=\"]}",
+      "accept": true,
+      "list": "{\"schema\":1,\"version\":3,\"published\":\"2026-12-22\",\"recipes\":[{\"schema\":1,\"id\":\"global.messenger.chat\",\"version\":1,\"name\":{\"ko\":\"메신저 알림\",\"en\":\"Messenger notifications\"},\"description\":{\"ko\":\"메신저 앱에서 고른 대화방의 알림을 보내요. 어느 나라에서나 써요.\",\"en\":\"Sends notifications from the chats you choose in messenger apps. Works in every country.\"},\"country\":[],\"category\":\"messages\",\"readiness\":\"raw\",\"sources\":{\"push\":[{\"app\":\"com.kakao.talk\",\"label\":\"카카오톡\",\"title\":null,\"basis\":\"play\",\"signingCertSha256\":null,\"until\":null,\"replacedBy\":null}]},\"parse\":[],\"output\":\"raw.v1\"}]}"
+    },
+    {
+      "name": "seven signatures that are not one, then the real one",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[\"bm90IGEgc2lnbmF0dXJlIDE=\",\"bm90IGEgc2lnbmF0dXJlIDI=\",\"bm90IGEgc2lnbmF0dXJlIDM=\",\"bm90IGEgc2lnbmF0dXJlIDQ=\",\"bm90IGEgc2lnbmF0dXJlIDU=\",\"bm90IGEgc2lnbmF0dXJlIDY=\",\"bm90IGEgc2lnbmF0dXJlIDc=\",\"MEUCIQD5w9XTaPYoJ4Z+XVKbrbRwuhgZstUWFIMOowoGUEU06wIgcTom1SsffSq/77lBQigjfLUFMUJib8ahGYEfbBZLbMs=\"]}",
+      "accept": true,
+      "list": "{\"schema\":1,\"version\":3,\"published\":\"2026-12-22\",\"recipes\":[{\"schema\":1,\"id\":\"global.messenger.chat\",\"version\":1,\"name\":{\"ko\":\"메신저 알림\",\"en\":\"Messenger notifications\"},\"description\":{\"ko\":\"메신저 앱에서 고른 대화방의 알림을 보내요. 어느 나라에서나 써요.\",\"en\":\"Sends notifications from the chats you choose in messenger apps. Works in every country.\"},\"country\":[],\"category\":\"messages\",\"readiness\":\"raw\",\"sources\":{\"push\":[{\"app\":\"com.kakao.talk\",\"label\":\"카카오톡\",\"title\":null,\"basis\":\"play\",\"signingCertSha256\":null,\"until\":null,\"replacedBy\":null}]},\"parse\":[],\"output\":\"raw.v1\"}]}",
+      "why": "The first eight signatures are looked at."
+    },
+    {
+      "name": "signed with a key the app does not have",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[\"MEYCIQDfMWZ4zuSBZzYW8R1a2K8XmvFJDDYWCfW6O7GEVIgwKwIhAK6dSUSCIoucwwfNEEYRGsIzgiVI8EZ6E+203njrJnVn\"]}",
+      "accept": false
+    },
+    {
+      "name": "the list was changed after signing",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjQsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[\"MEUCIQD5w9XTaPYoJ4Z+XVKbrbRwuhgZstUWFIMOowoGUEU06wIgcTom1SsffSq/77lBQigjfLUFMUJib8ahGYEfbBZLbMs=\"]}",
+      "accept": false
+    },
+    {
+      "name": "signed without the words in front",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[\"MEUCIAv0D/dIH1ArgYyEQphAE7huzJcCozMfQaGFEn6AE0+CAiEAi03gND2OUWIdqU03GrnG1cnaOEUuY8kbkwtz/Po2BTY=\"]}",
+      "accept": false,
+      "why": "The signed bytes always start with the line pickrelay-recipes/1."
+    },
+    {
+      "name": "a signature made for another kind of file",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[\"MEQCIAgX6RDw+A/2C4BC5WoewLW5tRi2iIqxBMe1x6TaGJn2AiAC9blcSbygr2l0Lfrj5xAy2QGgreRHJTFc/s0CnDIb3Q==\"]}",
+      "accept": false
+    },
+    {
+      "name": "no signature",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[]}",
+      "accept": false
+    },
+    {
+      "name": "the app has no key",
+      "keys": [],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[\"MEUCIQD5w9XTaPYoJ4Z+XVKbrbRwuhgZstUWFIMOowoGUEU06wIgcTom1SsffSq/77lBQigjfLUFMUJib8ahGYEfbBZLbMs=\"]}",
+      "accept": false,
+      "why": "An app built without a key takes no downloaded list at all."
+    },
+    {
+      "name": "the wrapping has another schema number",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":2,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[\"MEUCIQD5w9XTaPYoJ4Z+XVKbrbRwuhgZstUWFIMOowoGUEU06wIgcTom1SsffSq/77lBQigjfLUFMUJib8ahGYEfbBZLbMs=\"]}",
+      "accept": false
+    },
+    {
+      "name": "the list is not Base64",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":1,\"list\":\"{\\\"schema\\\":1,\\\"version\\\":3,\\\"published\\\":\\\"2026-12-22\\\",\\\"recipes\\\":[{\\\"schema\\\":1,\\\"id\\\":\\\"global.messenger.chat\\\",\\\"version\\\":1,\\\"name\\\":{\\\"ko\\\":\\\"메신저 알림\\\",\\\"en\\\":\\\"Messenger notifications\\\"},\\\"description\\\":{\\\"ko\\\":\\\"메신저 앱에서 고른 대화방의 알림을 보내요. 어느 나라에서나 써요.\\\",\\\"en\\\":\\\"Sends notifications from the chats you choose in messenger apps. Works in every country.\\\"},\\\"country\\\":[],\\\"category\\\":\\\"messages\\\",\\\"readiness\\\":\\\"raw\\\",\\\"sources\\\":{\\\"push\\\":[{\\\"app\\\":\\\"com.kakao.talk\\\",\\\"label\\\":\\\"카카오톡\\\",\\\"title\\\":null,\\\"basis\\\":\\\"play\\\",\\\"signingCertSha256\\\":null,\\\"until\\\":null,\\\"replacedBy\\\":null}]},\\\"parse\\\":[],\\\"output\\\":\\\"raw.v1\\\"}]}\",\"signatures\":[\"MEUCIQD5w9XTaPYoJ4Z+XVKbrbRwuhgZstUWFIMOowoGUEU06wIgcTom1SsffSq/77lBQigjfLUFMUJib8ahGYEfbBZLbMs=\"]}",
+      "accept": false
+    },
+    {
+      "name": "the bare list without wrapping",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":1,\"version\":3,\"published\":\"2026-12-22\",\"recipes\":[{\"schema\":1,\"id\":\"global.messenger.chat\",\"version\":1,\"name\":{\"ko\":\"메신저 알림\",\"en\":\"Messenger notifications\"},\"description\":{\"ko\":\"메신저 앱에서 고른 대화방의 알림을 보내요. 어느 나라에서나 써요.\",\"en\":\"Sends notifications from the chats you choose in messenger apps. Works in every country.\"},\"country\":[],\"category\":\"messages\",\"readiness\":\"raw\",\"sources\":{\"push\":[{\"app\":\"com.kakao.talk\",\"label\":\"카카오톡\",\"title\":null,\"basis\":\"play\",\"signingCertSha256\":null,\"until\":null,\"replacedBy\":null}]},\"parse\":[],\"output\":\"raw.v1\"}]}",
+      "accept": false
+    },
+    {
+      "name": "not JSON",
+      "keys": [
+        "a"
+      ],
+      "file": "<html><body>Not Found</body></html>",
+      "accept": false
+    },
+    {
+      "name": "signatures is not a list",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":\"MEUCIQD5w9XTaPYoJ4Z+XVKbrbRwuhgZstUWFIMOowoGUEU06wIgcTom1SsffSq/77lBQigjfLUFMUJib8ahGYEfbBZLbMs=\"}",
+      "accept": false
+    },
+    {
+      "name": "the real signature comes ninth",
+      "keys": [
+        "a"
+      ],
+      "file": "{\"schema\":1,\"list\":\"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMsInB1Ymxpc2hlZCI6IjIwMjYtMTItMjIiLCJyZWNpcGVzIjpbeyJzY2hlbWEiOjEsImlkIjoiZ2xvYmFsLm1lc3Nlbmdlci5jaGF0IiwidmVyc2lvbiI6MSwibmFtZSI6eyJrbyI6IuuplOyLoOyggCDslYzrprwiLCJlbiI6Ik1lc3NlbmdlciBub3RpZmljYXRpb25zIn0sImRlc2NyaXB0aW9uIjp7ImtvIjoi66mU7Iug7KCAIOyVseyXkOyEnCDqs6Drpbgg64yA7ZmU67Cp7J2YIOyVjOumvOydhCDrs7TrgrTsmpQuIOyWtOuKkCDrgpjrnbzsl5DshJzrgpgg7I2o7JqULiIsImVuIjoiU2VuZHMgbm90aWZpY2F0aW9ucyBmcm9tIHRoZSBjaGF0cyB5b3UgY2hvb3NlIGluIG1lc3NlbmdlciBhcHBzLiBXb3JrcyBpbiBldmVyeSBjb3VudHJ5LiJ9LCJjb3VudHJ5IjpbXSwiY2F0ZWdvcnkiOiJtZXNzYWdlcyIsInJlYWRpbmVzcyI6InJhdyIsInNvdXJjZXMiOnsicHVzaCI6W3siYXBwIjoiY29tLmtha2FvLnRhbGsiLCJsYWJlbCI6Iuy5tOy5tOyYpO2GoSIsInRpdGxlIjpudWxsLCJiYXNpcyI6InBsYXkiLCJzaWduaW5nQ2VydFNoYTI1NiI6bnVsbCwidW50aWwiOm51bGwsInJlcGxhY2VkQnkiOm51bGx9XX0sInBhcnNlIjpbXSwib3V0cHV0IjoicmF3LnYxIn1dfQ==\",\"signatures\":[\"bm90IGEgc2lnbmF0dXJlIDE=\",\"bm90IGEgc2lnbmF0dXJlIDI=\",\"bm90IGEgc2lnbmF0dXJlIDM=\",\"bm90IGEgc2lnbmF0dXJlIDQ=\",\"bm90IGEgc2lnbmF0dXJlIDU=\",\"bm90IGEgc2lnbmF0dXJlIDY=\",\"bm90IGEgc2lnbmF0dXJlIDc=\",\"bm90IGEgc2lnbmF0dXJlIDg=\",\"MEUCIQD5w9XTaPYoJ4Z+XVKbrbRwuhgZstUWFIMOowoGUEU06wIgcTom1SsffSq/77lBQigjfLUFMUJib8ahGYEfbBZLbMs=\"]}",
+      "accept": false,
+      "why": "Only the first eight signatures are looked at, so that a file cannot make a phone check thousands of them."
+    }
+  ]
+}

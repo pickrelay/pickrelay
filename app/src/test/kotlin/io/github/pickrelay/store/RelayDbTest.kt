@@ -2,6 +2,7 @@ package io.github.pickrelay.store
 
 import android.database.Cursor
 import android.database.sqlite.SQLiteConstraintException
+import android.database.sqlite.SQLiteDatabase
 import io.github.pickrelay.relay.Skip
 import io.github.pickrelay.security.PlainSecretBox
 import org.junit.After
@@ -250,7 +251,7 @@ class RelayDbTest {
         db.addWaiting(line(1), "E1", "p:AQ==", 1)
         db.addLog(line(2).copy(result = LogResult.NOT_SENT, reason = "NOT_SENDER"))
         db.keep("com.example.bank", "k", 3, "p:Ag==", redacted = false, ongoing = false)
-        assertTrue(db.handText("t1", 100, line(10), ToSend("E3", "p:Aw==", 10)))
+        assertEquals(RelayDb.Handed.QUEUED, db.handText("t1", 100, line(10), ToSend("E3", "p:Aw==", 10)))
         val before = db.changes.value
 
         db.wipe()
@@ -581,13 +582,13 @@ class RelayDbTest {
     @Test
     fun aTextIsHandedInOnce() {
         assertFalse(db.wasHanded("t1"))
-        assertTrue(db.handText("t1", 100, line(10), ToSend("E1", "p:AQ==", 10)))
+        assertEquals(RelayDb.Handed.QUEUED, db.handText("t1", 100, line(10), ToSend("E1", "p:AQ==", 10)))
         assertTrue(db.wasHanded("t1"))
-        assertFalse("the second time writes nothing", db.handText("t1", 200, line(10), ToSend("E2", "p:Ag==", 10)))
+        assertEquals("the second time writes nothing", RelayDb.Handed.BEFORE, db.handText("t1", 200, line(10), ToSend("E2", "p:Ag==", 10)))
         assertEquals(listOf("E1"), db.due(Long.MAX_VALUE, 10).map { it.eventId })
         assertEquals(LogResult.WAITING, db.recentLog(10).single().result)
 
-        assertTrue(db.handText("t2", 300, line(20).copy(result = LogResult.NOT_SENT, reason = "NOT_SENDER"), null))
+        assertEquals(RelayDb.Handed.LISTED, db.handText("t2", 300, line(20).copy(result = LogResult.NOT_SENT, reason = "NOT_SENDER"), null))
         assertEquals(listOf(LogResult.NOT_SENT, LogResult.WAITING), db.recentLog(10).map { it.result })
 
         // A hand-in that fails leaves no mark, so the text is handed in again.
@@ -600,8 +601,131 @@ class RelayDbTest {
         assertTrue(db.wasHanded("t2"))
     }
 
+    @Test
+    fun theSameTransactionIsATwinOnlyWhenItCameTheOtherWayMoreOften() {
+        fun text(mark: String, eventId: String, key: String = "K", at: Long = 100, since: Long = 0) =
+            db.handText(mark, at, line(at), ToSend(eventId, "p:AQ==", at), Once(key, text = true, since = since))
+
+        fun alert(nkey: String, eventId: String, key: String = "K", at: Long = 100, since: Long = 0) = db.look(
+            "com.example.bank", nkey, "d$eventId", at = at, sentAt = at, keep = null, log = appLine(at, "com.example.bank"),
+            send = ToSend(eventId, "p:AQ==", at), once = Once(key, text = false, since = since),
+        )
+
+        assertEquals(RelayDb.Handed.QUEUED, text("t1", "E1"))
+        assertFalse("the notification is the twin of the text", alert("n1", "E2"))
+        assertEquals(listOf("E1"), db.due(Long.MAX_VALUE, 10).map { it.eventId })
+        db.recentLog(10).first { it.via == "APP" }.let {
+            assertEquals(LogResult.NOT_SENT, it.result)
+            assertEquals(Skip.DUPLICATE.name, it.reason)
+            assertNull(it.eventId)
+        }
+        assertEquals("the twin is noted as seen, so the same look is not listed again", Seen("dE2", 100L), db.seen("com.example.bank", "n1"))
+
+        // The same way again is another alert, and then the other way has a twin again.
+        assertTrue(alert("n2", "E3"))
+        assertEquals("texts 1, notifications 2: this text is the twin of the second notification", RelayDb.Handed.LISTED, text("t2", "E4"))
+        assertEquals(RelayDb.Handed.QUEUED, text("t3", "E5"))
+        assertEquals(listOf("E1", "E3", "E5"), db.due(Long.MAX_VALUE, 10).map { it.eventId })
+
+        // Another transaction has its own count.
+        assertTrue(alert("n3", "E6", key = "K2"))
+        assertEquals(RelayDb.Handed.LISTED, text("t4", "E7", key = "K2"))
+
+        // A mark from before "since" counts no more: the count starts again, also when it was not tidied away yet.
+        assertEquals(RelayDb.Handed.QUEUED, text("t5", "E8", key = "K2", at = 10_000, since = 5_000))
+        assertFalse(alert("n4", "E9", key = "K2", at = 10_001, since = 5_000))
+
+        db.forgetOnceBefore(5_000)
+        assertEquals(listOf("K2"), strings("SELECT k FROM once"))
+        // A text handed in before writes nothing and counts nothing.
+        assertEquals(RelayDb.Handed.BEFORE, text("t5", "E10", key = "K2", at = 10_002, since = 5_000))
+        assertTrue("texts 1, notifications 1: this notification is one more", alert("n5", "E11", key = "K2", at = 10_003, since = 5_000))
+    }
+
+    @Test
+    fun aTwinThatFailsToBeWrittenIsNotCounted() {
+        val once = Once("K", text = true, since = 0)
+        assertEquals(RelayDb.Handed.QUEUED, db.handText("t1", 100, line(100), ToSend("E1", "p:AQ==", 100), once))
+        // The same event id again: the hand-in fails as a whole, and its count with it.
+        assertThrows(SQLiteConstraintException::class.java) { db.handText("t2", 100, line(100), ToSend("E1", "p:AQ==", 100), once) }
+        assertEquals(listOf("1"), strings("SELECT texts FROM once"))
+    }
+
+    @Test
+    fun countsWhatARecipeSentAlsoAfterTheLogWasDeleted() {
+        val bank = "kr.bank.transactions"
+        val first = db.addWaiting(line(1_000).copy(recipe = bank, details = true), "E1", "p:AQ==", 1_000)
+        assertEquals(RelayDb.Handed.QUEUED, db.handText("t1", 2_000, line(2_000).copy(recipe = bank, details = true, original = false), ToSend("E2", "p:AQ==", 2_000)))
+        db.addLog(line(3_000).copy(recipe = bank, result = LogResult.NOT_SENT, reason = Skip.DUPLICATE.name))
+        db.addLog(line(4_000).copy(result = LogResult.SENT))
+        assertEquals("nothing was sent yet", 0, db.sentByRecipe(bank, 0))
+
+        db.logSent(first, 5_000, 10, 1)
+        db.logSent(db.recentLog(10).first { it.eventId == "E2" }.id, 5_000, 10, 1)
+        assertEquals(2, db.sentByRecipe(bank, 0))
+        assertEquals(1, db.sentByRecipe(bank, 1_500))
+        assertEquals(0, db.sentByRecipe("kr.card.payments", 0))
+        // What was sent of a line is told; the recipe itself is stored as a digest and never comes back.
+        db.recentLog(10).first { it.eventId == "E2" }.let {
+            assertTrue(it.details)
+            assertFalse(it.original)
+            assertNull(it.recipe)
+        }
+        db.recentLog(10).first { it.eventId == "E1" }.let { assertTrue(it.details && it.original) }
+        assertFalse("the id of a recipe is not stored as it is", everyStoredText().any { bank in it })
+
+        // Both waiting ones are gone from the list to send; deleting the log keeps what the counts need.
+        for (row in db.due(Long.MAX_VALUE, 10)) db.removeFromOutbox(row.id)
+        db.clearLog(countedFrom = 0)
+        assertTrue(db.recentLog(10).isEmpty())
+        assertEquals(2, db.sentByRecipe(bank, 0))
+    }
+
+    /** A database made by the first version of the tables gets what recipes need, and keeps what it holds. */
+    @Test
+    fun anOlderDatabaseIsBroughtUpToDate() {
+        val app = RuntimeEnvironment.getApplication()
+        val file = app.getDatabasePath("older.db").also { it.parentFile?.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+            old.execSQL(
+                """CREATE TABLE outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT NOT NULL UNIQUE, body TEXT NOT NULL,
+                    received_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, next_at INTEGER NOT NULL DEFAULT 0, first_fail_at INTEGER,
+                    last_error TEXT, log_id INTEGER, nkey TEXT, held INTEGER NOT NULL DEFAULT 0)""",
+            )
+            old.execSQL(
+                """CREATE TABLE log(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, via TEXT NOT NULL, label TEXT NOT NULL,
+                    result TEXT NOT NULL, reason TEXT, redacted INTEGER NOT NULL DEFAULT 0, event_id TEXT, attempts INTEGER NOT NULL DEFAULT 0,
+                    next_at INTEGER, sent_at INTEGER, took_ms INTEGER, error TEXT, cleared INTEGER NOT NULL DEFAULT 0)""",
+            )
+            old.execSQL(
+                """CREATE TABLE kept(id INTEGER PRIMARY KEY AUTOINCREMENT, app_digest TEXT NOT NULL, app TEXT NOT NULL, nkey TEXT,
+                    at INTEGER NOT NULL, box TEXT NOT NULL, redacted INTEGER NOT NULL DEFAULT 0, ongoing INTEGER NOT NULL DEFAULT 0)""",
+            )
+            old.execSQL("CREATE TABLE seen(nkey TEXT PRIMARY KEY, digest TEXT NOT NULL, at INTEGER NOT NULL, sent_at INTEGER)")
+            old.execSQL("CREATE TABLE handed(h TEXT PRIMARY KEY, at INTEGER NOT NULL)")
+            old.execSQL("INSERT INTO log(at, via, label, result) VALUES(10, 'TEXT', 'p:MTU4ODAwMDA=', 'SENT')")
+            old.version = 1
+        }
+        val upgraded = RelayDb(app, PlainSecretBox(), file.path)
+        try {
+            upgraded.recentLog(10).single().let {
+                assertEquals(LogResult.SENT, it.result)
+                assertFalse("an old line was sent as it arrived", it.details)
+                assertTrue(it.original)
+            }
+            val once = Once("K", text = true, since = 0)
+            assertEquals(RelayDb.Handed.QUEUED, upgraded.handText("t1", 100, line(100).copy(recipe = "kr.bank.transactions", details = true), ToSend("E1", "p:AQ==", 100), once))
+            assertEquals(0, upgraded.sentByRecipe("kr.bank.transactions", 0))
+            upgraded.wipe()
+            assertTrue(upgraded.recentLog(10).isEmpty())
+        } finally {
+            upgraded.close()
+            file.delete()
+        }
+    }
+
     /** Every text value of every table, as stored. */
-    private fun everyStoredText(): List<String> = listOf("outbox", "log", "kept", "seen", "handed").flatMap { table ->
+    private fun everyStoredText(): List<String> = listOf("outbox", "log", "kept", "seen", "handed", "once").flatMap { table ->
         db.readableDatabase.rawQuery("SELECT * FROM $table", null).use { c ->
             val out = mutableListOf<String>()
             while (c.moveToNext()) {

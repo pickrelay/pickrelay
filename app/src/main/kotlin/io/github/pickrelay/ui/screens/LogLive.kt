@@ -156,6 +156,9 @@ private fun whyNot(reason: String?): Int? = when (reason) {
     Skip.HIDDEN.name -> R.string.log_hidden
     // "Add a server to start sending."
     Skip.NO_DESTINATION.name -> R.string.home_no_dest_sub
+    Skip.NOT_KIND.name -> R.string.log_not_kind
+    // The design has no sentence for it yet: the name of the recipe's setting, "each transaction only once".
+    Skip.DUPLICATE.name -> R.string.recipe_once
     else -> null
 }
 
@@ -174,8 +177,12 @@ private fun whyOf(row: LogRow, shown: LogShown, paused: Boolean, last: LastFail?
             } else {
                 t(R.string.log_got, "sec" to logSeconds((row.tookMs ?: 0L) / 1000.0, locale))
             }
-            // Android gave it without its words, and so it went.
-            if (row.redacted) got + " " + t(R.string.log_hidden_sent) else got
+            when {
+                // Android gave it without its words, and so it went.
+                row.redacted -> got + " " + t(R.string.log_hidden_sent)
+                row.details && row.original -> got + " " + t(R.string.log_got_both)
+                else -> got
+            }
         }
         LogResult.NOT_SENT -> whyNot(row.reason)?.let { t(it) }.orEmpty()
         LogResult.WAITING -> {

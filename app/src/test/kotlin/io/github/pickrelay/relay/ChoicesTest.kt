@@ -117,4 +117,62 @@ class ChoicesTest {
         assertEquals(listOf("2222222", "3333333", "1111111"), senders.map { it.sender })
         assertTrue(RecentSenders.group(emptyList()).isEmpty())
     }
+
+    @Test
+    fun aLineARecipeBroughtIsSwitchedLikeAnyOther() {
+        val bank = RecipeUse(id = "kr.bank.transactions", senders = setOf("15882100", "15889999"), apps = setOf("com.example.bank"))
+        val s = picked.copy(recipes = listOf(bank))
+        assertTrue(Chooser.textChosen(s, "1588-2100"))
+
+        // Off: the recipe reads it no more, and remembers that the person said no.
+        val off = Choices.sender(s, "1588-2100", send = false)
+        assertFalse(Chooser.textChosen(off, "15882100"))
+        assertTrue(Chooser.textChosen(off, "15889999"))
+        assertEquals(setOf("15889999"), off.recipes.single().senders)
+        assertEquals(setOf("sms:15882100"), off.recipes.single().declined)
+        assertSame(off, Choices.sender(off, "15882100", send = false))
+
+        // On again: the recipe reads it again, and it is not put on the list chosen by hand.
+        val on = Choices.sender(off, "1588 2100", send = true)
+        assertTrue(Chooser.textChosen(on, "15882100"))
+        assertEquals(setOf("15889999", "15882100"), on.recipes.single().senders)
+        assertTrue(on.recipes.single().declined.isEmpty())
+        assertTrue(on.texts.picked.isEmpty())
+
+        // Apps follow the same rules.
+        val appOff = Choices.app(s, "com.example.bank", send = false)
+        assertFalse(Chooser.appChosen(appOff, "com.example.bank"))
+        assertEquals(setOf("push:com.example.bank"), appOff.recipes.single().declined)
+        val appOn = Choices.app(appOff, "com.example.bank", send = true)
+        assertEquals(s, appOn)
+    }
+
+    @Test
+    fun aLineChosenByHandAndByARecipeGoesOffInBoth() {
+        val bank = RecipeUse(id = "kr.bank.transactions", senders = setOf("15882100"))
+        val s = Settings(texts = Reading(Mode.PICKED, setOf("1588-2100")), recipes = listOf(bank))
+        val off = Choices.sender(s, "15882100", send = false)
+        assertFalse(Chooser.textChosen(off, "15882100"))
+        assertTrue(off.texts.picked.isEmpty())
+    }
+
+    @Test
+    fun withAllARecipesLineIsOnlyLeftOut() {
+        val bank = RecipeUse(id = "kr.bank.transactions", senders = setOf("15882100"))
+        val s = all.copy(recipes = listOf(bank))
+        val off = Choices.sender(s, "15882100", send = false)
+        assertFalse(Chooser.textChosen(off, "15882100"))
+        assertEquals("the recipe keeps it for when only chosen ones are read", listOf(bank), off.recipes)
+        assertEquals(s, Choices.sender(off, "15882100", send = true))
+    }
+
+    @Test
+    fun turningOnARecipesLineWhileTextsAreOffTurnsThemOn() {
+        val bank = RecipeUse(id = "kr.bank.transactions", senders = setOf("15882100"))
+        val off = Settings(recipes = listOf(bank))
+        val on = Choices.sender(off, "15882100", send = true)
+        assertEquals(Mode.PICKED, on.texts.mode)
+        assertTrue("the recipe reads it: nothing is added by hand", on.texts.picked.isEmpty())
+        assertTrue(Chooser.textChosen(on, "15882100"))
+    }
 }

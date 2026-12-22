@@ -7,6 +7,7 @@ import io.github.pickrelay.core.L
 import io.github.pickrelay.edition.EditionParts
 import io.github.pickrelay.notify.AppNameList
 import io.github.pickrelay.permission.AccessLog
+import io.github.pickrelay.recipe.ListWorker
 import io.github.pickrelay.relay.Destination
 import io.github.pickrelay.relay.Header
 import io.github.pickrelay.relay.Settings
@@ -77,6 +78,7 @@ class Live(context: Context, tester: TestSend? = null) {
     fun start() {
         Alive.update(app)
         EditionParts.watchTexts(app)
+        ListWorker.start(app)
         Alive.scope.launch {
             try {
                 if (Beat.needed(app)) {
@@ -288,8 +290,10 @@ class Live(context: Context, tester: TestSend? = null) {
     // ── starting over ──
 
     /**
-     * "Delete everything and start over" (design §31): what the person chose, the server and its key, what waits, the
-     * log and the kept notifications. Reading stops with the settings. What is already on the server stays there.
+     * "Delete everything and start over" (design §31): what the person chose (the recipes in use among it), the server
+     * and its key, what waits, the log and the kept notifications. Reading stops with the settings. What is already on
+     * the server stays there. A downloaded recipe list stays too: it is the file everyone downloads and tells nothing
+     * about the person, and without it the app would go back to an older list.
      */
     suspend fun wipe() = withContext(Dispatchers.IO + NonCancellable) {
         try {

@@ -15,7 +15,8 @@ import java.util.regex.Pattern;
 import org.gradle.api.GradleException;
 
 /**
- * The part of {@code brands/<id>/brand.json} that the build needs: the name, the package names and the icon folder.
+ * The part of {@code brands/<id>/brand.json} that the build needs: the name, the package names, the icon folder, and
+ * where the recipe list comes from and whose signature it carries.
  * The full shape of the file is described in {@code contracts/brand/}.
  *
  * <p>The build reads nothing else in the brand folder. Resources that replace the app's own (texts, colours, images)
@@ -38,20 +39,25 @@ public final class Brand implements Serializable {
             Pattern.compile("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+");
     private static final Pattern LANGUAGE_TAG = Pattern.compile("[a-z]{2,3}(-[A-Za-z0-9]{2,8})*");
     private static final Pattern ICON_FOLDER = Pattern.compile("[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*");
+    private static final Pattern HTTPS_URL = Pattern.compile("https://[^\\s]+");
 
     private final String id;
     private final File folder;
     private final TreeMap<String, String> names;
     private final TreeMap<String, String> applicationIds;
     private final String iconFolder;
+    private final String recipeListUrl;
+    private final ArrayList<String> recipePublicKeys;
 
     private Brand(String id, File folder, TreeMap<String, String> names, TreeMap<String, String> applicationIds,
-            String iconFolder) {
+            String iconFolder, String recipeListUrl, ArrayList<String> recipePublicKeys) {
         this.id = id;
         this.folder = folder;
         this.names = names;
         this.applicationIds = applicationIds;
         this.iconFolder = iconFolder;
+        this.recipeListUrl = recipeListUrl;
+        this.recipePublicKeys = recipePublicKeys;
     }
 
     public String getId() {
@@ -82,6 +88,16 @@ public final class Brand implements Serializable {
 
     public File getIconDir() {
         return new File(folder, iconFolder);
+    }
+
+    /** Where the app downloads newer recipe lists; null when the brand names no address (contracts/list.md §5). */
+    public String getRecipeListUrl() {
+        return recipeListUrl;
+    }
+
+    /** The keys a downloaded recipe list may be signed with, one Base64 line each. Not secret. */
+    public List<String> getRecipePublicKeys() {
+        return Collections.unmodifiableList(recipePublicKeys);
     }
 
     /** Finds every folder under {@code brands/} that holds a {@code brand.json}. */
@@ -187,10 +203,41 @@ public final class Brand implements Serializable {
             }
         }
 
+        String recipeListUrl = null;
+        ArrayList<String> recipePublicKeys = new ArrayList<>();
+        if (root.get("recipes") instanceof Map<?, ?> recipes) {
+            Object url = recipes.get("listUrl");
+            if (url != null) {
+                recipeListUrl = text(url);
+                if (recipeListUrl == null || !HTTPS_URL.matcher(recipeListUrl).matches()) {
+                    problems.add("\"recipes\".listUrl must be an address that starts with https://, or null");
+                }
+            }
+            Object keys = recipes.get("publicKeys");
+            if (keys instanceof List<?> lines) {
+                for (Object line : lines) {
+                    String key = text(line);
+                    try {
+                        SignedList.publicKey(key == null ? "" : key);
+                        if (recipePublicKeys.contains(key)) {
+                            problems.add("\"recipes\".publicKeys names one key twice");
+                        }
+                        recipePublicKeys.add(key);
+                    } catch (GradleException e) {
+                        problems.add("\"recipes\".publicKeys: " + e.getMessage());
+                    }
+                }
+            } else if (keys != null) {
+                problems.add("\"recipes\".publicKeys must be a list of public keys");
+            }
+        } else if (root.get("recipes") != null) {
+            problems.add("\"recipes\" must be an object with listUrl and publicKeys");
+        }
+
         if (!problems.isEmpty()) {
             throw new GradleException(where + " has problems:\n - " + String.join("\n - ", problems));
         }
-        return new Brand(id, folder, names, applicationIds, iconFolder);
+        return new Brand(id, folder, names, applicationIds, iconFolder, recipeListUrl, recipePublicKeys);
     }
 
     private static String text(Object value) {

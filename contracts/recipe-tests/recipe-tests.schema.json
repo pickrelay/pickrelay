@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pickrelay:contract:recipe-tests:1",
+  "title": "PickRelay recipe tests, schema 1",
+  "description": "Texts made up for one recipe, each with what the recipe must make of it. Every engine that reads recipes (the app, the parsers for servers) must give exactly these results. Real texts are never put here: names, amounts and account numbers are invented.",
+  "type": "object",
+  "required": ["schema", "recipe", "tests"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "recipe": {
+      "description": "The id of the recipe these texts are for.",
+      "type": "string",
+      "pattern": "^[a-z]{2,10}(\\.[a-z0-9]+){1,4}$"
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/test"
+      }
+    }
+  },
+  "$defs": {
+    "test": {
+      "type": "object",
+      "required": ["name", "via", "text", "receivedAt", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "Says what the text shows. One name is used once in a file.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+        },
+        "via": {
+          "enum": ["sms", "push"]
+        },
+        "from": {
+          "description": "The sender of a text, written the way a phone gives it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "app": {
+          "description": "The package name of the app that showed the notification.",
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$"
+        },
+        "title": {
+          "description": "The title of the notification. Null when it has none.",
+          "type": ["string", "null"]
+        },
+        "text": {
+          "description": "The body of the text or of the notification, with its line breaks.",
+          "type": "string"
+        },
+        "receivedAt": {
+          "description": "When the phone got it. With an offset: 2026-12-03T09:12:41+09:00.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "expect": {
+          "$ref": "#/$defs/expect"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["via"],
+            "properties": {
+              "via": {
+                "const": "sms"
+              }
+            }
+          },
+          "then": {
+            "required": ["from"],
+            "properties": {
+              "app": false,
+              "title": false
+            }
+          },
+          "else": {
+            "required": ["app", "title"],
+            "properties": {
+              "from": false
+            }
+          }
+        }
+      ]
+    },
+    "expect": {
+      "type": "object",
+      "required": ["read"],
+      "additionalProperties": false,
+      "properties": {
+        "read": {
+          "description": "none = no source of the recipe fits, so it is not this recipe's text. filtered = a source fits but its filter does not want the text. original = the recipe passes the text on as it is, with no details. details = a rule read it, and `parsed` is exactly what goes out.",
+          "enum": ["none", "filtered", "original", "details"]
+        },
+        "parsed": {
+          "description": "The whole `parsed` object of the event, as contracts/event describes it. Every field is compared.",
+          "type": "object",
+          "required": ["type"]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["read"],
+            "properties": {
+              "read": {
+                "const": "details"
+              }
+            }
+          },
+          "then": {
+            "required": ["parsed"]
+          },
+          "else": {
+            "properties": {
+              "parsed": false
+            }
+          }
+        }
+      ]
+    }
+  }
+}

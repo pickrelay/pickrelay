@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pickrelay:contract:list:1",
+  "title": "PickRelay recipe list, schema 1",
+  "description": "The list of recipes an app reads: the one built into the app and the one it downloads. It is made from the files under recipes/ and never written by hand. How it is signed and downloaded is in contracts/list.md. A reader ignores fields it does not know, and skips recipes it cannot read.",
+  "type": "object",
+  "required": ["schema", "version", "published", "recipes"],
+  "properties": {
+    "schema": {
+      "description": "Version of this file shape. A list with another number is served at another address.",
+      "const": 1
+    },
+    "version": {
+      "description": "Goes up by one every time the list is published. An app never takes a list with a number that is not higher than the one it has.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "published": {
+      "description": "The day the maintainer checked this list. Shown to the person when a recipe asks to read more.",
+      "type": "string",
+      "format": "date"
+    },
+    "recipes": {
+      "description": "Recipes in the order the screens show them. Each is a whole recipe as contracts/recipe describes it. One id may come once for every `schema` number, so that an older app keeps a recipe it can read; an app uses the highest number it knows.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["schema", "id"],
+        "properties": {
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z]{2,10}(\\.[a-z0-9]+){1,4}$"
+          }
+        }
+      }
+    }
+  }
+}

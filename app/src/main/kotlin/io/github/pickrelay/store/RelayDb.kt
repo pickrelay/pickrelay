@@ -44,6 +44,11 @@ enum class LogResult { SENT, WAITING, NOT_SENT }
  * @param label the sender of a text or the package name of an app. It is stored wrapped, and comes back as "" when it
  *   can no longer be read on this phone
  * @param reason why it was not sent (relay/Skip), when [result] is [LogResult.NOT_SENT]
+ * @param recipe the id of the recipe that read it; null when the person chose the sender or app by hand. It is stored
+ *   as a keyed digest, only to count what a recipe sent ([RelayDb.sentByRecipe]), and never comes back: a line that is
+ *   read has null here.
+ * @param details what a rule took out of the text was sent
+ * @param original the text as it arrived was sent
  */
 data class LogRow(
     val id: Long = 0,
@@ -59,6 +64,9 @@ data class LogRow(
     val sentAt: Long? = null,
     val tookMs: Long? = null,
     val error: String? = null,
+    val recipe: String? = null,
+    val details: Boolean = false,
+    val original: Boolean = true,
 )
 
 /**
@@ -117,8 +125,22 @@ data class ToSend(
 )
 
 /**
+ * The mark of one transaction, to send it once when it comes as a text and as an app notification
+ * (contracts/recipe/reading.md §8), for [RelayDb.look] and [RelayDb.handText].
+ *
+ * The database counts, for a day, how often the transaction came as a text and how often as an app notification. One
+ * that comes while its own way has come less often than the other is the twin of one that came the other way before:
+ * it is listed as not sent ([Skip.DUPLICATE]) and nothing goes. The same way twice is two alerts, and both go.
+ *
+ * @param key a keyed digest of the recipe and its key of the transaction, made by the caller
+ * @param text it came as a text; false: as an app notification
+ * @param since a mark noted before this counts no more: the count starts again
+ */
+class Once(val key: String, val text: Boolean, val since: Long)
+
+/**
  * The app's database on the phone: what waits to be sent, the log, the kept notifications, and what was taken already
- * (the looks at notifications, the texts handed in). These grow, so they live here rather than in the small JSON files.
+ * (the looks at notifications, the texts handed in, the transactions sent once). These grow, so they live here rather than in the small JSON files.
  *
  * Everything in it that tells about the person is stored wrapped or as a keyed digest ([SecretBox]; docs/화면-설계.md
  * §6): the words, the senders and apps of the log and of the kept notifications, and the keys of notifications. Times,
@@ -165,7 +187,9 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
         db.execSQL("CREATE INDEX outbox_next ON outbox(next_at)")
         db.execSQL("CREATE INDEX outbox_nkey ON outbox(nkey)")
         // The log. label: the sender or the app, wrapped. cleared: the person deleted the log; the line is no longer
-        // listed and tells nothing but its time, kind and result, which the counts still need ([clearLog]).
+        // listed and tells nothing but its time, kind and result, which the counts still need ([clearLog]). recipe: a
+        // keyed digest of the id of the recipe that read it, to count what a recipe sent. parts: what was sent of it
+        // ([parts]).
         db.execSQL(
             """CREATE TABLE log(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -181,9 +205,12 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
                 sent_at INTEGER,
                 took_ms INTEGER,
                 error TEXT,
-                cleared INTEGER NOT NULL DEFAULT 0)""",
+                cleared INTEGER NOT NULL DEFAULT 0,
+                recipe TEXT,
+                parts INTEGER NOT NULL DEFAULT 0)""",
         )
         db.execSQL("CREATE INDEX log_at ON log(at)")
+        db.execSQL("CREATE INDEX log_recipe ON log(recipe, at)")
         // Kept notifications. The app twice: app_digest to find its notifications, app (wrapped) to show it. nkey: the
         // digest of the notification key. box: the title and words, wrapped.
         db.execSQL(
@@ -212,9 +239,27 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
         // The texts handed in, by a digest of where they are in the phone's message store; at: when handed in.
         db.execSQL("CREATE TABLE handed(h TEXT PRIMARY KEY, at INTEGER NOT NULL)")
         db.execSQL("CREATE INDEX handed_at ON handed(at)")
+        createOnce(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    /**
+     * The transactions a recipe sends once ([Once]), by a keyed digest. texts, apps: how often it came each way. at:
+     * when it came first; a day later it counts no more.
+     */
+    private fun createOnce(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE once(k TEXT PRIMARY KEY, texts INTEGER NOT NULL, apps INTEGER NOT NULL, at INTEGER NOT NULL)")
+        db.execSQL("CREATE INDEX once_at ON once(at)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            // Recipes: which recipe read a line and what was sent of it, and the transactions sent once.
+            db.execSQL("ALTER TABLE log ADD COLUMN recipe TEXT")
+            db.execSQL("ALTER TABLE log ADD COLUMN parts INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("CREATE INDEX log_recipe ON log(recipe, at)")
+            createOnce(db)
+        }
+    }
 
     // ── waiting to be sent ──
 
@@ -224,8 +269,9 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
      */
     fun addWaiting(log: LogRow, eventId: String, body: String, receivedAt: Long): Long {
         val label = box.wrapString(log.label)
+        val recipe = log.recipe?.let { recipeDigest(it) }
         return inOneStep { db ->
-            val logId = insertLog(db, log.copy(result = LogResult.WAITING, eventId = eventId), label)
+            val logId = insertLog(db, log.copy(result = LogResult.WAITING, eventId = eventId), label, recipe)
             insertOutbox(db, ToSend(eventId, body, receivedAt), logId, null)
             logId
         }
@@ -389,7 +435,25 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
 
     fun addLog(row: LogRow): Long {
         val label = box.wrapString(row.label)
-        return synchronized(this) { insertLog(writableDatabase, row, label) }.also { changed() }
+        val recipe = row.recipe?.let { recipeDigest(it) }
+        return synchronized(this) { insertLog(writableDatabase, row, label, recipe) }.also { changed() }
+    }
+
+    /**
+     * How many alerts the recipe [id] read were sent, of the ones that came at [from] or later. Lines of a deleted log
+     * are counted too ([clearLog]).
+     */
+    fun sentByRecipe(id: String, from: Long): Int {
+        val recipe = recipeDigest(id)
+        return synchronized(this) {
+            readableDatabase.rawQuery(
+                "SELECT COUNT(*) FROM log WHERE recipe = ? AND at >= ? AND result = ?",
+                arrayOf(recipe, from.toString(), LogResult.SENT.name),
+            ).use { c ->
+                c.moveToFirst()
+                c.getInt(0)
+            }
+        }
     }
 
     @Synchronized
@@ -432,7 +496,7 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
     fun recentLog(limit: Int): List<LogRow> {
         val rows = synchronized(this) {
             readableDatabase.rawQuery(
-                "SELECT id, at, via, label, result, reason, redacted, event_id, attempts, next_at, sent_at, took_ms, error FROM log WHERE cleared = 0 ORDER BY at DESC, id DESC LIMIT ?",
+                "SELECT id, at, via, label, result, reason, redacted, event_id, attempts, next_at, sent_at, took_ms, error, parts FROM log WHERE cleared = 0 ORDER BY at DESC, id DESC LIMIT ?",
                 arrayOf(limit.toString()),
             ).use { c -> c.all { logRow(it) } }
         }
@@ -445,15 +509,15 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
      *
      * The counts of the home screen are counted apart from the list, so they stay (design §60): a line that came at
      * [countedFrom] or later is not deleted but cleared. It loses who it came from and everything else that is only
-     * shown in the list, is never listed again, and keeps its time, kind and result for [logSince]. Older lines are
-     * deleted. [dropClearedBefore] deletes the cleared ones when they are too old to count.
+     * shown in the list, is never listed again, and keeps its time, kind and result for [logSince], and the recipe
+     * that read it for [sentByRecipe]. Older lines are deleted. [dropClearedBefore] deletes the cleared ones when they are too old to count.
      */
     fun clearLog(countedFrom: Long) {
         inOneStep<Unit> { db ->
             val waiting = "(SELECT log_id FROM outbox WHERE log_id IS NOT NULL)"
             db.execSQL("DELETE FROM log WHERE at < ? AND id NOT IN $waiting", arrayOf<Any>(countedFrom))
             db.execSQL(
-                "UPDATE log SET cleared = 1, label = '', reason = NULL, redacted = 0, event_id = NULL, attempts = 0, next_at = NULL, sent_at = NULL, took_ms = NULL, error = NULL WHERE cleared = 0 AND id NOT IN $waiting",
+                "UPDATE log SET cleared = 1, label = '', reason = NULL, redacted = 0, event_id = NULL, attempts = 0, next_at = NULL, sent_at = NULL, took_ms = NULL, error = NULL, parts = 0 WHERE cleared = 0 AND id NOT IN $waiting",
             )
         }
     }
@@ -593,18 +657,30 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
      * @param keep the kept copy; null when it is not kept
      * @param log the line in the log; with [send], the line of what is sent. Null when nothing is listed.
      * @param send what goes on the list to send; null when nothing is sent
+     * @param once the transaction it is, when a recipe sends the same one once ([Once]); only with [send], and never
+     *   for a last look. When it is the twin of one that came as a text, it is listed as not sent and nothing goes.
      * @return true when the sender has a new turn to book: something new went on the list to send, or one that goes at
      *   its own time took the place of a last look that waited. False when a newer last look took that one's place: it
-     *   keeps that one's turn.
+     *   keeps that one's turn; and for a twin.
      */
-    fun look(app: String, key: String?, digest: String, at: Long, sentAt: Long?, keep: KeepLook?, log: LogRow?, send: ToSend?): Boolean {
+    fun look(
+        app: String, key: String?, digest: String, at: Long, sentAt: Long?, keep: KeepLook?, log: LogRow?, send: ToSend?, once: Once? = null,
+    ): Boolean {
         require(send == null || log != null) { "what is sent has its line in the log" }
         require(send == null || !send.lastLook || key != null) { "a last look needs its notification key" }
+        require(once == null || (send != null && !send.lastLook)) { "only what is sent at once is sent once" }
         val nkey = key?.let { keyDigest(app, it) }
         val wrappedApp = if (keep != null || log != null) box.wrapString(app) else null
         val stored = if (keep != null) StoredApp(appDigest(app), wrappedApp!!) else null
         val label = log?.let { if (it.label == app) wrappedApp!! else box.wrapString(it.label) }
+        val recipe = log?.recipe?.let { recipeDigest(it) }
         return inOneStep { db ->
+            if (once != null && twin(db, once, at)) {
+                if (nkey != null) putSeen(db, nkey, digest, at, sentAt)
+                if (keep != null) putKept(db, stored!!, nkey, keep)
+                insertLog(db, log!!.copy(result = LogResult.NOT_SENT, reason = Skip.DUPLICATE.name), label!!, recipe)
+                return@inOneStep false
+            }
             val waiting = if (send != null && nkey != null) untriedLastLook(db, nkey, at) else null
             if (nkey != null) {
                 val noted = when {
@@ -630,12 +706,12 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
                     !next.lastLook
                 }
                 send != null -> {
-                    val logId = insertLog(db, log!!.copy(result = LogResult.WAITING, eventId = send.eventId), label!!)
+                    val logId = insertLog(db, log!!.copy(result = LogResult.WAITING, eventId = send.eventId), label!!, recipe)
                     insertOutbox(db, send, logId, if (send.lastLook) nkey else null)
                     true
                 }
                 else -> {
-                    if (log != null) insertLog(db, log, label!!)
+                    if (log != null) insertLog(db, log, label!!, recipe)
                     false
                 }
             }
@@ -654,24 +730,54 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
      *
      * @param at when it was handed in; [forgetHandedBefore] counts from this
      * @param send what goes on the list to send; null when the text is only listed
-     * @return false when it was handed in before
+     * @param once the transaction it is, when a recipe sends the same one once ([Once]); only with [send]. When it is
+     *   the twin of one that came as an app notification, it is listed as not sent and nothing goes.
+     * @return what was written: nothing when it was handed in before
      */
-    fun handText(mark: String, at: Long, log: LogRow, send: ToSend?): Boolean {
+    fun handText(mark: String, at: Long, log: LogRow, send: ToSend?, once: Once? = null): Handed {
+        require(once == null || send != null) { "only what is sent is sent once" }
         val label = box.wrapString(log.label)
+        val recipe = log.recipe?.let { recipeDigest(it) }
         return inOneStep { db ->
-            if (handed(db, mark)) return@inOneStep false
+            if (handed(db, mark)) return@inOneStep Handed.BEFORE
             db.insertOrThrow("handed", null, ContentValues().apply {
                 put("h", mark)
                 put("at", at)
             })
-            if (send == null) {
-                insertLog(db, log, label)
-            } else {
-                val logId = insertLog(db, log.copy(result = LogResult.WAITING, eventId = send.eventId), label)
-                insertOutbox(db, send, logId, null)
+            when {
+                send == null -> {
+                    insertLog(db, log, label, recipe)
+                    Handed.LISTED
+                }
+                once != null && twin(db, once, at) -> {
+                    insertLog(db, log.copy(result = LogResult.NOT_SENT, reason = Skip.DUPLICATE.name), label, recipe)
+                    Handed.LISTED
+                }
+                else -> {
+                    val logId = insertLog(db, log.copy(result = LogResult.WAITING, eventId = send.eventId), label, recipe)
+                    insertOutbox(db, send, logId, null)
+                    Handed.QUEUED
+                }
             }
-            true
         }
+    }
+
+    /** What [handText] wrote. */
+    enum class Handed {
+        /** Nothing: the text was handed in before. */
+        BEFORE,
+
+        /** Its line in the log only. */
+        LISTED,
+
+        /** Its line, and its place on the list to send. */
+        QUEUED,
+    }
+
+    /** Forgets the transactions that came first before [before] ([Once]): they count no more. */
+    @Synchronized
+    fun forgetOnceBefore(before: Long) {
+        writableDatabase.delete("once", "at < ?", arrayOf(before.toString()))
     }
 
     @Synchronized
@@ -724,9 +830,41 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
         return box.digestString("key\u0000$app\u0000$key").also { lastKey = Triple(app, key, it) }
     }
 
-    private fun insertLog(db: SQLiteDatabase, row: LogRow, wrappedLabel: String): Long = db.insertOrThrow(
+    /**
+     * Counts [once] as come once more its way, and tells whether it is the twin of one that came the other way before:
+     * its own way has come less often than the other. A mark from before [Once.since] starts again.
+     */
+    private fun twin(db: SQLiteDatabase, once: Once, at: Long): Boolean {
+        val counted = db.rawQuery("SELECT texts, apps, at FROM once WHERE k = ?", arrayOf(once.key)).use { c ->
+            if (c.moveToFirst() && c.getLong(2) >= once.since) c.getInt(0) to c.getInt(1) else null
+        }
+        val (texts, apps) = counted ?: (0 to 0)
+        val twin = if (once.text) texts < apps else apps < texts
+        val values = ContentValues().apply {
+            put("k", once.key)
+            put("texts", if (once.text) texts + 1 else texts)
+            put("apps", if (once.text) apps else apps + 1)
+            if (counted == null) put("at", at)
+        }
+        if (counted == null) {
+            db.insertWithOnConflict("once", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+        } else {
+            db.update("once", values, "k = ?", arrayOf(once.key))
+        }
+        return twin
+    }
+
+    private fun recipeDigest(id: String): String = box.digestString("recipe\u0000$id")
+
+    /** What was sent of a line, as the log stores it: 1 the details, 2 not the original text. */
+    private fun parts(row: LogRow): Int = (if (row.details) 1 else 0) or (if (row.original) 0 else 2)
+
+    /** @param recipe the digest of [LogRow.recipe] ([recipeDigest]), made before the transaction; null when it has none */
+    private fun insertLog(db: SQLiteDatabase, row: LogRow, wrappedLabel: String, recipe: String?): Long = db.insertOrThrow(
         "log", null,
         ContentValues().apply {
+            put("recipe", recipe)
+            put("parts", parts(row))
             put("at", row.at)
             put("via", row.via)
             put("label", wrappedLabel)
@@ -836,6 +974,7 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
         id = c.getLong(0), at = c.getLong(1), via = c.getString(2), label = c.getString(3), result = LogResult.valueOf(c.getString(4)),
         reason = c.getStringOrNull(5), redacted = c.getInt(6) != 0, eventId = c.getStringOrNull(7), attempts = c.getInt(8),
         nextAt = c.longOrNull(9), sentAt = c.longOrNull(10), tookMs = c.longOrNull(11), error = c.getStringOrNull(12),
+        details = c.getInt(13) and 1 != 0, original = c.getInt(13) and 2 == 0,
     )
 
     /** A kept row of [app], read by its digest: the app is the one asked for. */
@@ -859,9 +998,9 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
         /** How many days back the screens count what came and what was sent: the lines of those days outlive [clearLog]. */
         const val COUNTED_DAYS = 7
 
-        private val TABLES = listOf("outbox", "log", "kept", "seen", "handed")
+        private val TABLES = listOf("outbox", "log", "kept", "seen", "handed", "once")
 
-        /** Still 1: no database of this app exists on any phone yet, so its tables are changed in place. */
-        private const val VERSION = 1
+        /** 2: the log tells which recipe read a line and what was sent of it; the transactions sent once ([onUpgrade]). */
+        private const val VERSION = 2
     }
 }

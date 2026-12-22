@@ -18,7 +18,8 @@ import java.io.Serializable
 sealed interface Route : Serializable {
     // First run, in order (screens 1 to 5 of the design).
     data class Main(val simCountry: String = "KR", val pickingCountry: Boolean = false) : Route
-    data object Recipe : Route
+    /** @param id the recipe chosen on the first screen of the real app; null on a stage, which shows the design's bank recipe */
+    data class Recipe(val id: String? = null) : Route
     data class Destination(val start: DestinationStart = DestinationStart.Plain, val edit: Boolean = false) : Route
     data object Permission : Route
     data object Ready : Route
@@ -30,12 +31,14 @@ sealed interface Route : Serializable {
     data class Numbers(val ask: Boolean = false) : Route
     data object NumberDetail : Route
     data class Keep(val empty: Boolean = false) : Route
-    data object AppDetail : Route
+    /** @param app the package name of the app in the real app; null on a stage, which shows the design's sample */
+    data class AppDetail(val app: String? = null) : Route
     data object Log : Route
     data object Donate : Route
     data object MyDonations : Route
     data object RecipeUpdate : Route
-    data class MyRecipes(val view: MyRecipesView = MyRecipesView.List) : Route
+    /** @param recipe in the real app: the recipe whose settings [view] opens ([MyRecipesView.New], [MyRecipesView.Edit]) */
+    data class MyRecipes(val view: MyRecipesView = MyRecipesView.List, val recipe: String? = null) : Route
 
     // Settings and what it leads to.
     data object Settings : Route

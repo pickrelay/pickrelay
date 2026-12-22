@@ -29,6 +29,10 @@ tasks.test {
     inputs.files(fileTree(rootProject.layout.projectDirectory.dir("brands")) {
         include("*/brand.json")
     }).withPathSensitivity(PathSensitivity.RELATIVE)
+    // 진짜 레시피(recipes/)도 이 시험이 본다.
+    inputs.files(fileTree(rootProject.layout.projectDirectory.dir("recipes")) {
+        include("**/*.json")
+    }).withPathSensitivity(PathSensitivity.RELATIVE)
     val whyInvalid = layout.buildDirectory.file("reports/why-invalid.tsv")
     outputs.file(whyInvalid)
     doFirst { whyInvalid.get().asFile.delete() }

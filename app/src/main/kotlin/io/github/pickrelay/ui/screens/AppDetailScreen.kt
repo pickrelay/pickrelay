@@ -2,12 +2,29 @@ package io.github.pickrelay.ui.screens
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
+import io.github.pickrelay.app.Live
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Route
+import io.github.pickrelay.app.appNamer
+import io.github.pickrelay.app.fromDb
+import io.github.pickrelay.app.settingsNow
+import io.github.pickrelay.relay.KeptWords
+import io.github.pickrelay.relay.Settings
+import io.github.pickrelay.security.unwrapString
+import io.github.pickrelay.store.RelayDb
+import io.github.pickrelay.store.StoreJson
 import io.github.pickrelay.ui.kit.NavRow
+import io.github.pickrelay.ui.kit.PickScaffold
 import io.github.pickrelay.ui.kit.count
 import io.github.pickrelay.ui.kit.t
 import io.github.pickrelay.ui.theme.Pick
@@ -38,10 +55,23 @@ private val AppDetailWords = DetailChoiceWords(
  * Screen 9 — one app's saved notifications, by title. The person sends all of them or only the titles they
  * switch on, sees one notification of each title, and decides whether the saved ones are sent too.
  * From here the shape of a notification can be contributed.
+ *
+ * @param app in the real app: the package name of the app whose notifications are chosen
  */
 @Composable
-fun AppDetailScreen() {
+fun AppDetailScreen(app: String? = null) {
+    val live = LocalWorld.current.live
     val nav = LocalNav.current
+    if (live != null) {
+        if (app != null) {
+            AppDetailLive(live, app)
+        } else {
+            // Nothing in the real app leads here without an app: back to the list of apps.
+            LaunchedEffect(Unit) { if (!nav.back()) nav.restart(Route.Keep()) }
+            PickScaffold(topColor = Pick.colors.yellow) {}
+        }
+        return
+    }
     // Only the delivery company's notifications start switched on.
     val state = rememberDetailChoiceState(picked = listOf(true, false, false, false))
     DetailChoiceScreen(
@@ -65,6 +95,93 @@ fun AppDetailScreen() {
                 labelColor = Pick.colors.ink,
                 divider = false,
             )
+        },
+    )
+}
+
+/** What is kept of one app: its titles with how many of each and the newest as an example, and how many in all. */
+private class KeptTitles(val groups: List<DetailChoiceGroup>, val total: Int)
+
+/** More kept notifications of one app than this are not looked through for titles. */
+private const val AppDetailLook = 2000
+
+/**
+ * The titles of the kept notifications of [app], the one that came last first. A notification whose words Android
+ * hid has no title to choose by, and one without a title neither: they only count.
+ */
+private fun keptTitles(live: Live, db: RelayDb, app: String): KeptTitles {
+    val box = live.relay.box
+    val rows = db.keptOf(app, AppDetailLook)
+    val texts = LinkedHashMap<String, ArrayList<String>>()
+    for (row in rows) {
+        if (row.redacted) continue
+        val words = try {
+            box.unwrapString(row.box)?.let { StoreJson.decodeFromString(KeptWords.serializer(), it) }
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+        val title = words?.title
+        if (title.isNullOrEmpty()) continue
+        texts.getOrPut(title) { ArrayList() } += words.text.orEmpty()
+    }
+    return KeptTitles(texts.map { (title, list) -> DetailChoiceGroup(title, list.size, list.first()) }, rows.size)
+}
+
+/**
+ * Screen 9 in the real app: which notifications of one app are sent — all of them, or only the titles (chats,
+ * channels) the person switches on ([Settings.onlyTitles], relay/Sorting). The titles are those of the notifications
+ * kept on this phone; one that is chosen stays on the list when nothing of it is kept any more. Every switch changes
+ * the settings at once. What was kept before is not sent, and contributing a format comes with a later step.
+ */
+@Composable
+private fun AppDetailLive(live: Live, app: String) {
+    val nav = LocalNav.current
+    val settings = live.settingsNow()
+    val nameOf = live.appNamer()
+    val kept = live.fromDb(app) { db -> keptTitles(live, db, app) }
+    // The titles that were on before "send all" was switched on: they are on again when it is switched off.
+    var before by rememberSaveable { mutableStateOf(ArrayList<String>()) }
+    // The moment before the real app has read what was chosen and kept: nothing can be said yet.
+    if (settings == null || kept == null) {
+        PickScaffold(topColor = Pick.colors.yellow) {}
+        return
+    }
+    val chosen = settings.onlyTitles[app]
+    val groups = remember(kept, chosen) {
+        kept.groups + chosen.orEmpty().filter { title -> kept.groups.none { it.title == title } }.sorted().map { DetailChoiceGroup(it, 0, "") }
+    }
+    val state = remember(groups, chosen) { DetailChoiceState(all = chosen == null, picked = groups.map { chosen != null && it.title in chosen }) }
+    DetailChoiceScreen(
+        title = nameOf(app),
+        sub = count(R.plurals.one_app_sub, kept.total),
+        words = AppDetailWords,
+        groups = groups,
+        total = kept.total,
+        state = state,
+        onBack = { nav.back() },
+        onDone = { if (!nav.back()) nav.go(Route.Keep()) },
+        bodyBottom = 16.dp,
+        askPast = false,
+        onAll = {
+            if (chosen != null) before = ArrayList(chosen)
+            val back = before.toSet()
+            live.change { now ->
+                if (now.onlyTitles[app] == null) now.copy(onlyTitles = now.onlyTitles + (app to back)) else now.copy(onlyTitles = now.onlyTitles - app)
+            }
+        },
+        onToggle = { index ->
+            val title = groups[index].title
+            val listed = groups.mapTo(LinkedHashSet()) { it.title }
+            live.change { now ->
+                val titles = now.onlyTitles[app]
+                val next = when {
+                    // Everything was sent: turning one off keeps the others on.
+                    titles == null -> listed - title
+                    title in titles -> titles - title
+                    else -> titles + title
+                }
+                now.copy(onlyTitles = now.onlyTitles + (app to next))
+            }
         },
     )
 }

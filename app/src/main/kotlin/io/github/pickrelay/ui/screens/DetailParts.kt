@@ -135,6 +135,10 @@ private val DetailGroupCount = ts(14)
  * @param bodyBottom free room under the list (the two screens differ)
  * @param groupNote something to say under the example of a kind, by its place in [groups]
  * @param footer what comes after the kinds
+ * @param askPast whether what already came can be sent too. The real app sends what arrives from now on, so there the
+ *   question is not asked
+ * @param onAll the switch that sends everything was pressed; without it [state] changes by itself (so with
+ *   [onToggle], for the switch of one kind). The real app changes the person's settings there, and [state] follows
  */
 @Composable
 internal fun DetailChoiceScreen(
@@ -149,12 +153,15 @@ internal fun DetailChoiceScreen(
     bodyBottom: Dp = 12.dp,
     groupNote: @Composable (index: Int) -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit = {},
+    askPast: Boolean = true,
+    onAll: (() -> Unit)? = null,
+    onToggle: ((index: Int) -> Unit)? = null,
 ) {
     val past = state.past(groups, total)
     PickScaffold(
         topColor = Pick.colors.yellow,
         topBar = { DetailChoiceHeader(title = title, sub = sub, onBack = onBack) },
-        bottomBar = { DetailChoiceBar(words = words, past = past, state = state, onDone = onDone) },
+        bottomBar = { DetailChoiceBar(words = words, past = past, state = state, onDone = onDone, askPast = askPast) },
         bodyPadding = PaddingValues(start = 24.dp, top = 4.dp, end = 24.dp, bottom = bodyBottom),
         bodyGap = 0.dp,
     ) {
@@ -163,7 +170,7 @@ internal fun DetailChoiceScreen(
             title = allTitle,
             sub = t(words.allWarn),
             checked = state.all,
-            onChange = { state.toggleAll() },
+            onChange = { if (onAll != null) onAll() else state.toggleAll() },
             switchLabel = allTitle,
             // Said in orange once everything really goes out.
             subColor = if (state.all) Pick.colors.orange else Pick.colors.sub,
@@ -193,7 +200,7 @@ internal fun DetailChoiceScreen(
                         countText = counts[index],
                         on = state.isOn(index),
                         stacked = stacked,
-                        onChange = { state.toggle(index) },
+                        onChange = { if (onToggle != null) onToggle(index) else state.toggle(index) },
                         note = { groupNote(index) },
                     )
                 }
@@ -303,14 +310,17 @@ private fun DetailChoiceGroupRow(
                 modifier = Modifier.detailSwitchSlot(),
             )
         }
-        Txt(
-            group.sample,
-            style = ts(14, line = 1.5),
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(if (on) Pick.colors.blueBox else Pick.colors.box, RoundedCornerShape(10.dp))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        )
+        // A kind of which nothing is on the phone any more has no example to show.
+        if (group.sample.isNotEmpty()) {
+            Txt(
+                group.sample,
+                style = ts(14, line = 1.5),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(if (on) Pick.colors.blueBox else Pick.colors.box, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            )
+        }
         note()
     }
 }
@@ -320,9 +330,14 @@ private fun DetailChoiceGroupRow(
  * after the answer, or when nothing is chosen, it says what will happen and offers the way out.
  */
 @Composable
-private fun DetailChoiceBar(words: DetailChoiceWords, past: Int, state: DetailChoiceState, onDone: () -> Unit) {
+private fun DetailChoiceBar(words: DetailChoiceWords, past: Int, state: DetailChoiceState, onDone: () -> Unit, askPast: Boolean = true) {
     val style = ts(15, line = 1.5)
-    if (past > 0 && state.answer == DetailChoiceState.Unanswered) {
+    if (!askPast) {
+        // Whether something is chosen is told by the choice itself: what was kept before may be none of it.
+        val chosen = state.all || state.picked.any { it }
+        Txt(t(if (chosen) words.fromNow else R.string.one_nothing), style = style, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        PrimaryButton(text = t(R.string.one_done), onClick = onDone)
+    } else if (past > 0 && state.answer == DetailChoiceState.Unanswered) {
         Txt(richCount(words.past, past), style = style)
         TwoButtons {
             HalfButton(text = t(R.string.one_only_new), onClick = { state.answer = DetailChoiceState.OnlyNew })

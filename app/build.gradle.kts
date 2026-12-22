@@ -1,9 +1,11 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.HostTestBuilder
 import io.github.pickrelay.buildlogic.Brand
+import io.github.pickrelay.buildlogic.BuildRecipeListTask
 import io.github.pickrelay.buildlogic.CopyLicenseTextsTask
 import io.github.pickrelay.buildlogic.GenerateBrandResourcesTask
 import io.github.pickrelay.buildlogic.GenerateScreenTextsTask
+import io.github.pickrelay.buildlogic.SealRecipeListTask
 import io.github.pickrelay.buildlogic.VerifyManifestTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -139,6 +141,11 @@ android {
                 test.systemProperty("pickrelay.shots.sets", providers.gradleProperty("pickrelay.sets").getOrElse(""))
                 // 모든 화면을 살펴본 결과(잘린 글 · 겹친 글 · 작은 누르는 자리)를 적어 두는 곳.
                 test.systemProperty("pickrelay.reports.dir", layout.buildDirectory.dir("reports/screens").get().asFile.absolutePath)
+                // 엔진 시험은 저장소의 레시피와 약속 파일을 읽는다. 그 파일이 바뀌면 시험을 다시 돌린다.
+                test.inputs.dir(rootProject.layout.projectDirectory.dir("recipes")).withPathSensitivity(PathSensitivity.RELATIVE)
+                test.inputs.dir(rootProject.layout.projectDirectory.dir("contracts/recipe")).withPathSensitivity(PathSensitivity.RELATIVE)
+                test.inputs.dir(rootProject.layout.projectDirectory.dir("contracts/recipe-tests")).withPathSensitivity(PathSensitivity.RELATIVE)
+                test.inputs.dir(rootProject.layout.projectDirectory.dir("contracts/list")).withPathSensitivity(PathSensitivity.RELATIVE)
                 test.maxHeapSize = "2g"
                 // 자바 17(ARM 맥)의 C1 번역기가 컴포즈의 큰 함수 하나를 번역하다가 통째로 멈춘다
                 // ("Field too big for insn"). 시험이 길어지면 늘 일어나서, 그 함수 하나만 번역하지 않게 한다.
@@ -200,6 +207,13 @@ androidComponents {
         variant.sources.res?.addGeneratedSourceDirectory(screenTexts, GenerateScreenTextsTask::getResDir)
         variant.sources.assets?.addGeneratedSourceDirectory(screenTexts, GenerateScreenTextsTask::getAssetsDir)
 
+        // 앱에 처음부터 들어 있는 레시피 목록. recipes/의 레시피를 한 파일로 묶는다(contracts/list.md §2).
+        // 내려받은 목록이 없거나 서명이 맞지 않으면 앱은 이 목록을 쓴다.
+        val recipeList = tasks.register<BuildRecipeListTask>("build${taskSuffix}RecipeList") {
+            recipesDir.set(rootProject.layout.projectDirectory.dir("recipes"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(recipeList, BuildRecipeListTask::getAssetsDir)
+
         // 정보 화면(50)이 보여 주는 라이선스 전문과, 앱에 함께 들어가는 남의 것의 고지(NOTICE). 저장소에 있는 파일을 그대로 넣는다.
         // re2j는 jar에 라이선스 파일이 없고, 공개 접미사 목록은 OkHttp가 넣는다(고지 글은 CopyLicenseTextsTask에 있다).
         val licenseTexts = tasks.register<CopyLicenseTextsTask>("copy${taskSuffix}LicenseTexts") {
@@ -226,6 +240,27 @@ androidComponents {
         // lint는 그냥 두면 한 판만 본다. 두 판은 글과 자원이 달라서, 디버그 빌드는 판마다 본다.
         if (variant.buildType == "debug") tasks.named("check") { dependsOn("lint$taskSuffix") }
     }
+}
+
+// 레시피 목록을 내놓을 때 쓰는 두 작업(tools/sign-recipe-list.sh가 부른다 — recipes/README.md).
+// 서명은 빌드 밖에서 관리자가 한다. 비밀 쪽 키는 이 빌드를 지나가지 않고, 여기서는 공개 쪽 키로 확인만 한다.
+// 전용 앱이 자기 목록을 낼 때는 -Ppickrelay.brand=<이름>.
+val recipeListToSign = tasks.register<BuildRecipeListTask>("recipeList") {
+    group = "recipes"
+    description = "Makes the recipe list file from recipes/, the bytes the maintainer signs."
+    recipesDir.set(rootProject.layout.projectDirectory.dir("recipes"))
+    assetsDir.set(layout.buildDirectory.dir("recipe-list/unsigned"))
+}
+tasks.register<SealRecipeListTask>("sealRecipeList") {
+    group = "recipes"
+    description = "Wraps the list and its signatures into the file apps download, if an app would take it."
+    val brandId = providers.gradleProperty("pickrelay.brand").getOrElse("default")
+    val brand = brands[brandId] ?: throw GradleException("There is no brand '$brandId' in brands/")
+    listFile.set(recipeListToSign.flatMap { it.assetsDir.file("recipes/list.json") })
+    signatureFiles.from(fileTree(layout.buildDirectory.dir("recipe-list/signatures")) { include("*.sig") })
+    brandJson.set(brand.jsonFile)
+    // 주소에 목록 모양의 번호가 들어 있다(…/v1/list.json). 올릴 때 이 폴더 모양 그대로 올린다.
+    signedFile.set(layout.buildDirectory.file("recipe-list/signed/v1/list.json"))
 }
 
 dependencies {

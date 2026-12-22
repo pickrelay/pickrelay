@@ -33,6 +33,17 @@
   "package-name-not-valid.json": [
     "/applicationId/direct pattern"
   ],
+  "recipe-key-not-a-key.json": [
+    "/recipes/publicKeys/0 pattern"
+  ],
+  "recipe-list-says-where-to-send.json": [
+    "/recipes additionalProperties(sendTo)"
+  ],
+  "recipe-list-without-https.json": [
+    "/recipes/listUrl oneOf",
+    "/recipes/listUrl pattern",
+    "/recipes/listUrl type"
+  ],
   "schema-2.json": [
     "/schema const"
   ],

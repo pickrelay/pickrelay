@@ -33,10 +33,12 @@ import io.github.pickrelay.app.Live
 import io.github.pickrelay.app.LocalNav
 import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Route
+import io.github.pickrelay.app.bookNow
 import io.github.pickrelay.app.rememberAllowed
 import io.github.pickrelay.app.rememberResumes
 import io.github.pickrelay.app.settingsNow
 import io.github.pickrelay.edition.EditionParts
+import io.github.pickrelay.recipe.Recipe
 import io.github.pickrelay.relay.Choices
 import io.github.pickrelay.relay.Chooser
 import io.github.pickrelay.relay.Mode
@@ -206,13 +208,16 @@ private const val NumbersLeast = 3
  * (screen 24). Every switch changes at once what is sent, as [Chooser] decides it: with texts set to "all", a switch
  * that is turned off leaves that sender out.
  *
- * No name is shown for a sender: recipes that know whose number it is come later, and contacts are never read.
+ * A sender has a name only when a recipe of the recipe list knows whose number it is; contacts are never read. A
+ * sender that a recipe in use reads is listed with the others and says so, and its switch takes it out of that
+ * recipe (relay/Choices).
  */
 @Composable
 private fun NumbersLive(live: Live) {
     val nav = LocalNav.current
     val context = LocalContext.current
     val settings = live.settingsNow()
+    val book = live.bookNow()
     val allowed = rememberAllowed(live)
     val askTexts = rememberPermissionGrantAction(EditionParts.textPermissions)
     val resumes = rememberResumes()
@@ -236,11 +241,39 @@ private fun NumbersLive(live: Live) {
     val all = texts.mode == Mode.ALL
     val listed = recent.orEmpty()
     // What was typed in before (chosen, or left out of "all") and is not in the list of the last 30 days.
-    val stored = (if (all) texts.skipped else texts.picked).filter { old -> listed.none { Senders.same(it.sender, old) } }
+    // The chosen ones are the ones chosen by hand and the ones the recipes in use read.
+    val byChoice = settings?.let { Chooser.chosenSenders(it) }.orEmpty()
+    val stored = (if (all) texts.skipped else byChoice).filter { old -> listed.none { Senders.same(it.sender, old) } }
     val added = (typed + stored.sorted()).fold(listOf<String>()) { shown, sender ->
         if (Senders.inList(sender, shown) || listed.any { Senders.same(it.sender, sender) }) shown else shown + sender
     }
-    val chosen = texts.picked.size
+    val chosen = byChoice.size
+    // Whose number a recipe of the list says it is, and the recipe in use that reads it.
+    val known = remember(book) { book?.recipes.orEmpty().flatMap { loaded -> loaded.recipe.sources.sms.map { it to loaded.recipe } } }
+    val nameOf: (String) -> String? = { sender -> known.firstOrNull { Senders.same(it.first.from, sender) }?.first?.label }
+    val bankKind = t(R.string.preview_bank)
+    // The recipe in use that reads a sender.
+    val readBy: (String) -> Recipe? = { sender ->
+        settings?.recipes?.firstOrNull { Senders.inList(sender, it.senders) }?.let { use -> book?.get(use.id)?.recipe }
+    }
+    // A sender has a name when a recipe in use reads it, or when it is on the list of the last 30 days and a recipe
+    // knows it. One the person typed in stays the number they typed.
+    val titleOf: (sender: String, shown: String, typedIn: Boolean) -> String = { sender, shown, typedIn ->
+        if (readBy(sender) != null || !typedIn) nameOf(sender) ?: shown else shown
+    }
+    // [texts]: how many texts came in the last 30 days; null when that is not known (text access is off).
+    val subOf: @Composable (sender: String, shown: String, texts: Int?, typedIn: Boolean) -> String = { sender, shown, n, typedIn ->
+        val reading = readBy(sender)
+        when {
+            reading != null && n == null -> shown
+            // The design names the kind of a recipe for banks only.
+            reading != null && reading.category == "transactions" -> count(R.plurals.senders_row_recipe, n ?: 0, "number" to shown, "kind" to bankKind)
+            reading != null -> count(R.plurals.senders_row, n ?: 0, "number" to shown)
+            typedIn -> t(R.string.senders_added)
+            nameOf(sender) != null -> count(R.plurals.senders_row, n ?: 0, "number" to shown)
+            else -> count(R.plurals.senders_row_other, n ?: 0)
+        }
+    }
 
     val add: () -> Unit = {
         val sender = draft.trim()
@@ -276,24 +309,27 @@ private fun NumbersLive(live: Live) {
                 added.forEach { sender ->
                     key("added", Senders.key(sender)) {
                         val shown = shownNumber(sender)
+                        val title = titleOf(sender, shown, true)
                         DetailSwitchRow(
-                            title = shown,
-                            sub = t(R.string.senders_added),
+                            title = title,
+                            // Not on the list of the last 30 days: no text came, when the list could be read.
+                            sub = subOf(sender, shown, if (asking) null else 0, true),
                             checked = Chooser.textChosen(settings, sender),
                             onChange = { on -> live.change { Choices.sender(it, sender, on) } },
-                            switchLabel = t(R.string.common_send_label, "name" to shown),
+                            switchLabel = t(R.string.common_send_label, "name" to title),
                         )
                     }
                 }
                 listed.forEach { sender ->
                     key("recent", Senders.key(sender.sender)) {
                         val shown = shownNumber(sender.sender)
+                        val title = titleOf(sender.sender, shown, false)
                         DetailSwitchRow(
-                            title = shown,
-                            sub = count(R.plurals.senders_row_other, sender.texts),
+                            title = title,
+                            sub = subOf(sender.sender, shown, sender.texts, false),
                             checked = Chooser.textChosen(settings, sender.sender),
                             onChange = { on -> live.change { Choices.sender(it, sender.sender, on) } },
-                            switchLabel = t(R.string.common_send_label, "name" to shown),
+                            switchLabel = t(R.string.common_send_label, "name" to title),
                         )
                     }
                 }

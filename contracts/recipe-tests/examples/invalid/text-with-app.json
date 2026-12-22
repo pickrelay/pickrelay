@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "recipe": "kr.bank.transactions",
+  "tests": [
+    {
+      "name": "nh-deposit",
+      "via": "sms",
+      "from": "1588-2100",
+      "text": "농협 입금150,000원 12/03 09:12 351-****-5678-90 김철수 잔액1,204,500원",
+      "receivedAt": "2026-12-03T09:12:41+09:00",
+      "expect": {
+        "read": "details",
+        "parsed": {
+          "type": "transaction.v1",
+          "institution": "nh",
+          "direction": "in",
+          "amount": "150000",
+          "currency": "KRW",
+          "counterparty": "김철수",
+          "balance": "1204500",
+          "accountMask": "351-****-5678-90",
+          "occurredAt": "2026-12-03T09:12:00+09:00",
+          "rule": "nh-2",
+          "ruleVersion": 1,
+          "confidence": "high",
+          "dedupeKey": "e27bfd3715101fa962dc5dc72a63e7b1",
+          "extra": {}
+        }
+      },
+      "app": "com.example.bank"
+    },
+    {
+      "name": "nh-withdrawal",
+      "via": "sms",
+      "from": "15882100",
+      "text": "농협 출금30,000원 12/03 10:00 351-****-5678-90 예시마트 잔액1,174,500원",
+      "receivedAt": "2026-12-03T10:00:12+09:00",
+      "expect": {
+        "read": "original"
+      }
+    },
+    {
+      "name": "nh-code-filtered",
+      "via": "sms",
+      "from": "15882100",
+      "text": "[NH농협] 인증번호 [123456]를 입력해 주세요.",
+      "receivedAt": "2026-12-03T10:05:00+09:00",
+      "expect": {
+        "read": "filtered"
+      }
+    },
+    {
+      "name": "kb-app-deposit",
+      "via": "push",
+      "app": "com.kbstar.kbbank",
+      "title": "입금 1,000원",
+      "text": "홍*동님 12/03 10:15 123456**789 홍길동 입금 1,000 잔액1,000",
+      "receivedAt": "2026-12-03T10:15:03+09:00",
+      "expect": {
+        "read": "details",
+        "parsed": {
+          "type": "transaction.v1",
+          "institution": "kb",
+          "direction": "in",
+          "amount": "1000",
+          "currency": "KRW",
+          "counterparty": "홍길동",
+          "balance": "1000",
+          "accountMask": "123456**789",
+          "occurredAt": "2026-12-03T10:15:00+09:00",
+          "rule": "kb-3",
+          "ruleVersion": 1,
+          "confidence": "high",
+          "dedupeKey": "5f0a1c3d2b4e6f708192a3b4c5d6e7f8",
+          "extra": {}
+        }
+      }
+    },
+    {
+      "name": "another-app",
+      "via": "push",
+      "app": "com.example.other",
+      "title": null,
+      "text": "입금 50,000원",
+      "receivedAt": "2026-12-03T10:20:00+09:00",
+      "expect": {
+        "read": "none"
+      }
+    }
+  ]
+}

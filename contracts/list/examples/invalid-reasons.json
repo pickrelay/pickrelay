@@ -1,0 +1,24 @@
+{
+  "no-recipes-field.json": [
+    "/ required(recipes)"
+  ],
+  "published-not-a-day.json": [
+    "/published format"
+  ],
+  "recipe-without-id.json": [
+    "/recipes/0 required(id)"
+  ],
+  "recipes-by-path.json": [
+    "/recipes/0 type",
+    "/recipes/1 type"
+  ],
+  "schema-2.json": [
+    "/schema const"
+  ],
+  "version-as-text.json": [
+    "/version type"
+  ],
+  "version-zero.json": [
+    "/version minimum"
+  ]
+}

@@ -7,6 +7,7 @@ import io.github.pickrelay.alive.Alive
 import io.github.pickrelay.alive.Beat
 import io.github.pickrelay.core.L
 import io.github.pickrelay.edition.EditionParts
+import io.github.pickrelay.recipe.ListWorker
 import io.github.pickrelay.send.SendWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -31,6 +32,8 @@ class BootReceiver : BroadcastReceiver() {
                 withTimeoutOrNull(RUN_MS) {
                     Alive.updateNow(app)
                     EditionParts.watchTexts(app)
+                    // A new version of the app may get its recipe list from another place than the one before.
+                    ListWorker.start(app)
                     // While sending is paused or no server is set, nothing could be sent: no sending and no wake-up
                     // then. Resuming, or saving a server, sends at once.
                     if (Beat.needed(app)) {

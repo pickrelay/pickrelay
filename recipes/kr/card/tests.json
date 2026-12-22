@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "recipe": "kr.card.payments",
+  "tests": [
+    {"name": "card-app-original-only", "via": "push", "app": "com.kbcard.cxh.appcard", "title": "KB Pay", "text": "12,000원 승인 예시김밥 12/19 14:22", "receivedAt": "2026-12-19T14:22:03+09:00", "expect": {"read": "original"}},
+    {"name": "card-app-any-title", "via": "push", "app": "com.shcard.smartpay", "title": null, "text": "신한카드 승인 홍*동 12,000원 일시불 12/19 14:22 예시김밥", "receivedAt": "2026-12-19T14:22:05+09:00", "expect": {"read": "original"}},
+    {"name": "bank-app-is-not-a-card-app", "via": "push", "app": "com.kbstar.kbbank", "title": "입금 1,000원", "text": "홍*동님 12/19 14:22 123456**789 홍길동 입금 1,000 잔액1,000", "receivedAt": "2026-12-19T14:22:10+09:00", "expect": {"read": "none"}},
+    {"name": "card-text-is-not-read", "via": "sms", "from": "15881688", "text": "[KB국민카드] 홍*동님 12,000원 승인 12/19 14:22 예시김밥", "receivedAt": "2026-12-19T14:22:12+09:00", "expect": {"read": "none"}}
+  ]
+}

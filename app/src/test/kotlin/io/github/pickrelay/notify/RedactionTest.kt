@@ -158,7 +158,7 @@ class RedactionTest {
         assertEquals(Taken.TO_SEND, engine.onPosted(postedFrom(BANK, hiddenCopy())))
         val body = waitingBodies().single()
         assertFalse(body, body.contains("123456"))
-        val raw = Json.decodeFromString(Event.serializer(), body).raw
+        val raw = Json.decodeFromString(Event.serializer(), body).raw!!
         assertEquals(BANK, raw.app)
         assertEquals("Example Bank", raw.title)
         assertNull(raw.text)
@@ -194,7 +194,7 @@ class RedactionTest {
         assertEquals(Taken.TO_SEND, engine.onPosted(first))
         engine.onPosted(first)
         engine.onPosted(hidden(BANK, key = "bank|code", at = T0 + MINUTE, shownAt = T0 + MINUTE))
-        val sent = waitingBodies().map { Json.decodeFromString(Event.serializer(), it).raw }
+        val sent = waitingBodies().map { Json.decodeFromString(Event.serializer(), it).raw!! }
         assertEquals(2, sent.size)
         assertTrue(sent.all { it.redacted && it.text == null })
     }

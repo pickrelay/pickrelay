@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,11 +35,14 @@ import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.MyRecipesView
 import io.github.pickrelay.app.Route
 import io.github.pickrelay.app.appNamer
+import io.github.pickrelay.app.bookNow
 import io.github.pickrelay.app.fromDb
 import io.github.pickrelay.app.settingsNow
+import io.github.pickrelay.recipe.localized
 import io.github.pickrelay.relay.Choices
 import io.github.pickrelay.relay.Chooser
 import io.github.pickrelay.relay.Mode
+import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.fake.SampleTime
 import io.github.pickrelay.fake.rememberSampleRecipes
 import io.github.pickrelay.ui.kit.ForwardChevron
@@ -118,12 +122,15 @@ fun KeepScreen(empty: Boolean = false) {
  * changes at once what is sent, as [Chooser] decides it. While there is nothing to list, it is the view of
  * screen 23, where keeping is turned on and off.
  *
- * Choosing by the title of a notification (screen 9) and the recipes that fit an app come with later steps: here
- * every app has a switch.
+ * An app of which only some titles are sent (screen 9, [Settings.onlyTitles]) has an arrow to that screen where its
+ * switch would be, and says which titles; an app that a recipe of the list reads, and that recipe is not in use,
+ * offers the recipe.
  */
 @Composable
 private fun KeepLiveView(live: Live) {
+    val nav = LocalNav.current
     val settings = live.settingsNow()
+    val book = live.bookNow()
     val kept = live.fromDb { it.keptApps() }
     val nameOf = live.appNamer()
     val now by rememberNow()
@@ -139,8 +146,23 @@ private fun KeepLiveView(live: Live) {
     }
     val total = kept.sumOf { it.count }
     // Chosen (or, with "all", left out) apps of which nothing is kept: listed after the others, by name.
-    val stored = if (settings.apps.mode == Mode.ALL) settings.apps.skipped else settings.apps.picked
+    // The chosen ones are the ones chosen by hand and the ones the recipes in use read.
+    val stored = if (settings.apps.mode == Mode.ALL) settings.apps.skipped else Chooser.chosenApps(settings)
     val others = (stored - kept.mapTo(HashSet()) { it.app }).sortedBy { nameOf(it).lowercase(locale) }
+    // The first recipe of the list that reads an app, for the apps no recipe in use reads: its id and its name.
+    val fits = remember(book, settings.recipes, locale) {
+        val used = settings.recipes.mapTo(HashSet()) { it.id }
+        val read = settings.recipes.flatMapTo(HashSet()) { it.apps }
+        val found = HashMap<String, Pair<String, String>>()
+        for (loaded in book?.offered().orEmpty()) {
+            if (loaded.id in used) continue
+            val name = localized(loaded.recipe.name, locale) ?: loaded.id
+            for (source in loaded.recipe.sources.push) if (source.app !in read) found.getOrPut(source.app) { loaded.id to name }
+        }
+        found
+    }
+    // The titles an app is sent by, said only while the app is sent at all.
+    val titlesOf: (String) -> Set<String>? = { pkg -> settings.onlyTitles[pkg]?.takeIf { Chooser.appChosen(settings, pkg) } }
     if (kept.isNotEmpty() && gone) SideEffect { gone = false }
 
     if (kept.isEmpty() && others.isEmpty() && !gone) {
@@ -218,6 +240,11 @@ private fun KeepLiveView(live: Live) {
                         hidden = app.hidden,
                         sending = Chooser.appChosen(settings, app.app),
                         onSend = { on -> live.change { Choices.app(it, app.app, on) } },
+                        onlyTitle = titlesOf(app.app)?.takeIf { it.isNotEmpty() }?.sorted()?.joinToString(", "),
+                        noneYet = titlesOf(app.app)?.isEmpty() == true,
+                        recipe = fits[app.app]?.second,
+                        onOpen = { nav.go(Route.AppDetail(app.app)) },
+                        onRecipe = { fits[app.app]?.let { nav.go(Route.MyRecipes(MyRecipesView.New, recipe = it.first)) } },
                     )
                 }
             }
@@ -228,6 +255,9 @@ private fun KeepLiveView(live: Live) {
                         sub = t(R.string.common_count, "n" to 0),
                         sending = Chooser.appChosen(settings, pkg),
                         onSend = { on -> live.change { Choices.app(it, pkg, on) } },
+                        onlyTitle = titlesOf(pkg)?.takeIf { it.isNotEmpty() }?.sorted()?.joinToString(", "),
+                        noneYet = titlesOf(pkg)?.isEmpty() == true,
+                        onOpen = { nav.go(Route.AppDetail(pkg)) },
                     )
                 }
             }
@@ -317,7 +347,7 @@ private fun KeepListView() {
                     recipe = if (app.hasRecipe) orderRecipe else null,
                     sending = sending and bit != 0,
                     onSend = { on -> sending = if (on) sending or bit else sending and bit.inv() },
-                    onOpen = { nav.go(Route.AppDetail) },
+                    onOpen = { nav.go(Route.AppDetail()) },
                     onRecipe = { nav.go(Route.MyRecipes(MyRecipesView.New)) },
                 )
             }
@@ -366,6 +396,7 @@ internal fun KeepHeader(
  * the screen where they are chosen.
  *
  * @param onlyTitle only notifications with this title are sent
+ * @param noneYet the titles to send are still to be chosen: nothing of the app is sent yet
  * @param hidden how many came with their text hidden by Android
  * @param recipe the name of a recipe that reads this app, if the list has one
  */
@@ -376,12 +407,13 @@ private fun KeepAppRow(
     sending: Boolean,
     onSend: (Boolean) -> Unit,
     onlyTitle: String? = null,
+    noneYet: Boolean = false,
     hidden: Int = 0,
     recipe: String? = null,
     onOpen: () -> Unit = {},
     onRecipe: () -> Unit = {},
 ) {
-    val opensDetail = onlyTitle != null
+    val opensDetail = onlyTitle != null || noneYet
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -398,6 +430,8 @@ private fun KeepAppRow(
             Txt(sub, style = ts(14), color = Pick.colors.sub)
             if (onlyTitle != null) {
                 Txt(t(R.string.saved_some, "title" to onlyTitle), style = ts(14, 600), color = Pick.colors.blue)
+            } else if (noneYet) {
+                Txt(t(R.string.one_nothing), style = ts(14, 600), color = Pick.colors.blue)
             }
             if (hidden > 0) {
                 Txt(t(R.string.saved_hidden, "n" to hidden), style = ts(14, 600), color = Pick.colors.orange)

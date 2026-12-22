@@ -17,7 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -28,6 +30,7 @@ import io.github.pickrelay.app.MyRecipesView
 import io.github.pickrelay.app.Route
 import io.github.pickrelay.fake.SampleRecipe
 import io.github.pickrelay.fake.SampleRecipes
+import io.github.pickrelay.relay.RecipeUse
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.CheckRow
 import io.github.pickrelay.ui.kit.DownChevron
@@ -36,6 +39,7 @@ import io.github.pickrelay.ui.kit.LockIcon
 import io.github.pickrelay.ui.kit.OutlineCard
 import io.github.pickrelay.ui.kit.PickScaffold
 import io.github.pickrelay.ui.kit.PrimaryButton
+import io.github.pickrelay.ui.kit.StepBars
 import io.github.pickrelay.ui.kit.TextButton
 import io.github.pickrelay.ui.kit.Tone
 import io.github.pickrelay.ui.kit.ToneBox
@@ -59,10 +63,10 @@ import io.github.pickrelay.ui.theme.ts
  * A recipe already in use is grey and cannot be chosen again.
  */
 @Composable
-internal fun MyRecipesAddView(state: MyRecipesState, recipes: SampleRecipes, bank: RecipeSettingsState) {
+internal fun MyRecipesAddView(state: MyRecipesState, catalog: MyRecipesCatalog, bank: RecipeSettingsState) {
     val nav = LocalNav.current
     val locale = currentLocale
-    val here = recipes.of(state.country).mapNotNull { recipe -> myRecipeKindOf(recipe)?.let { kind -> kind to recipe } }
+    val here = catalog.recipes.of(state.country).mapNotNull { recipe -> catalog.kindOf(recipe)?.let { kind -> kind to recipe } }
     val free = here.map { it.first }.filterNot { state.used(it.id) }
     // The one chosen before while it can still be added; otherwise the first that can.
     val chosen = free.firstOrNull { it.id == state.selected } ?: free.firstOrNull()
@@ -161,7 +165,8 @@ private fun MyRecipesChoiceCard(
         MyRecipesNameLine(name = recipe.name(locale), side = level, stacked = stacked)
         if (selected) {
             Txt(recipe.description(locale), style = ts(14, line = 1.5), color = Pick.colors.sub)
-            if (kind.saved > 0) {
+            val fit = kind.fit
+            if (fit != null) {
                 Box(
                     modifier = Modifier
                         .padding(top = 4.dp)
@@ -169,7 +174,7 @@ private fun MyRecipesChoiceCard(
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Txt(
-                        count(R.plurals.add_fits, kind.saved, "app" to kind.sources.first()),
+                        count(R.plurals.add_fits, kind.savedOf(fit), "app" to kind.label(fit)),
                         style = ts(13, 600, 1.5),
                         color = Pick.colors.onYellow,
                     )
@@ -185,24 +190,53 @@ private fun MyRecipesChoiceCard(
  * the apps or senders it can read.
  */
 @Composable
-internal fun MyRecipesSetupView(state: MyRecipesState, recipes: SampleRecipes, bank: RecipeSettingsState, draft: MyRecipeEntry) {
-    val kind = myRecipeKind(draft.id)
+internal fun MyRecipesSetupView(state: MyRecipesState, catalog: MyRecipesCatalog, bank: RecipeSettingsState, draft: MyRecipeEntry) {
+    val kind = catalog.kind(draft.id)
     if (kind.isBank) {
-        MyRecipesBankView(state, recipes, bank, draft, kind)
+        MyRecipesBankView(state, catalog, bank, draft, kind)
     } else {
-        MyRecipesSourcesView(state, recipes, draft, kind)
+        MyRecipesSourcesView(state, catalog, draft, kind)
+    }
+}
+
+/**
+ * "Add" or "save" was pressed for [entry]: when texts or app notifications are switched off and the recipe reads
+ * them, the person is asked once whether to switch them on (docs/구상.md §13-1). The design has nothing switched off.
+ *
+ * @param open the app whose chats are chosen right after (a messenger)
+ */
+private fun MyRecipesState.commit(catalog: MyRecipesCatalog, entry: MyRecipeEntry, open: String? = null) {
+    val (senders, apps) = if (catalog.textsOff || catalog.appsOff) catalog.counts(entry) else 0 to 0
+    commit(entry, texts = catalog.textsOff && senders > 0, apps = catalog.appsOff && apps > 0, open = open)
+}
+
+/**
+ * The question in the place of the button: what the recipe reads is switched off. Either answer puts the recipe in
+ * use; "later" leaves it off, and the recipe reads nothing of it until it is switched on.
+ */
+@Composable
+private fun MyRecipesAskOff(ask: MyRecipesAsk, onAnswer: (Boolean) -> Unit) {
+    Txt(
+        t(if (ask.aboutTexts) R.string.add_texts_off else R.string.add_apps_off),
+        style = ts(15, line = 1.5),
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+    TwoButtons {
+        HalfButton(text = t(R.string.perm_later), onClick = { onAnswer(false) })
+        HalfButton(text = t(R.string.common_turn_on), onClick = { onAnswer(true) }, tone = Tone.Blue)
     }
 }
 
 @Composable
-private fun MyRecipesSourcesView(state: MyRecipesState, recipes: SampleRecipes, draft: MyRecipeEntry, kind: MyRecipeKind) {
+private fun MyRecipesSourcesView(state: MyRecipesState, catalog: MyRecipesCatalog, draft: MyRecipeEntry, kind: MyRecipeKind) {
     val nav = LocalNav.current
     val locale = currentLocale
-    val recipe = recipes.myRecipe(kind)
+    val recipe = catalog.recipe(kind)
     val editing = state.view == MyRecipesView.Edit
     val none = kind.sources.none { it in draft.picked }
-    // Notifications of the first app may already be saved on this phone: while it is ticked, they can be sent too.
-    val past = if (kind.saved > 0 && kind.sources.first() in draft.picked) kind.saved else 0
+    // Notifications of a ticked app may already be saved on this phone: then they can be sent too.
+    val past = if (catalog.pastToo) kind.sources.filter { it in draft.picked }.sumOf { kind.savedOf(it) } else 0
+    val ask = state.ask
 
     PickScaffold(
         topBar = { TopBar(onBack = { state.back() }, backLabel = t(R.string.common_back)) },
@@ -211,11 +245,12 @@ private fun MyRecipesSourcesView(state: MyRecipesState, recipes: SampleRecipes, 
         bottomPadding = if (editing) 12.dp else 24.dp,
         bottomBar = {
             when {
+                ask != null -> MyRecipesAskOff(ask, onAnswer = { state.answer(it) })
                 editing -> MyRecipesEditButtons(
                     canSave = !none,
                     needLabel = t(R.string.add_choose),
-                    onSave = { state.save(draft) },
-                    onRemove = { state.remove(draft.id) },
+                    onSave = { state.commit(catalog, draft) },
+                    onRemove = { state.remove(draft.id) { catalog.counts(it) } },
                 )
                 none -> PrimaryButton(text = t(R.string.add_choose), onClick = {}, enabled = false)
                 past > 0 -> {
@@ -226,69 +261,132 @@ private fun MyRecipesSourcesView(state: MyRecipesState, recipes: SampleRecipes, 
                     }
                 }
                 // A messenger is never switched on as a whole: the chats are chosen on the app's own screen.
-                kind.chats -> PrimaryButton(text = t(R.string.add_choose_chats), onClick = { nav.go(Route.AppDetail) })
-                else -> PrimaryButton(text = t(R.string.common_add), onClick = { state.add(draft) })
+                // The real app puts the recipe in use first, sending nothing of the app until a chat is chosen.
+                kind.chats -> PrimaryButton(
+                    text = t(R.string.add_choose_chats),
+                    onClick = {
+                        if (state.store == null) {
+                            nav.go(Route.AppDetail())
+                        } else {
+                            state.commit(catalog, draft, open = draft.picked.firstNotNullOfOrNull { RecipeUse.appOf(it) })
+                        }
+                    },
+                )
+                else -> PrimaryButton(text = t(R.string.common_add), onClick = { state.commit(catalog, draft) })
             }
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Txt(recipes.myRecipeName(kind, locale), style = Type.title, modifier = Modifier.semantics { heading() })
+            Txt(catalog.name(kind, locale), style = Type.title, modifier = Modifier.semantics { heading() })
             if (recipe != null) Txt(recipe.description(locale), style = Type.titleSub, color = Pick.colors.sub)
         }
         if (editing) MyRecipesSentLine(draft, style = ts(15, 600, 1.5))
-        BoxWithConstraints {
-            val savedNote = if (kind.saved > 0) count(R.plurals.saved_title, kind.saved) else null
-            val notes = kind.sources.mapIndexed { index, source -> source to (if (index == 0) savedNote else null) }
-            // The tick box and the room next to it take 24 + 12 of the row.
-            val stacked = mustStack(notes, Type.rowLabel, Type.rowNote, width = maxWidth - 24.dp.growsTo(34.dp) - 12.dp.growsTo(16.dp))
-            Column {
+        MyRecipesSourceList(kind = kind, picked = draft.picked, onToggle = { state.toggle(it) })
+        // A recipe only says what to read. Where it goes stays what the person set. (Nothing to say before there is a server.)
+        val host = catalog.host
+        if (host != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                LockIcon(color = Pick.colors.ink)
                 Txt(
-                    t(R.string.recipe_read_title),
-                    style = Type.section,
-                    modifier = Modifier.padding(bottom = 4.dp).semantics { heading() },
+                    t(R.string.update_dest, "host" to host),
+                    style = ts(14, line = 1.5),
+                    color = Pick.colors.sub,
+                    modifier = Modifier.weight(1f),
                 )
-                notes.forEach { (source, note) ->
-                    CheckRow(
-                        checked = source in draft.picked,
-                        onChange = { state.toggle(source) },
-                        label = source,
-                        note = note,
-                        stacked = stacked,
-                    )
-                }
-                if (myRecipeWay(draft) == 2) {
-                    Txt(
-                        t(R.string.add_apps_hint),
-                        style = ts(14, line = 1.5),
-                        color = Pick.colors.sub,
-                        modifier = Modifier.padding(top = 10.dp),
-                    )
-                }
             }
         }
-        // A recipe only says what to read. Where it goes stays what the person set.
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            LockIcon(color = Pick.colors.ink)
-            Txt(
-                t(R.string.update_dest, "host" to MyRecipesHost),
-                style = ts(14, line = 1.5),
-                color = Pick.colors.sub,
-                modifier = Modifier.weight(1f),
-            )
+    }
+}
+
+/**
+ * The apps or senders a recipe can read, to tick one by one; next to each, how many of its notifications are already
+ * saved on this phone. Call it inside the scrolling column of a screen.
+ */
+@Composable
+internal fun MyRecipesSourceList(kind: MyRecipeKind, picked: Set<String>, onToggle: (String) -> Unit) {
+    BoxWithConstraints {
+        val notes = kind.sources.map { source ->
+            val saved = kind.savedOf(source)
+            kind.label(source) to (if (saved > 0) count(R.plurals.saved_title, saved) else null)
         }
+        // The tick box and the room next to it take 24 + 12 of the row.
+        val stacked = mustStack(notes, Type.rowLabel, Type.rowNote, width = maxWidth - 24.dp.growsTo(34.dp) - 12.dp.growsTo(16.dp))
+        Column {
+            Txt(
+                t(R.string.recipe_read_title),
+                style = Type.section,
+                modifier = Modifier.padding(bottom = 4.dp).semantics { heading() },
+            )
+            kind.sources.forEachIndexed { index, source ->
+                CheckRow(
+                    checked = source in picked,
+                    onChange = { onToggle(source) },
+                    label = notes[index].first,
+                    note = notes[index].second,
+                    stacked = stacked,
+                )
+            }
+            if (Edition.isPlay || kind.way == 2) {
+                Txt(
+                    t(R.string.add_apps_hint),
+                    style = ts(14, line = 1.5),
+                    color = Pick.colors.sub,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Step 1 of 4 for a recipe without banks, in the real app: the list of what it can read, as where a recipe is added
+ * later (screen 42), under the step bars of the first screens. The design draws this step for the bank recipe only.
+ */
+@Composable
+internal fun RecipeFirstSources(
+    title: String,
+    description: String,
+    kind: MyRecipeKind,
+    picked: Set<String>,
+    onToggle: (String) -> Unit,
+    onNext: () -> Unit,
+) {
+    val nav = LocalNav.current
+    PickScaffold(
+        topBar = {
+            TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) {
+                StepBars(step = 1, label = t(R.string.common_step, "n" to 1))
+            }
+        },
+        bottomBar = {
+            if (kind.sources.any { it in picked }) {
+                PrimaryButton(text = t(R.string.common_next), onClick = onNext)
+            } else {
+                PrimaryButton(text = t(R.string.add_choose), onClick = {}, enabled = false)
+            }
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Txt(title, style = Type.title, modifier = Modifier.semantics { heading() })
+            if (description.isNotEmpty()) Txt(description, style = Type.titleSub, color = Pick.colors.sub)
+        }
+        MyRecipesSourceList(kind = kind, picked = picked, onToggle = onToggle)
     }
 }
 
 @Composable
 private fun MyRecipesBankView(
     state: MyRecipesState,
-    recipes: SampleRecipes,
+    catalog: MyRecipesCatalog,
     bank: RecipeSettingsState,
     draft: MyRecipeEntry,
     kind: MyRecipeKind,
 ) {
     val locale = currentLocale
     val editing = state.view == MyRecipesView.Edit
+    val ask = state.ask
+    // The banks are not kept with the choices: after the screen was made again they are told again.
+    if (bank.banks != kind.banks) bank.banks = kind.banks
     PickScaffold(
         topBar = { TopBar(onBack = { state.back() }, backLabel = t(R.string.common_back)) },
         bodyPadding = PaddingValues(start = 24.dp, top = 8.dp, end = 24.dp, bottom = 12.dp),
@@ -298,19 +396,20 @@ private fun MyRecipesBankView(
         bottomPadding = if (editing) 12.dp else 24.dp,
         bottomBar = {
             when {
+                ask != null -> MyRecipesAskOff(ask, onAnswer = { state.answer(it) })
                 editing -> MyRecipesEditButtons(
                     canSave = bank.anyPicked,
                     needLabel = t(R.string.recipe_choose_bank),
-                    onSave = { state.save(bank.toMyRecipe(draft)) },
-                    onRemove = { state.remove(draft.id) },
+                    onSave = { state.commit(catalog, bank.toMyRecipe(draft)) },
+                    onRemove = { state.remove(draft.id) { catalog.counts(it) } },
                 )
-                bank.anyPicked -> PrimaryButton(text = t(R.string.common_add), onClick = { state.add(bank.toMyRecipe(draft)) })
+                bank.anyPicked -> PrimaryButton(text = t(R.string.common_add), onClick = { state.commit(catalog, bank.toMyRecipe(draft)) })
                 else -> PrimaryButton(text = t(R.string.recipe_choose_bank), onClick = {}, enabled = false)
             }
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Txt(recipes.myRecipeName(kind, locale), style = Type.title, modifier = Modifier.semantics { heading() })
+            Txt(catalog.name(kind, locale), style = Type.title, modifier = Modifier.semantics { heading() })
             // Without the choice of what to read, the hint about app notifications moves up here, as on screen 2.
             if (Edition.isPlay) Txt(t(R.string.recipe_apps_hint), style = Type.titleSub, color = Pick.colors.sub)
             if (editing) MyRecipesSentLine(draft, style = ts(15, 600, 1.5))

@@ -11,6 +11,12 @@
     "play": "com.example.shoprelay.play"
   },
   "icon": "icon",
+  "recipes": {
+    "listUrl": "https://example.com/recipes/v1/list.json",
+    "publicKeys": [
+      "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdXnELOtoKQhIGpvlgRbDSk3+F3rJMqJ8jNXmd8oBCIP56gH2oJmVpZRf2VIWRYqwAclSzpAW4RPGBpZkkenzjw=="
+    ]
+  },
   "about": {
     "sourceUrl": null,
     "issuesUrl": "https://example.com/help",

@@ -121,7 +121,7 @@ fun DonateScreen() {
                 }
                 DonateStep.Sent -> {
                     PrimaryButton(text = t(R.string.give_see), onClick = { nav.go(Route.MyDonations) })
-                    TextButton(text = t(R.string.common_done), onClick = { nav.backTo(Route.AppDetail) })
+                    TextButton(text = t(R.string.common_done), onClick = { nav.backTo(Route.AppDetail()) })
                 }
             }
         },

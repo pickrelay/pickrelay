@@ -15,6 +15,19 @@ data class Settings(
     val destination: Destination? = null,
     /** Sending stops; what comes in meanwhile waits on the phone and goes when sending is on again. */
     val paused: Boolean = false,
+    /**
+     * A newer recipe list is downloaded once a day (contracts/list.md §6). Off: the app goes on with the list it has
+     * and connects nowhere for it.
+     */
+    val listAuto: Boolean = true,
+    /** The recipes in use, in the order the person added them (docs/구상.md §13-1). */
+    val recipes: List<RecipeUse> = emptyList(),
+    /**
+     * "Send only these notifications" of one app (screen 9): for a package name, the titles whose notifications are
+     * sent. An app that is not named here sends all of its notifications; one named with no title sends none yet (a
+     * messenger whose chats are still to be chosen).
+     */
+    val onlyTitles: Map<String, Set<String>> = emptyMap(),
 )
 
 /** Off, only the picked ones, or all of them but the skipped ones. */
@@ -33,6 +46,60 @@ data class Reading(
     val picked: Set<String> = emptySet(),
     val skipped: Set<String> = emptySet(),
 )
+
+/** What a recipe reads: texts and app notifications, or only one of them. */
+@Serializable
+enum class Way { BOTH, TEXTS, APPS }
+
+/**
+ * A recipe the person uses: what of it is read, and what is sent of what it reads.
+ *
+ * A recipe is a shortcut that fills the chosen lists (docs/구상.md §13-1). Its senders and apps are kept here, apart
+ * from the ones chosen by hand, so that taking the recipe away takes away only what it brought. They are sent while
+ * texts or app notifications are on ([Mode.PICKED]; with [Mode.ALL] everything goes anyway, and the recipe only adds
+ * how it is read). Only what the person agreed to is in [senders] and [apps]: a newer recipe list never adds to them
+ * by itself (recipe/RecipeChoices).
+ *
+ * @param rows the rows of the recipe (banks) the person chose; null for all of them, also the ones a newer list adds.
+ *   A recipe without rows has none.
+ * @param senders the senders of the recipe whose texts are read, as the recipe writes them
+ * @param apps the package names of the recipe's apps whose notifications are read
+ * @param declined senders ("sms:…") and apps ("push:…") of the chosen rows the person said no to: not read, and not
+ *   asked about again
+ * @param details what a rule took out of the text is sent (transaction.v1)
+ * @param original the text as it arrived is sent. One of the two is always on; a text no rule could read goes as it
+ *   arrived whatever this says, so that something is always sent.
+ * @param once the same transaction that comes as a text and as an app notification is sent once
+ */
+@Serializable
+data class RecipeUse(
+    val id: String,
+    val rows: Set<String>? = null,
+    val way: Way = Way.BOTH,
+    val senders: Set<String> = emptySet(),
+    val apps: Set<String> = emptySet(),
+    val declined: Set<String> = emptySet(),
+    val details: Boolean = true,
+    val original: Boolean = true,
+    val once: Boolean = true,
+) {
+    companion object {
+        private const val SENDER = "sms:"
+        private const val APP = "push:"
+
+        /** How [declined] writes the sender [from] of a recipe. */
+        fun sender(from: String): String = SENDER + from
+
+        /** How [declined] writes the app [pkg] of a recipe. */
+        fun app(pkg: String): String = APP + pkg
+
+        /** The sender an entry of [declined] names; null when it names an app. */
+        fun senderOf(entry: String): String? = entry.takeIf { it.startsWith(SENDER) }?.removePrefix(SENDER)
+
+        /** The app an entry of [declined] names; null when it names a sender. */
+        fun appOf(entry: String): String? = entry.takeIf { it.startsWith(APP) }?.removePrefix(APP)
+    }
+}
 
 /**
  * Keeping app notifications on this phone, sent or not: they can be looked at and picked later.

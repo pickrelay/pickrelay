@@ -164,7 +164,17 @@ fun SettingsScreen() {
     var permsOpen by rememberSaveable { mutableStateOf(false) }
     // One bit for every permission. All of them start turned on.
     var permsOn by rememberSaveable { mutableIntStateOf(0b1111) }
-    var autoList by rememberSaveable { mutableStateOf(true) }
+    var actedList by rememberSaveable { mutableStateOf(true) }
+    // The real app downloads the recipe list as the settings say (recipe/ListWorker follows the change by itself).
+    var pressedList by remember { mutableStateOf<Boolean?>(null) }
+    val storedList = settings?.listAuto ?: true
+    if (live != null) {
+        LaunchedEffect(pressedList, storedList) {
+            if (pressedList != null && pressedList != storedList) delay(SettingsStoreMillis)
+            pressedList = null
+        }
+    }
+    val autoList = if (live == null) actedList else pressedList ?: storedList
     var asking by rememberSaveable { mutableStateOf(false) }
     // Contributions come with a later step: the real app has none yet.
     val donations = if (live == null) SettingsDonations else 0
@@ -399,7 +409,19 @@ fun SettingsScreen() {
                             }
                         },
                     ) {
-                        PickSwitch(checked = autoList, onChange = { autoList = it }, label = t(R.string.settings_list), tone = Tone.Ink)
+                        PickSwitch(
+                            checked = autoList,
+                            onChange = { on ->
+                                if (live == null) {
+                                    actedList = on
+                                } else {
+                                    pressedList = on
+                                    live.change { it.copy(listAuto = on) }
+                                }
+                            },
+                            label = t(R.string.settings_list),
+                            tone = Tone.Ink,
+                        )
                     }
                 }
                 Box(

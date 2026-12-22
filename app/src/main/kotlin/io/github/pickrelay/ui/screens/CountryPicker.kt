@@ -1,5 +1,6 @@
 package io.github.pickrelay.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,6 +50,7 @@ import java.util.Locale
  * or in English.
  *
  * @param mine the country of this phone (from the SIM), shown first
+ * @param mineNote how that country was found: from the SIM or, without one, from the phone's region
  * @param selected the country whose recipes are shown now
  * @param onCustom "choose it yourself", offered when no country matches
  */
@@ -60,6 +62,7 @@ fun CountryPicker(
     onBack: () -> Unit,
     onPick: (String) -> Unit,
     onCustom: () -> Unit,
+    @StringRes mineNote: Int = R.string.country_sim,
 ) {
     val locale = currentLocale
     var query by rememberSaveable { mutableStateOf("") }
@@ -92,7 +95,7 @@ fun CountryPicker(
                 Txt(t(R.string.country_mine), style = ts(14), color = Pick.colors.sub)
                 CountryRow(
                     name = SampleRecipes.countryName(mine, locale),
-                    note = t(R.string.country_sim),
+                    note = t(mineNote),
                     selected = mine == selected,
                     minHeight = 64,
                     onClick = { onPick(mine) },

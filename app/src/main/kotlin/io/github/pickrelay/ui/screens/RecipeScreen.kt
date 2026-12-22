@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
 import io.github.pickrelay.app.Edition
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Route
 import io.github.pickrelay.fake.rememberSampleRecipes
 import io.github.pickrelay.ui.kit.CheckRow
@@ -38,8 +39,31 @@ import io.github.pickrelay.ui.theme.Pick
 import io.github.pickrelay.ui.theme.Type
 import io.github.pickrelay.ui.theme.ts
 
-/** A bank of the sample recipe. [sorted] means the recipe turns its alerts into amounts and names. */
-internal data class SampleBank(val id: String, val name: String, val sorted: Boolean, val apps: List<String>, val textsToo: Boolean = true)
+/**
+ * A bank to choose in the settings of a recipe: one of the design's sample, or a row of a real recipe (RecipesLive).
+ *
+ * @param sorted the recipe turns its alerts into amounts and names (for a real recipe: its texts)
+ * @param apps the names of its apps
+ * @param textsToo it has text alerts to read
+ * @param appsSorted its app notifications are turned into amounts too; the banks of the design are the same either way
+ * @param appsToo it has an app to read
+ */
+internal data class SampleBank(
+    val id: String,
+    val name: String,
+    val sorted: Boolean,
+    val apps: List<String>,
+    val textsToo: Boolean = true,
+    val appsSorted: Boolean = sorted,
+    val appsToo: Boolean = true,
+) {
+    /** Whether amounts are read with [way]: 0 texts and app notifications, 1 texts only, 2 app notifications only. */
+    fun sortedFor(way: Int): Boolean = when {
+        Edition.isPlay || way == 2 -> appsSorted
+        way == 1 -> sorted
+        else -> sorted || appsSorted
+    }
+}
 
 internal val SampleBanks = listOf(
     SampleBank("nh", "농협은행", true, listOf("NH스마트뱅킹", "NH올원뱅크")),
@@ -55,7 +79,16 @@ internal val SampleBanks = listOf(
  * Screen 2 and the "edit" view of "my recipes" (43) both show it.
  */
 @Stable
-class RecipeSettingsState(way: Int = 0, picked: Set<String> = setOf("nh", "wr"), open: Boolean = false, flags: Int = 7) {
+class RecipeSettingsState internal constructor(
+    way: Int = 0,
+    picked: Set<String> = setOf("nh", "wr"),
+    open: Boolean = false,
+    flags: Int = 7,
+    banks: List<SampleBank> = SampleBanks,
+) {
+    /** The banks to choose from: those of the design, or the rows of a real recipe. They are not kept with the rest. */
+    internal var banks by mutableStateOf(banks)
+
     /** 0 both, 1 texts only, 2 app notifications only. The Play edition reads app notifications only. */
     var way by mutableIntStateOf(way)
     var picked by mutableStateOf(picked)
@@ -64,15 +97,21 @@ class RecipeSettingsState(way: Int = 0, picked: Set<String> = setOf("nh", "wr"),
     var sendOriginal by mutableStateOf(flags and 2 != 0)
     var onlyOnce by mutableStateOf(flags and 4 != 0)
 
-    /** A bank without text alerts cannot be chosen while only texts are read. */
-    internal fun blocked(bank: SampleBank): Boolean = way == 1 && !bank.textsToo
+    /** A bank without text alerts cannot be chosen while only texts are read; nor one without an app while only apps are. */
+    internal fun blocked(bank: SampleBank): Boolean = (way == 1 && !bank.textsToo) || (way == 2 && !bank.appsToo)
 
-    private val free: List<SampleBank> get() = SampleBanks.filterNot { blocked(it) }
+    private val free: List<SampleBank> get() = banks.filterNot { blocked(it) }
     val allPicked: Boolean get() = free.all { it.id in picked }
     val anyPicked: Boolean get() = free.any { it.id in picked }
 
+    /** The banks that are chosen and can be read the chosen way. */
+    internal val chosen: List<SampleBank> get() = free.filter { it.id in picked }
+
+    /** Whether the person chooses between texts and app notifications: not when the banks have only one of the two. */
+    internal val choosesWay: Boolean get() = Edition.readsTexts && banks.any { it.textsToo } && banks.any { it.appsToo }
+
     fun toggleAll() {
-        picked = if (allPicked) emptySet() else SampleBanks.map { it.id }.toSet()
+        picked = if (allPicked) emptySet() else banks.map { it.id }.toSet()
     }
 
     fun toggle(id: String) {
@@ -101,12 +140,28 @@ class RecipeSettingsState(way: Int = 0, picked: Set<String> = setOf("nh", "wr"),
 @Composable
 fun rememberRecipeSettingsState(): RecipeSettingsState = rememberSaveable(saver = RecipeSettingsState.Saver) { RecipeSettingsState() }
 
-/** Screen 2 — settings of the bank recipe, step 1 of 4. */
+/**
+ * Screen 2 — settings of the bank recipe, step 1 of 4.
+ *
+ * @param id the recipe the person chose on the first screen of the real app; the design shows the bank recipe
+ */
 @Composable
-fun RecipeScreen() {
+fun RecipeScreen(id: String? = null) {
+    val live = LocalWorld.current.live
+    if (live != null) {
+        RecipeFirstLive(live, id)
+        return
+    }
     val nav = LocalNav.current
     val state = rememberRecipeSettingsState()
     val title = rememberSampleRecipes().find("KR", "Bank transactions").name(currentLocale)
+    RecipeFirstBanks(title = title, state = state, onNext = { nav.go(Route.Destination()) })
+}
+
+/** Screen 2 as it is drawn: the title, the settings of [state], and "next" once a bank is chosen. */
+@Composable
+internal fun RecipeFirstBanks(title: String, state: RecipeSettingsState, onNext: () -> Unit) {
+    val nav = LocalNav.current
     PickScaffold(
         topBar = {
             TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) {
@@ -115,7 +170,7 @@ fun RecipeScreen() {
         },
         bottomBar = {
             if (state.anyPicked) {
-                PrimaryButton(text = t(R.string.common_next), onClick = { nav.go(Route.Destination()) })
+                PrimaryButton(text = t(R.string.common_next), onClick = onNext)
             } else {
                 PrimaryButton(text = t(R.string.recipe_choose_bank), onClick = {}, enabled = false)
             }
@@ -136,7 +191,8 @@ fun RecipeScreen() {
  */
 @Composable
 fun RecipeSettings(state: RecipeSettingsState) {
-    if (Edition.readsTexts) {
+    val banks = state.banks
+    if (state.choosesWay) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // The two questions have lines of 1.4 with the largest text (screen 32).
             Txt(t(R.string.recipe_read_title), style = Type.section, largestLine = 1.4f, modifier = Modifier.semantics { heading() })
@@ -153,14 +209,16 @@ fun RecipeSettings(state: RecipeSettingsState) {
         }
     }
     BoxWithConstraints {
-        val notes = SampleBanks.map { bank ->
-            bank.name to t(
-                when {
-                    state.blocked(bank) -> R.string.recipe_bank_apps_only
-                    bank.sorted -> R.string.common_amounts
-                    else -> R.string.common_original
-                },
-            )
+        val appsOnly = t(R.string.recipe_bank_apps_only)
+        val amounts = t(R.string.common_amounts)
+        val original = t(R.string.common_original)
+        // A bank that cannot be read the chosen way says why when the design has words for it: it has no text alerts.
+        val notes = banks.map { bank ->
+            bank.name to when {
+                state.blocked(bank) -> if (state.way == 1) appsOnly else ""
+                bank.sortedFor(state.way) -> amounts
+                else -> original
+            }
         }
         // The tick box and the room next to it take 24 + 12 of the row.
         val stacked = mustStack(notes, Type.rowLabel, Type.rowNote, width = maxWidth - 24.dp.growsTo(34.dp) - 12.dp.growsTo(16.dp))
@@ -172,7 +230,7 @@ fun RecipeSettings(state: RecipeSettingsState) {
             modifier = Modifier.padding(bottom = 4.dp).semantics { heading() },
         )
         CheckRow(checked = state.allPicked, onChange = { state.toggleAll() }, label = t(R.string.recipe_banks_all))
-        SampleBanks.forEach { bank ->
+        banks.forEachIndexed { index, bank ->
             val apps = if (Edition.isPlay) count(R.plurals.recipe_bank_apps, bank.apps.size, "apps" to bank.apps.joinToString(", ")) else null
             if (state.blocked(bank)) {
                 CheckRow(
@@ -180,7 +238,7 @@ fun RecipeSettings(state: RecipeSettingsState) {
                     onChange = {},
                     label = bank.name,
                     sub = apps,
-                    note = t(R.string.recipe_bank_apps_only),
+                    note = notes[index].second.ifEmpty { null },
                     enabled = false,
                     dim = true,
                     stacked = stacked,
@@ -191,7 +249,7 @@ fun RecipeSettings(state: RecipeSettingsState) {
                     onChange = { state.toggle(bank.id) },
                     label = bank.name,
                     sub = apps,
-                    note = t(if (bank.sorted) R.string.common_amounts else R.string.common_original),
+                    note = notes[index].second,
                     stacked = stacked,
                 )
             }

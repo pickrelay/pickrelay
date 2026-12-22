@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
-import io.github.pickrelay.app.Edition
 import io.github.pickrelay.app.LocalNav
 import io.github.pickrelay.app.MyRecipesView
 import io.github.pickrelay.app.Route
@@ -57,12 +56,13 @@ private val MyRecipesCustomValueStyle = ts(16, 600)
  * Under them: a recipe that fits notifications already saved on this phone, and what was chosen by hand.
  */
 @Composable
-internal fun MyRecipesListView(state: MyRecipesState, recipes: SampleRecipes, bank: RecipeSettingsState) {
+internal fun MyRecipesListView(state: MyRecipesState, catalog: MyRecipesCatalog, bank: RecipeSettingsState) {
     val nav = LocalNav.current
     val locale = currentLocale
     val note = state.note
-    val fit = myRecipeKind(MyRecipesFitId)
-    val fitRecipe = recipes.myRecipe(fit)
+    val fit = catalog.fit { state.used(it) }
+    val fitRecipe = fit?.let { catalog.recipe(it) }
+    val fitSource = fit?.fit
 
     PickScaffold(
         topBar = { TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) },
@@ -80,7 +80,14 @@ internal fun MyRecipesListView(state: MyRecipesState, recipes: SampleRecipes, ba
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Txt(t(R.string.recipes_title), style = Type.title, modifier = Modifier.semantics { heading() })
             Txt(
-                t(if (state.mine.isEmpty()) R.string.recipes_empty else R.string.recipes_sub),
+                t(
+                    when {
+                        state.mine.isNotEmpty() -> R.string.recipes_sub
+                        // Nothing was chosen by hand either: there is nothing that "still works".
+                        catalog.custom.nothing -> R.string.recipes_empty_all
+                        else -> R.string.recipes_empty
+                    },
+                ),
                 style = Type.titleSub,
                 color = Pick.colors.sub,
             )
@@ -88,18 +95,18 @@ internal fun MyRecipesListView(state: MyRecipesState, recipes: SampleRecipes, ba
         if (note != null) {
             MyRecipesNoteBox(
                 note = note,
-                name = if (note.id.isEmpty()) "" else recipes.myRecipeName(myRecipeKind(note.id), locale),
+                name = if (note.id.isEmpty()) "" else catalog.name(catalog.kind(note.id), locale),
                 onUndo = { state.undo() },
             )
         }
         if (state.mine.isNotEmpty()) {
             BoxWithConstraints {
                 val rows = state.mine.map { entry ->
-                    val kind = myRecipeKind(entry.id)
+                    val kind = catalog.kind(entry.id)
                     val country = kind.country
                     // The country is named only for a recipe of another country.
-                    val place = if (country == null || country == MyRecipesHome) "" else SampleRecipes.countryName(country, locale)
-                    Triple(entry, recipes.myRecipeName(kind, locale), place)
+                    val place = if (country == null || country == catalog.home) "" else SampleRecipes.countryName(country, locale)
+                    Triple(entry, catalog.name(kind, locale), place)
                 }
                 // A card keeps 2 + 16 at each side; the arrow and the room next to it take 10 + 12.
                 val stacked = mustStack(
@@ -111,18 +118,20 @@ internal fun MyRecipesListView(state: MyRecipesState, recipes: SampleRecipes, ba
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     rows.forEach { (entry, name, place) ->
+                        val kind = catalog.kind(entry.id)
                         MyRecipesCard(
                             entry = entry,
+                            kind = kind,
                             name = name,
                             place = place,
                             stacked = stacked,
-                            onClick = { state.edit(entry, bank) },
+                            onClick = { state.edit(entry, kind, bank) },
                         )
                     }
                 }
             }
         }
-        if (fitRecipe != null && !state.used(fit.id)) {
+        if (fit != null && fitRecipe != null && fitSource != null) {
             ToneBox(
                 tone = BoxTone.Yellow,
                 corner = 16.dp,
@@ -137,7 +146,7 @@ internal fun MyRecipesListView(state: MyRecipesState, recipes: SampleRecipes, ba
                             color = Pick.colors.onYellow,
                         )
                         Txt(
-                            count(R.plurals.add_fits, fit.saved, "app" to fit.sources.first()),
+                            count(R.plurals.add_fits, fit.savedOf(fitSource), "app" to fit.label(fitSource)),
                             style = ts(14, line = 1.5),
                             color = Pick.colors.yellowSub,
                         )
@@ -146,7 +155,7 @@ internal fun MyRecipesListView(state: MyRecipesState, recipes: SampleRecipes, ba
                 }
             }
         }
-        MyRecipesCustomRow(onClick = { nav.go(Route.Pick) })
+        MyRecipesCustomRow(custom = catalog.custom, onClick = { nav.go(Route.Pick) })
     }
 }
 
@@ -161,10 +170,19 @@ private fun MyRecipesNoteBox(note: MyRecipesNote, name: String, onUndo: () -> Un
         MyRecipesNoteKind.Removed -> t(R.string.recipes_removed, "recipe" to name)
         MyRecipesNoteKind.Saved -> t(R.string.common_saved)
     }
+    val still = note.stillTexts || note.stillApps || note.stillShared
     val more: String? = when (note.kind) {
         MyRecipesNoteKind.Added -> if (note.past > 0) count(R.plurals.one_app_past_added, note.past) else t(R.string.recipes_from_now)
-        MyRecipesNoteKind.Removed -> t(R.string.recipes_stopped, "sources" to myRecipeSourcesText(note.senders, note.apps))
+        // Nothing stopped when everything it read is still sent for another reason; then only that is said.
+        MyRecipesNoteKind.Removed ->
+            if (note.senders + note.apps > 0 || !still) t(R.string.recipes_stopped, "sources" to myRecipeSourcesText(note.senders, note.apps)) else null
         MyRecipesNoteKind.Saved -> null
+    }
+    // What is still sent although the recipe is gone (the real app only): the person must not think it stopped.
+    val stillLines = buildList {
+        if (note.stillTexts) add(t(R.string.recipes_still_texts))
+        if (note.stillApps) add(t(R.string.recipes_still_apps))
+        if (note.stillShared) add(t(R.string.recipes_still_shared))
     }
     ToneBox(
         tone = if (note.kind == MyRecipesNoteKind.Added) BoxTone.Blue else BoxTone.Grey,
@@ -180,6 +198,7 @@ private fun MyRecipesNoteBox(note: MyRecipesNote, name: String, onUndo: () -> Un
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Txt(title, style = ts(15, 600, 1.45))
                     if (more != null) Txt(more, style = ts(14, line = 1.5))
+                    stillLines.forEach { Txt(it, style = ts(14, line = 1.5)) }
                 }
             },
             button = {
@@ -198,7 +217,7 @@ private fun MyRecipesNoteBox(note: MyRecipesNote, name: String, onUndo: () -> Un
 
 /** A recipe in use: its name, what it reads and how it is doing. Pressing it opens its settings. */
 @Composable
-private fun MyRecipesCard(entry: MyRecipeEntry, name: String, place: String, stacked: Boolean, onClick: () -> Unit) {
+private fun MyRecipesCard(entry: MyRecipeEntry, kind: MyRecipeKind, name: String, place: String, stacked: Boolean, onClick: () -> Unit) {
     OutlineCard(
         borderWidth = 2.dp,
         borderColor = Pick.colors.line,
@@ -209,7 +228,7 @@ private fun MyRecipesCard(entry: MyRecipeEntry, name: String, place: String, sta
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 MyRecipesNameLine(name = name, side = place, stacked = stacked)
-                Txt(myRecipeReads(entry), style = ts(14, line = 1.5), color = Pick.colors.sub)
+                Txt(myRecipeReads(entry, kind), style = ts(14, line = 1.5), color = Pick.colors.sub)
                 MyRecipesSentLine(entry, style = ts(14, 600, 1.5))
             }
             ForwardChevron()
@@ -248,19 +267,20 @@ internal fun MyRecipesSentLine(entry: MyRecipeEntry, style: TextStyle) {
     when {
         entry.waiting > 0 -> Txt(count(R.plurals.recipes_sending, entry.waiting), style = style, color = Pick.colors.blue)
         entry.sent > 0 -> Txt(count(R.plurals.recipes_sent_week, entry.sent), style = style, color = Pick.colors.blue)
+        entry.quiet -> Txt(t(R.string.recipes_none_week), style = style, color = Pick.colors.sub)
         else -> Txt(t(R.string.home_first), style = style, color = Pick.colors.sub)
     }
 }
 
 /** "Custom setup": what the person chose by hand stays whatever happens to the recipes. It opens that screen. */
 @Composable
-private fun MyRecipesCustomRow(onClick: () -> Unit) {
+private fun MyRecipesCustomRow(custom: MyRecipesCustom, onClick: () -> Unit) {
     val label = t(R.string.recipes_custom)
-    // The Play edition reads no texts, so it has no senders to count.
-    val value = myRecipeSourcesText(
-        senders = if (Edition.readsTexts) MyRecipesCustomSenders else 0,
-        apps = MyRecipesCustomApps,
-    )
+    // The Play edition reads no texts, so it has no senders to count. With "all" there is nothing to count either.
+    val value = buildList {
+        if (custom.allTexts) add(t(R.string.common_texts) + " · " + t(R.string.common_all)) else if (custom.senders > 0) add(count(R.plurals.common_senders, custom.senders))
+        if (custom.allApps) add(t(R.string.common_notifications) + " · " + t(R.string.common_all)) else if (custom.apps > 0) add(count(R.plurals.common_apps, custom.apps))
+    }.joinToString(", ")
     BoxWithConstraints {
         // The arrow and the room next to it take 10 + 12 of the row.
         val stacked = mustStack(

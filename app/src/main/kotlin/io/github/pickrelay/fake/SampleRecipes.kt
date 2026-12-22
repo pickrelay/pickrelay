@@ -10,8 +10,11 @@ import java.util.Locale
 import org.json.JSONObject
 
 /**
- * A recipe of the sample list. Until the app downloads the real recipe list, the screens show these:
- * the names and descriptions come from the screen-text document (section 4), built into assets/sample/recipes.json.
+ * A recipe as the screens list it: its name, its description, and how far it goes.
+ *
+ * In the galleries and screenshots these are the recipes of the designs: the names and descriptions come from the
+ * screen-text document (section 4), built into assets/sample/recipes.json, and the rest is told by the name. The real
+ * app lists the recipes of its recipe list the same way, and says the rest itself ([real]; ui/screens/RecipesLive).
  */
 data class SampleRecipe(
     /** ISO country code, or null for a recipe that works in every country. */
@@ -20,26 +23,53 @@ data class SampleRecipe(
     val nameKo: String,
     val descriptionEn: String,
     val descriptionKo: String,
+    /** What a recipe of the real list says about itself; null for a recipe of the designs. */
+    val real: Real? = null,
 ) {
-    fun name(locale: Locale): String = if (locale.language == "ko") nameKo else nameEn
-    fun description(locale: Locale): String = if (locale.language == "ko") descriptionKo else descriptionEn
+    /**
+     * @param id the recipe's id in the list
+     * @param names its name by language, as the recipe's file gives it; so with [descriptions]
+     * @param rows it has rows to choose from (banks), and so a settings screen of its own
+     */
+    data class Real(
+        val id: String,
+        val names: Map<String, String>,
+        val descriptions: Map<String, String>,
+        val sortsAmounts: Boolean,
+        val rows: Boolean,
+        val textsOnly: Boolean,
+    )
+
+    /** What tells it apart on a list: the id of a real recipe, the English name of one of the designs. */
+    val key: String get() = real?.id ?: nameEn
+
+    fun name(locale: Locale): String = real?.names?.let { pick(it, locale) } ?: if (locale.language == "ko") nameKo else nameEn
+    fun description(locale: Locale): String =
+        real?.descriptions?.let { pick(it, locale) } ?: if (locale.language == "ko") descriptionKo else descriptionEn
 
     /** True when the recipe sorts the text into amounts and names; otherwise it passes the text on as it is. */
-    val sortsAmounts: Boolean get() = nameEn == "Bank transactions"
+    val sortsAmounts: Boolean get() = real?.sortsAmounts ?: (nameEn == "Bank transactions")
 
     /** The recipe the design walks through: it has its own settings screen. */
-    val isBank: Boolean get() = nameEn == "Bank transactions"
+    val isBank: Boolean get() = real?.rows ?: (nameEn == "Bank transactions")
 
     /** Reads texts only, so the Play edition cannot offer it. */
     val textsOnly: Boolean
-        get() = nameEn in TEXTS_ONLY || (country == "IN" && nameEn == "Bank transactions")
+        get() = real?.textsOnly ?: (nameEn in TEXTS_ONLY || (country == "IN" && nameEn == "Bank transactions"))
 
     private companion object {
         val TEXTS_ONLY = setOf("M-PESA money received", "bKash and Nagad money received", "Bancolombia transactions")
+
+        /** The text for [locale]: its language, else English, else any. */
+        fun pick(texts: Map<String, String>, locale: Locale): String? =
+            texts[locale.toLanguageTag()] ?: texts[locale.language] ?: texts["en"] ?: texts.values.firstOrNull()
     }
 }
 
 class SampleRecipes(private val all: List<SampleRecipe>) {
+    /** Whether there is nothing to choose from at all. */
+    val isEmpty: Boolean get() = all.isEmpty()
+
     /** The recipes shown for a country: its own first, then the ones for every country. */
     fun of(country: String): List<SampleRecipe> = all.filter { it.country == country } + all.filter { it.country == null }
 
@@ -48,6 +78,9 @@ class SampleRecipes(private val all: List<SampleRecipe>) {
         val collator = Collator.getInstance(locale)
         return all.mapNotNull { it.country }.distinct().sortedWith(compareBy(collator) { countryName(it, locale) })
     }
+
+    /** The recipe of the real list with this id. */
+    fun byId(id: String): SampleRecipe? = all.firstOrNull { it.real?.id == id }
 
     fun find(country: String?, nameEn: String): SampleRecipe = all.first { it.nameEn == nameEn && (country == null || it.country == country) }
 

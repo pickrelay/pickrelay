@@ -25,6 +25,7 @@ import io.github.pickrelay.app.LocalNav
 import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Needs
 import io.github.pickrelay.app.Route
+import io.github.pickrelay.app.bookNow
 import io.github.pickrelay.app.fromDb
 import io.github.pickrelay.app.rememberAllowed
 import io.github.pickrelay.app.settingsNow
@@ -34,6 +35,9 @@ import io.github.pickrelay.fake.SampleTime
 import io.github.pickrelay.fake.Samples
 import io.github.pickrelay.fake.rememberSampleRecipes
 import io.github.pickrelay.permission.Permissions
+import io.github.pickrelay.recipe.RecipeChoices
+import io.github.pickrelay.recipe.localized
+import io.github.pickrelay.relay.Chooser
 import io.github.pickrelay.relay.Mode
 import io.github.pickrelay.send.Fail
 import io.github.pickrelay.send.Hosts
@@ -280,7 +284,8 @@ private class HomeDay(val marks: List<LogMark>, val waiting: Int, val kept: Int,
  * for), no server yet, the first alert not yet come, and else that all is well.
  *
  * Paused comes before the silent server, so that "resume" is always there while sending is paused.
- * Recipes come with a later step: the "recipe" line says that the person chose by hand and opens that choice.
+ * The "recipe" line names the recipes in use and opens them; without one it says that the person chose by hand.
+ * A recipe that would read more after a newer list asks with a card here, and nowhere else (design §16).
  */
 @Composable
 private fun HomeLive(live: Live) {
@@ -291,6 +296,7 @@ private fun HomeLive(live: Live) {
     val twentyFour = rememberTwentyFourHours()
     val settings = live.settingsNow()
     val status = live.statusNow()
+    val book = live.bookNow()
     val allowed = rememberAllowed(live)
     val askTexts = rememberPermissionGrantAction(EditionParts.textPermissions)
     val now by rememberNow()
@@ -430,12 +436,25 @@ private fun HomeLive(live: Live) {
         }
     }
 
+    // The recipes in use that the list still has, and what they would newly read (asked, never read by itself).
+    val inUse = if (book == null) emptyList() else settings.recipes.mapNotNull { book[it.id] }
+    val asks = if (book == null) 0 else RecipeChoices.pending(settings, book, Edition.readsTexts).sumOf { it.sources.size }
+
     PickScaffold(
         topColor = if (accessOff || orangeServer) Pick.colors.orange else Pick.colors.bg,
         topBar = header,
         bodyPadding = PaddingValues(start = 24.dp, top = 20.dp, end = 24.dp, bottom = 24.dp),
         bodyGap = 22.dp,
     ) {
+        if (asks > 0) {
+            HomeCard(
+                tone = BoxTone.Blue,
+                title = count(R.plurals.home_update, asks),
+                sub = t(R.string.home_update_sub),
+                subColor = Pick.colors.blueSub,
+                onClick = { nav.go(Route.RecipeUpdate) },
+            )
+        }
         val n = day.marks.size
         val sent = day.marks.count { it.result == LogResult.SENT }
         val waitingToday = day.marks.count { it.result == LogResult.WAITING }
@@ -505,7 +524,7 @@ private fun HomeLive(live: Live) {
                             label = t(R.string.common_texts),
                             value = when (settings.texts.mode) {
                                 Mode.OFF -> off
-                                Mode.PICKED -> count(R.plurals.common_senders, settings.texts.picked.size)
+                                Mode.PICKED -> count(R.plurals.common_senders, Chooser.chosenSenders(settings).size)
                                 Mode.ALL -> all
                             },
                         ) { nav.go(Route.Numbers()) }
@@ -522,14 +541,23 @@ private fun HomeLive(live: Live) {
                         label = t(R.string.common_notifications),
                         value = when (settings.apps.mode) {
                             Mode.OFF -> off
-                            Mode.PICKED -> count(R.plurals.common_apps, settings.apps.picked.size)
+                            Mode.PICKED -> count(R.plurals.common_apps, Chooser.chosenApps(settings).size)
                             Mode.ALL -> all
                         },
                     ) { nav.go(Route.Keep()) }
                 },
             )
             // No recipes yet: what is read was chosen by hand, and is changed there.
-            add(HomeRow(t(R.string.common_recipe), t(R.string.common_custom)) { nav.go(Route.Pick) })
+            add(
+                HomeRow(
+                    label = t(R.string.common_recipe),
+                    value = when (inUse.size) {
+                        0 -> t(R.string.common_custom)
+                        1 -> localized(inUse[0].recipe.name, locale) ?: inUse[0].id
+                        else -> t(R.string.home_recipes, "name" to (localized(inUse[0].recipe.name, locale) ?: inUse[0].id), "n" to inUse.size - 1)
+                    },
+                ) { nav.go(Route.MyRecipes()) },
+            )
             add(
                 HomeRow(
                     label = t(R.string.common_destination),

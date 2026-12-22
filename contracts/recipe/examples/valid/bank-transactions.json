@@ -24,6 +24,14 @@
       }
     },
     {
+      "id": "nh-local",
+      "name": {
+        "ko": "지역 농·축협",
+        "en": "NH local co-ops"
+      },
+      "sameAs": "nh"
+    },
+    {
       "id": "ibk",
       "name": {
         "ko": "IBK기업은행",
@@ -45,6 +53,19 @@
             "출금"
           ]
         }
+      },
+      {
+        "from": "15882100",
+        "senderMatch": "exact",
+        "label": "농협",
+        "basis": "device",
+        "institution": "nh-local",
+        "filter": {
+          "include": [
+            "입금",
+            "출금"
+          ]
+        }
       }
     ],
     "push": [
@@ -58,6 +79,16 @@
         "replacedBy": null,
         "institution": "nh",
         "readiness": "raw"
+      },
+      {
+        "app": "nh.smart.nhcok",
+        "label": "NH콕뱅크",
+        "title": null,
+        "basis": "device",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null,
+        "institution": "nh-local"
       },
       {
         "app": "com.ibk.android.ionebank",
@@ -78,7 +109,8 @@
       "version": 3,
       "institution": "nh",
       "via": [
-        "sms"
+        "sms",
+        "push"
       ],
       "pattern": "^농협 입금 ?([0-9,]+)원 ([0-9]{2})/([0-9]{2}) ([0-9]{2}):([0-9]{2}) ([0-9*-]+) (.+?) 잔액([0-9,*]+)원$",
       "fields": {
@@ -98,6 +130,12 @@
       "reject": [
         "입금취소"
       ],
+      "rejectIn": {
+        "counterparty": [
+          "잔액"
+        ]
+      },
+      "readiness": "parsed",
       "pii": {
         "counterparty": "name",
         "accountMask": "account"
@@ -110,5 +148,6 @@
     "group": ",",
     "decimal": null
   },
+  "timeZone": "Asia/Seoul",
   "output": "transaction.v1"
 }

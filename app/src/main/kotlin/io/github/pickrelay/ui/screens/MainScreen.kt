@@ -1,6 +1,7 @@
 package io.github.pickrelay.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,11 +37,14 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Route
+import io.github.pickrelay.app.bookNow
 import io.github.pickrelay.fake.SampleRecipe
 import io.github.pickrelay.fake.SampleRecipes
 import io.github.pickrelay.fake.Samples
 import io.github.pickrelay.fake.rememberSampleRecipes
+import io.github.pickrelay.recipe.RecipeChoices
 import io.github.pickrelay.ui.kit.BrandIcon
 import io.github.pickrelay.ui.kit.DownChevron
 import io.github.pickrelay.ui.kit.ForwardChevron
@@ -67,8 +72,60 @@ import io.github.pickrelay.ui.theme.ts
 @Composable
 fun MainScreen(simCountry: String = "KR", pickingCountry: Boolean = false) {
     val nav = LocalNav.current
-    val recipes = rememberSampleRecipes()
-    var country by rememberSaveable { mutableStateOf(simCountry) }
+    val live = LocalWorld.current.live
+    if (live == null) {
+        MainView(
+            recipes = rememberSampleRecipes(),
+            home = simCountry,
+            homeNote = R.string.country_sim,
+            pickingCountry = pickingCountry,
+            // The design walks through the bank recipe; the other recipes of the sample have no settings to show.
+            onStart = { chosen -> nav.go(if (chosen.isBank && chosen.country == "KR") Route.Recipe() else Route.Destination()) },
+            onCustom = { nav.go(Route.Pick) },
+        )
+        return
+    }
+    // The real app: the recipes of its recipe list, for the country of this phone.
+    val book = live.bookNow()
+    if (book == null) {
+        PickScaffold {}
+        return
+    }
+    val home = rememberHomeCountry()
+    MainView(
+        recipes = remember(book) { liveRecipes(book) },
+        home = home.code,
+        homeNote = home.note,
+        pickingCountry = pickingCountry,
+        onStart = { chosen -> nav.go(Route.Recipe(chosen.real?.id)) },
+        onCustom = {
+            // Choosing by hand after all: a recipe set up on the way here (and gone back from) is not read.
+            live.change { settings -> settings.recipes.fold(settings) { left, use -> RecipeChoices.remove(left, use.id) } }
+            nav.go(Route.Pick)
+        },
+    )
+}
+
+/**
+ * The first screen as it is drawn, on the recipes it is given.
+ *
+ * @param home the country of this phone, with how it was found ([homeNote]); empty when the phone tells none: then
+ *   the suggestions start with the first country that has recipes, and no country is called the person's own
+ * @param onStart "start with this recipe" was pressed
+ * @param onCustom "choose by hand" was pressed
+ */
+@Composable
+private fun MainView(
+    recipes: SampleRecipes,
+    home: String,
+    @StringRes homeNote: Int,
+    pickingCountry: Boolean,
+    onStart: (SampleRecipe) -> Unit,
+    onCustom: () -> Unit,
+) {
+    val nav = LocalNav.current
+    val locale = currentLocale
+    var country by rememberSaveable { mutableStateOf(home.ifEmpty { recipes.countries(locale).firstOrNull().orEmpty() }) }
     var chosenName by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(pickingCountry) }
 
@@ -76,34 +133,36 @@ fun MainScreen(simCountry: String = "KR", pickingCountry: Boolean = false) {
         BackHandler { picking = false }
         CountryPicker(
             recipes = recipes,
-            mine = simCountry,
+            mine = home,
+            mineNote = homeNote,
             selected = country,
             onBack = { picking = false },
             onPick = {
                 country = it
                 picking = false
             },
-            onCustom = { nav.go(Route.Pick) },
+            onCustom = onCustom,
         )
         return
     }
 
-    val locale = currentLocale
     val list = recipes.of(country)
-    val chosen = list.firstOrNull { it.nameEn == chosenName } ?: list.first()
+    // A list without any recipe (the app always has some) leaves only the way to choose by hand.
+    val chosen = list.firstOrNull { it.key == chosenName } ?: list.firstOrNull()
 
     PickScaffold(
         topColor = Pick.colors.box,
-        topBar = { MainHero(simCountry = simCountry, onImport = { nav.go(Route.Import) }) },
+        topBar = { MainHero(simCountry = home, onImport = { nav.go(Route.Import) }) },
         bodyPadding = PaddingValues(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 16.dp),
         bodyGap = 18.dp,
         bottomGap = 4.dp,
         bottomBar = {
-            PrimaryButton(
-                text = t(R.string.main_start),
-                onClick = { nav.go(if (chosen.isBank && chosen.country == "KR") Route.Recipe else Route.Destination()) },
-            )
-            TextButton(text = t(R.string.common_custom), onClick = { nav.go(Route.Pick) })
+            if (chosen != null) {
+                PrimaryButton(text = t(R.string.main_start), onClick = { onStart(chosen) })
+                TextButton(text = t(R.string.common_custom), onClick = onCustom)
+            } else {
+                PrimaryButton(text = t(R.string.common_custom), onClick = onCustom)
+            }
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -122,7 +181,7 @@ fun MainScreen(simCountry: String = "KR", pickingCountry: Boolean = false) {
             )
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 list.forEach { recipe ->
-                    RecipeCard(recipe = recipe, selected = recipe == chosen, stacked = stacked, onClick = { chosenName = recipe.nameEn })
+                    RecipeCard(recipe = recipe, selected = recipe == chosen, stacked = stacked, onClick = { chosenName = recipe.key })
                 }
             }
         }
