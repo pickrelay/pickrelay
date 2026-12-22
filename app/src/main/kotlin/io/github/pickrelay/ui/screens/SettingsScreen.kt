@@ -1,0 +1,453 @@
+package io.github.pickrelay.ui.screens
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import io.github.pickrelay.BuildConfig
+import io.github.pickrelay.R
+import io.github.pickrelay.app.Edition
+import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
+import io.github.pickrelay.app.Prefs
+import io.github.pickrelay.app.Route
+import io.github.pickrelay.app.ThemeChoice
+import io.github.pickrelay.ui.kit.BoxTone
+import io.github.pickrelay.ui.kit.BrandIcon
+import io.github.pickrelay.ui.kit.CheckMark
+import io.github.pickrelay.ui.kit.DownChevron
+import io.github.pickrelay.ui.kit.ForwardChevron
+import io.github.pickrelay.ui.kit.HalfButton
+import io.github.pickrelay.ui.kit.LabelValue
+import io.github.pickrelay.ui.kit.PickScaffold
+import io.github.pickrelay.ui.kit.PickSwitch
+import io.github.pickrelay.ui.kit.Segmented
+import io.github.pickrelay.ui.kit.Tone
+import io.github.pickrelay.ui.kit.ToneBox
+import io.github.pickrelay.ui.kit.TopBar
+import io.github.pickrelay.ui.kit.TwoButtons
+import io.github.pickrelay.ui.kit.Txt
+import io.github.pickrelay.ui.kit.WordsAndButton
+import io.github.pickrelay.ui.kit.bottomLine
+import io.github.pickrelay.ui.kit.count
+import io.github.pickrelay.ui.kit.currentLocale
+import io.github.pickrelay.ui.kit.iconGrowth
+import io.github.pickrelay.ui.kit.mustStack
+import io.github.pickrelay.ui.kit.pressable
+import io.github.pickrelay.ui.kit.scaled
+import io.github.pickrelay.ui.kit.t
+import io.github.pickrelay.ui.theme.Pick
+import io.github.pickrelay.ui.theme.Type
+import io.github.pickrelay.ui.theme.ts
+import java.util.Locale
+
+// Sample data: what the rows count.
+private const val SettingsDonations = 3
+private const val SettingsPlaces = 3
+
+/** How many days saved notifications can be kept. One more choice comes after these: forever. */
+private val SettingsDayChoices = listOf(1, 7, 30)
+
+/** The languages the app has. Each one is named in its own language. */
+private val SettingsLanguages = listOf("ko", "en")
+
+private val SettingsLabelStyle = ts(16, 600)
+private val SettingsValueStyle = ts(15)
+
+/**
+ * One line of the "access" list.
+ *
+ * @param bit its place in the saved state of the screen
+ * @param needed nothing is read without it, so "off" is written in orange
+ */
+private class SettingsPerm(val bit: Int, @param:StringRes val name: Int, val needed: Boolean)
+
+// The Play edition never reads texts, so it has no such line.
+private val SettingsPerms = listOfNotNull(
+    if (Edition.readsTexts) SettingsPerm(0, R.string.perm_texts, needed = true) else null,
+    SettingsPerm(1, R.string.perm_apps, needed = true),
+    SettingsPerm(2, R.string.perm_quiet, needed = false),
+    SettingsPerm(3, R.string.perm_battery, needed = false),
+)
+
+/** The name of a language, written in that language: "한국어", "English". */
+private fun settingsOwnName(tag: String): String {
+    val locale = Locale.forLanguageTag(tag)
+    return settingsCapitalised(locale.getDisplayLanguage(locale), locale)
+}
+
+private fun settingsCapitalised(name: String, locale: Locale): String =
+    name.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+
+/**
+ * Screen 18 — settings. How long saved notifications stay, the theme, the language, the permissions, the ways
+ * to the screens behind the settings, and "delete everything and start over".
+ * The theme and the language are real choices and change the whole app; the rest is sample state of this screen.
+ */
+@Composable
+fun SettingsScreen() {
+    val nav = LocalNav.current
+    val world = LocalWorld.current
+    val locale = currentLocale
+    var days by rememberSaveable { mutableIntStateOf(1) }
+    var languageOpen by rememberSaveable { mutableStateOf(false) }
+    var permsOpen by rememberSaveable { mutableStateOf(false) }
+    // One bit for every permission. All of them start turned on.
+    var permsOn by rememberSaveable { mutableIntStateOf(0b1111) }
+    var autoList by rememberSaveable { mutableStateOf(true) }
+    var asking by rememberSaveable { mutableStateOf(false) }
+
+    // "Delete everything" asks once, at the bottom of the screen.
+    val confirm: (@Composable ColumnScope.() -> Unit)? = if (asking) {
+        {
+            Column(
+                modifier = Modifier.padding(bottom = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Txt(t(R.string.settings_reset_ask), style = ts(15, 600, 1.5))
+                Txt(count(R.plurals.settings_reset_public, SettingsDonations), style = Type.note, color = Pick.colors.sub)
+            }
+            TwoButtons {
+                HalfButton(text = t(R.string.common_cancel), onClick = { asking = false })
+                HalfButton(
+                    text = t(R.string.common_delete_all),
+                    // The theme and the language are settings too: the app follows the phone again.
+                    onClick = {
+                        nav.restart(Route.Main())
+                        world.reset()
+                    },
+                    tone = Tone.Orange,
+                )
+            }
+        }
+    } else {
+        null
+    }
+
+    PickScaffold(
+        topBar = { TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) },
+        bottomBar = confirm,
+        bodyPadding = PaddingValues(start = 24.dp, top = 8.dp, end = 24.dp, bottom = 12.dp),
+        bodyGap = 18.dp,
+    ) {
+        Txt(t(R.string.settings_title), style = Type.title, modifier = Modifier.semantics { heading() })
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Txt(t(R.string.settings_days), style = Type.section, modifier = Modifier.semantics { heading() })
+            Segmented(
+                options = SettingsDayChoices.map { count(R.plurals.settings_days_one, it, "days" to it) } + t(R.string.settings_days_keep),
+                selected = days,
+                onSelect = { days = it },
+            )
+            val kept = SettingsDayChoices.getOrNull(days)
+            val howLong = if (kept == null) t(R.string.common_days_keep) else count(R.plurals.common_days_left, kept, "days" to kept)
+            Txt(howLong + " " + t(R.string.common_only_here), style = Type.note, color = Pick.colors.sub)
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Txt(t(R.string.settings_theme), style = Type.section, modifier = Modifier.semantics { heading() })
+            Segmented(
+                options = listOf(t(R.string.settings_theme_phone), t(R.string.settings_theme_light), t(R.string.settings_theme_dark)),
+                selected = when (world.theme) {
+                    ThemeChoice.System -> 0
+                    ThemeChoice.Light -> 1
+                    ThemeChoice.Dark -> 2
+                },
+                onSelect = {
+                    world.chooseTheme(
+                        when (it) {
+                            1 -> ThemeChoice.Light
+                            2 -> ThemeChoice.Dark
+                            else -> ThemeChoice.System
+                        },
+                    )
+                },
+            )
+        }
+
+        BoxWithConstraints {
+            val chosenLanguage = world.language
+            val languageValue = if (chosenLanguage == null) t(R.string.settings_theme_phone) else settingsOwnName(chosenLanguage)
+            // "Phone setting (…)" names the language the app gets by following the phone. While it follows the
+            // phone, that is the language on screen; after another one was chosen, the phone has to be asked.
+            val context = LocalContext.current
+            val phoneLanguage = if (chosenLanguage == null) locale else remember(chosenLanguage) { Prefs.phoneLanguage(context) }
+            val offCount = SettingsPerms.count { permsOn and (1 shl it.bit) == 0 }
+            val neededOff = SettingsPerms.any { it.needed && permsOn and (1 shl it.bit) == 0 }
+            val permsValue = if (offCount == 0) t(R.string.settings_perms_ok) else t(R.string.settings_perms_off, "n" to offCount)
+            val mine = t(R.string.common_count, "n" to SettingsDonations)
+            val places = count(R.plurals.settings_connections_n, SettingsPlaces)
+            val exportWhy = t(R.string.settings_export_why)
+            // Next to the two texts a row keeps 12 of room and its arrow.
+            val stacked = mustStack(
+                pairs = listOf(
+                    t(R.string.settings_language) to languageValue,
+                    t(R.string.settings_perms) to permsValue,
+                    t(R.string.settings_mine) to mine,
+                    t(R.string.settings_connections) to places,
+                    t(R.string.settings_export) to exportWhy,
+                ),
+                firstStyle = SettingsLabelStyle,
+                secondStyle = SettingsValueStyle,
+                width = maxWidth - 12.dp - 12.dp * iconGrowth,
+            )
+            Column {
+                SettingsRow(
+                    label = t(R.string.settings_language),
+                    value = languageValue,
+                    stacked = stacked,
+                    onClick = { languageOpen = !languageOpen },
+                    open = languageOpen,
+                )
+                if (languageOpen) {
+                    SettingsFold {
+                        SettingsChoice(
+                            text = t(
+                                R.string.settings_language_phone,
+                                "language" to settingsCapitalised(phoneLanguage.getDisplayLanguage(phoneLanguage), phoneLanguage),
+                            ),
+                            chosen = chosenLanguage == null,
+                            onClick = {
+                                languageOpen = false
+                                world.chooseLanguage(null)
+                            },
+                        )
+                        SettingsLanguages.forEach { tag ->
+                            SettingsChoice(
+                                text = settingsOwnName(tag),
+                                chosen = chosenLanguage == tag,
+                                onClick = {
+                                    languageOpen = false
+                                    world.chooseLanguage(tag)
+                                },
+                            )
+                        }
+                    }
+                }
+                SettingsRow(
+                    label = t(R.string.settings_perms),
+                    value = permsValue,
+                    stacked = stacked,
+                    onClick = { permsOpen = !permsOpen },
+                    valueStyle = if (neededOff) ts(15, 600) else SettingsValueStyle,
+                    valueColor = if (neededOff) Pick.colors.orange else Pick.colors.sub,
+                    open = permsOpen,
+                )
+                if (permsOpen) {
+                    SettingsFold {
+                        SettingsPerms.forEach { perm ->
+                            SettingsPermRow(
+                                name = t(perm.name),
+                                on = permsOn and (1 shl perm.bit) != 0,
+                                needed = perm.needed,
+                                // The real app opens the phone's settings for this permission. Here it switches the sample.
+                                onClick = { permsOn = permsOn xor (1 shl perm.bit) },
+                            )
+                        }
+                    }
+                }
+                SettingsRow(label = t(R.string.settings_mine), value = mine, stacked = stacked, onClick = { nav.go(Route.MyDonations) })
+                SettingsRow(label = t(R.string.settings_connections), value = places, stacked = stacked, onClick = { nav.go(Route.Connections) })
+                SettingsRow(label = t(R.string.settings_export), value = exportWhy, stacked = stacked, onClick = { nav.go(Route.Export) })
+                // The real app lets the person choose a file first.
+                SettingsRow(label = t(R.string.settings_import), value = null, stacked = stacked, onClick = { nav.go(Route.Import) })
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bottomLine(Pick.colors.line)
+                        .defaultMinSize(minHeight = 74.dp)
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // The note keeps at least ten of its letters a line next to the switch, as on the screen that
+                    // picks what to send; with less room (a narrow phone with the largest text) the switch goes under it.
+                    WordsAndButton(
+                        wordsMin = 14.scaled * 10,
+                        modifier = Modifier.weight(1f),
+                        // 12 as in the design: the Korean note fills its line to the last dp, and stays on one line
+                        // because letters keep their exact widths (see ts()).
+                        gap = 12.dp,
+                        stackGap = 8.dp,
+                        words = {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Txt(t(R.string.settings_list), style = SettingsLabelStyle)
+                                Txt(
+                                    t(if (autoList) R.string.settings_list_on else R.string.settings_list_off),
+                                    style = Type.note,
+                                    color = Pick.colors.sub,
+                                )
+                            }
+                        },
+                    ) {
+                        PickSwitch(checked = autoList, onChange = { autoList = it }, label = t(R.string.settings_list), tone = Tone.Ink)
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .pressable(onClick = { asking = true })
+                        .defaultMinSize(minHeight = 52.dp)
+                        .padding(vertical = 9.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Txt(t(R.string.settings_reset), style = SettingsLabelStyle, color = Pick.colors.orange)
+                }
+            }
+        }
+
+        // The name and the version of the app lead to "about" (screen 50).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pressable(onClick = { nav.go(Route.About) })
+                .padding(top = 6.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BrandIcon(44.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Txt(t(R.string.app_name), style = SettingsLabelStyle)
+                Txt(t(R.string.settings_version, "version" to BuildConfig.VERSION_NAME), style = Type.note, color = Pick.colors.sub)
+            }
+            ForwardChevron()
+        }
+    }
+}
+
+/**
+ * A row of the settings list: a name, a value at the end and an arrow, with a divider under it.
+ *
+ * @param stacked the value goes under the name; decided once for all rows
+ * @param open `null` for a row that leads to another screen; otherwise whether the list under the row is open
+ */
+@Composable
+private fun SettingsRow(
+    label: String,
+    value: String?,
+    stacked: Boolean,
+    onClick: () -> Unit,
+    valueStyle: TextStyle = SettingsValueStyle,
+    valueColor: Color = Pick.colors.sub,
+    open: Boolean? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressable(onClick = onClick)
+            .then(
+                if (open == null) {
+                    Modifier
+                } else {
+                    Modifier.semantics {
+                        if (open) collapse { onClick(); true } else expand { onClick(); true }
+                    }
+                },
+            )
+            .bottomLine(Pick.colors.line)
+            .defaultMinSize(minHeight = 52.dp)
+            .padding(vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LabelValue(
+            modifier = Modifier.weight(1f),
+            stacked = stacked,
+            label = { Txt(label, style = SettingsLabelStyle) },
+            value = {
+                if (value != null) {
+                    // At the end of the row; under the name it starts where the name starts.
+                    Box(Modifier.fillMaxWidth(), contentAlignment = if (stacked) Alignment.CenterStart else Alignment.CenterEnd) {
+                        Txt(value, style = valueStyle, color = valueColor)
+                    }
+                }
+            },
+        )
+        if (open == null) ForwardChevron() else DownChevron(open = open)
+    }
+}
+
+/** The list that opens under a row: a grey box with room above and below. */
+@Composable
+private fun SettingsFold(content: @Composable ColumnScope.() -> Unit) {
+    ToneBox(
+        tone = BoxTone.Grey,
+        modifier = Modifier.padding(vertical = 10.dp),
+        corner = 12.dp,
+        padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+        content = content,
+    )
+}
+
+/** One choice of a list where exactly one is chosen: the chosen one is bold and has a tick. */
+@Composable
+private fun SettingsChoice(text: String, chosen: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressable(onClick = onClick)
+            .semantics { selected = chosen }
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Txt(text, style = ts(15, if (chosen) 600 else 400), modifier = Modifier.weight(1f))
+        if (chosen) CheckMark(Pick.colors.ink)
+    }
+}
+
+/** A permission and whether it is on. "Turn on" is bold; orange when nothing is read without it. */
+@Composable
+private fun SettingsPermRow(name: String, on: Boolean, needed: Boolean, onClick: () -> Unit) {
+    val spoken = t(if (on) R.string.common_on_label else R.string.common_turn_on_label, "name" to name)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressable(onClick = onClick)
+            .clearAndSetSemantics { contentDescription = spoken }
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Txt(name, style = ts(15), modifier = Modifier.weight(1f))
+        Txt(
+            t(if (on) R.string.common_on else R.string.common_turn_on),
+            style = ts(15, if (on) 400 else 600),
+            color = when {
+                on -> Pick.colors.sub
+                needed -> Pick.colors.orange
+                else -> Pick.colors.ink
+            },
+        )
+    }
+}

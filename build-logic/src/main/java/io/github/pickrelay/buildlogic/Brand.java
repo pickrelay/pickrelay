@@ -1,0 +1,199 @@
+package io.github.pickrelay.buildlogic;
+
+import groovy.json.JsonSlurper;
+import java.io.File;
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
+import org.gradle.api.GradleException;
+
+/**
+ * The part of {@code brands/<id>/brand.json} that the build needs: the name, the package names and the icon folder.
+ * The full shape of the file is described in {@code contracts/brand/}.
+ *
+ * <p>The build reads nothing else in the brand folder. Resources that replace the app's own (texts, colours, images)
+ * go in {@code app/src/<id>/res}, the source set of the brand's product flavour, so that no file of the main project
+ * changes (docs/구상.md §14-1). What the build makes itself comes later and wins over that folder: the app name and
+ * the icons (from this folder) and the screen texts (from docs/화면-글.md).
+ */
+public final class Brand implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    public static final int SCHEMA = 1;
+    public static final List<String> EDITIONS = List.of("direct", "play");
+    public static final List<String> ICON_FILES =
+            List.of("background.svg", "foreground.svg", "monochrome.svg", "status-bar.svg", "icon.svg");
+
+    private static final Pattern ID = Pattern.compile("[a-z][a-z0-9]*");
+    private static final Set<String> RESERVED_IDS =
+            Set.of("main", "test", "androidtest", "debug", "release", "lint", "direct", "play");
+    private static final Pattern APPLICATION_ID =
+            Pattern.compile("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+");
+    private static final Pattern LANGUAGE_TAG = Pattern.compile("[a-z]{2,3}(-[A-Za-z0-9]{2,8})*");
+    private static final Pattern ICON_FOLDER = Pattern.compile("[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*");
+
+    private final String id;
+    private final File folder;
+    private final TreeMap<String, String> names;
+    private final TreeMap<String, String> applicationIds;
+    private final String iconFolder;
+
+    private Brand(String id, File folder, TreeMap<String, String> names, TreeMap<String, String> applicationIds,
+            String iconFolder) {
+        this.id = id;
+        this.folder = folder;
+        this.names = names;
+        this.applicationIds = applicationIds;
+        this.iconFolder = iconFolder;
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    /** App name per language tag. The key {@code default} is always present. */
+    public Map<String, String> getNames() {
+        return Collections.unmodifiableMap(names);
+    }
+
+    /** True when the brand builds this edition, that is when brand.json names a package name for it. */
+    public boolean hasEdition(String edition) {
+        return applicationIds.containsKey(edition);
+    }
+
+    public String applicationId(String edition) {
+        String value = applicationIds.get(edition);
+        if (value == null) {
+            throw new GradleException("brands/" + id + "/brand.json has no applicationId for the edition '" + edition + "'");
+        }
+        return value;
+    }
+
+    public File getJsonFile() {
+        return new File(folder, "brand.json");
+    }
+
+    public File getIconDir() {
+        return new File(folder, iconFolder);
+    }
+
+    /** Finds every folder under {@code brands/} that holds a {@code brand.json}. */
+    public static SortedMap<String, Brand> discover(File brandsDir) {
+        File[] folders = brandsDir.listFiles(File::isDirectory);
+        if (folders == null) {
+            throw new GradleException("The brands folder is missing: " + brandsDir.getName() + "/");
+        }
+        Arrays.sort(folders);
+        TreeMap<String, Brand> brands = new TreeMap<>();
+        for (File folder : folders) {
+            File json = new File(folder, "brand.json");
+            if (json.isFile()) {
+                Brand brand = read(json);
+                brands.put(brand.getId(), brand);
+            }
+        }
+        if (brands.isEmpty()) {
+            throw new GradleException("No brand found: brands/<id>/brand.json is needed (the official app is brands/default)");
+        }
+        return brands;
+    }
+
+    public static Brand read(File brandJson) {
+        File folder = brandJson.getParentFile();
+        String where = "brands/" + folder.getName() + "/brand.json";
+        Object parsed;
+        try {
+            parsed = new JsonSlurper().parse(brandJson, "UTF-8");
+        } catch (RuntimeException e) {
+            throw new GradleException(where + " is not valid JSON: " + e.getMessage(), e);
+        }
+        if (!(parsed instanceof Map<?, ?> root)) {
+            throw new GradleException(where + " must be a JSON object");
+        }
+        List<String> problems = new ArrayList<>();
+
+        Object schema = root.get("schema");
+        if (!(schema instanceof Number number) || number.intValue() != SCHEMA) {
+            problems.add("\"schema\" must be " + SCHEMA + " (this build does not know other versions)");
+        }
+
+        String id = text(root.get("id"));
+        if (id == null || !ID.matcher(id).matches() || RESERVED_IDS.contains(id)
+                || id.startsWith("test") || id.startsWith("androidtest")) {
+            problems.add("\"id\" must be lower-case letters and digits, start with a letter, and not be a reserved word");
+        } else if (!id.equals(folder.getName())) {
+            problems.add("\"id\" (" + id + ") must be the same as the folder name (" + folder.getName() + ")");
+        }
+
+        TreeMap<String, String> names = new TreeMap<>();
+        if (root.get("name") instanceof Map<?, ?> nameMap) {
+            for (Map.Entry<?, ?> entry : nameMap.entrySet()) {
+                String key = String.valueOf(entry.getKey());
+                String value = text(entry.getValue());
+                if (value == null || value.isBlank()) {
+                    problems.add("\"name\"." + key + " must be a non-empty text");
+                } else if (!key.equals("default") && !LANGUAGE_TAG.matcher(key).matches()) {
+                    problems.add("\"name\"." + key + " is not a language tag such as ko or pt-BR");
+                } else {
+                    names.put(key, value);
+                }
+            }
+        }
+        if (!names.containsKey("default")) {
+            problems.add("\"name\".default is required (the name used when a language has no name of its own)");
+        }
+
+        TreeMap<String, String> applicationIds = new TreeMap<>();
+        Map<?, ?> idMap = root.get("applicationId") instanceof Map<?, ?> map ? map : Map.of();
+        for (Object key : idMap.keySet()) {
+            if (!EDITIONS.contains(String.valueOf(key))) {
+                problems.add("\"applicationId\"." + key + " is not an edition (the editions are " + EDITIONS + ")");
+            }
+        }
+        for (String edition : EDITIONS) {
+            if (!idMap.containsKey(edition)) {
+                continue;   // this brand does not build that edition
+            }
+            String value = text(idMap.get(edition));
+            if (value == null || !APPLICATION_ID.matcher(value).matches()) {
+                problems.add("\"applicationId\"." + edition + " must be a package name such as com.example.app");
+            } else {
+                applicationIds.put(edition, value);
+            }
+        }
+        if (idMap.isEmpty()) {
+            problems.add("\"applicationId\" must name the package name of at least one edition (direct, play)");
+        }
+        if (applicationIds.size() == EDITIONS.size()
+                && applicationIds.get("direct").equals(applicationIds.get("play"))) {
+            problems.add("\"applicationId\".direct and .play must differ, or one edition would install over the other");
+        }
+
+        String iconFolder = text(root.get("icon"));
+        if (iconFolder == null || !ICON_FOLDER.matcher(iconFolder).matches()) {
+            problems.add("\"icon\" must name a folder inside the brand folder, for example \"icon\"");
+        } else {
+            for (String file : ICON_FILES) {
+                if (!new File(new File(folder, iconFolder), file).isFile()) {
+                    problems.add("the icon file " + iconFolder + "/" + file + " is missing");
+                }
+            }
+        }
+
+        if (!problems.isEmpty()) {
+            throw new GradleException(where + " has problems:\n - " + String.join("\n - ", problems));
+        }
+        return new Brand(id, folder, names, applicationIds, iconFolder);
+    }
+
+    private static String text(Object value) {
+        return value instanceof CharSequence chars ? chars.toString() : null;
+    }
+}

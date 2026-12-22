@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "eventId": "01JF8N5H0V2C4E6G8J0M2P4R6Y",
+  "test": false,
+  "recipe": {
+    "id": "kr.shop.orders",
+    "version": 1
+  },
+  "parsed": {
+    "type": "order.v1",
+    "shop": "스마트스토어센터",
+    "items": 1
+  },
+  "addedLater": "a field this version does not know"
+}

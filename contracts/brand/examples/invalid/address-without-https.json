@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "default",
+  "name": {
+    "default": "PickRelay",
+    "ko": "픽릴레이"
+  },
+  "applicationId": {
+    "direct": "io.github.pickrelay",
+    "play": "io.github.pickrelay.play"
+  },
+  "icon": "icon",
+  "about": {
+    "sourceUrl": "https://github.com/pickrelay",
+    "issuesUrl": "http://example.com/help",
+    "updatesUrl": "https://github.com/pickrelay",
+    "privacyUrl": null,
+    "email": "help@example.com"
+  }
+}

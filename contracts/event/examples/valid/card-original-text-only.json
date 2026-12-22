@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "eventId": "01JF8N5H0V2C4E6G8J0M2P4R6T",
+  "test": false,
+  "recipe": {
+    "id": "kr.card.payments",
+    "version": 1
+  },
+  "raw": {
+    "type": "raw.v1",
+    "source": "push",
+    "from": null,
+    "app": "com.shcard.smartpay",
+    "title": "결제 알림",
+    "text": "12,000원 승인 김밥집 12/19 14:22",
+    "receivedAt": "2026-12-19T14:22:03+09:00",
+    "redacted": false
+  }
+}

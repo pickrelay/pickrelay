@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pickrelay:contract:brand:1",
+  "title": "PickRelay brand, schema 1",
+  "description": "brands/<id>/brand.json: what makes a build its own app — name, package names, icon and the addresses the About screen shows. A dedicated app changes this folder, never the files of the main project; resources that override the app's go in app/src/<id>/res, the brand's own source set (brands/<id>/res is not read). A field this schema does not name is an error, so that a typing mistake is caught.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "name",
+    "applicationId",
+    "icon"
+  ],
+  "properties": {
+    "schema": {
+      "description": "Version of this file shape.",
+      "const": 1
+    },
+    "id": {
+      "description": "The same as the folder name. Lower-case letters and digits; it becomes part of the build variant names, so the words the build tools keep for themselves are not allowed.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*$",
+      "not": {
+        "pattern": "^(test|androidtest)|^(main|lint|debug|release|direct|play)$"
+      },
+      "$ref": "#/$defs/oneLine"
+    },
+    "name": {
+      "description": "The app name per language. `default` is used for every language that has no name of its own.",
+      "type": "object",
+      "required": [
+        "default"
+      ],
+      "propertyNames": {
+        "pattern": "^(default|[a-z]{2,3}(-[A-Za-z0-9]{2,8})*)$",
+        "$ref": "#/$defs/oneLine"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 30
+      }
+    },
+    "applicationId": {
+      "description": "The Android package name of each edition the brand builds: direct (texts and app notifications) and play (app notifications only). At least one. An edition that is not named is not built. When both are named they must differ, or one edition would install over the other (the build checks this).",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "direct": {
+          "$ref": "#/$defs/androidPackage"
+        },
+        "play": {
+          "$ref": "#/$defs/androidPackage"
+        }
+      }
+    },
+    "icon": {
+      "description": "Folder inside the brand folder that holds background.svg, foreground.svg, monochrome.svg, status-bar.svg and icon.svg.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$",
+      "$ref": "#/$defs/oneLine"
+    },
+    "about": {
+      "description": "What the About screen (50) and the privacy policy (51) point to. A row whose address is null or left out is not shown.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sourceUrl": {
+          "description": "Where the published code is. A dedicated app that does not publish its code leaves it out.",
+          "$ref": "#/$defs/optionalUrl"
+        },
+        "issuesUrl": {
+          "description": "Where a problem is reported.",
+          "$ref": "#/$defs/optionalUrl"
+        },
+        "updatesUrl": {
+          "description": "Where a new version of the direct edition is downloaded. The Play edition never shows it.",
+          "$ref": "#/$defs/optionalUrl"
+        },
+        "privacyUrl": {
+          "description": "The privacy policy on a website. A row without an address is not shown.",
+          "$ref": "#/$defs/optionalUrl"
+        },
+        "email": {
+          "description": "Where to ask about privacy.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "format": "email"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "androidPackage": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+      "$ref": "#/$defs/oneLine"
+    },
+    "optionalUrl": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$",
+          "$ref": "#/$defs/oneLine"
+        }
+      ]
+    },
+    "oneLine": {
+      "description": "No line break anywhere. Some regular-expression engines let \"$\" match just before a line break at the end of a text; this closes that gap for every engine.",
+      "not": {
+        "pattern": "[\\r\\n]"
+      }
+    }
+  }
+}

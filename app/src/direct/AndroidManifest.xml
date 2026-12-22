@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 직접 설치판에만 있는 것: 문자 읽기. 플레이판에는 이 권한이 하나도 없다(빌드할 때마다 검사한다). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_MMS" />
+    <!-- 배터리 제한을 푸는 창을 바로 띄운다. 플레이판은 이 권한 없이 폰의 설정 목록을 연다(화면-설계 §45). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- 문자를 못 받는 기기(태블릿 등)에도 깔 수 있게 한다. 그런 기기에서는 앱 알림만 쓴다. -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+
+    <application>
+        <!-- 새 문자(단문 · 장문)가 왔다는 신호. 보낸 번호만 보고 깨우며, 글은 여기서 열지 않는다.
+             BROADCAST_SMS를 가진 쪽(안드로이드)만 부를 수 있다. -->
+        <receiver
+            android:name=".sms.SmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter android:priority="999">
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+            <intent-filter android:priority="999">
+                <action android:name="android.provider.Telephony.WAP_PUSH_RECEIVED" />
+                <data android:mimeType="application/vnd.wap.mms-message" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

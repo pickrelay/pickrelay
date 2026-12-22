@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시험판에만: 시안 화면 목록을 여는 둘째 아이콘. 앱의 화면이 아니다. -->
+<resources>
+    <string name="debug_gallery_name">픽릴레이 화면 목록</string>
+    <string name="debug_gallery_title">시안 화면 목록</string>
+    <string name="debug_gallery_sub">번호는 시안의 번호예요. 누르면 그린 모습 그대로, 가짜 자료로 열려요. 뒤로 가면 여기로 돌아와요.</string>
+    <string name="debug_gallery_others">시안에 그림이 없는 화면</string>
+    <string name="debug_gallery_dark">어두운 화면</string>
+    <string name="debug_gallery_large">가장 큰 글씨</string>
+    <string name="debug_gallery_english">영어</string>
+    <string name="debug_gallery_korean">한국어</string>
+</resources>

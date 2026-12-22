@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "id": "kr.card.payments",
+  "version": 1,
+  "name": {
+    "ko": "카드 결제 내역",
+    "en": "Card payments"
+  },
+  "country": [
+    "KR"
+  ],
+  "category": "payments",
+  "readiness": "raw",
+  "sources": {
+    "push": [
+      {
+        "app": "com.shcard.smartpay",
+        "label": "신한 SOL페이",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      },
+      {
+        "app": "com.kbcard.cxh.appcard",
+        "label": "KB Pay",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      },
+      {
+        "app": "com.hyundaicard.appcard",
+        "label": "현대카드",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      }
+    ]
+  },
+  "parse": [],
+  "output": "raw.v1"
+}

@@ -1,0 +1,144 @@
+package io.github.pickrelay.app
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.staticCompositionLocalOf
+import java.io.Serializable
+
+/**
+ * Where the person is in the app. A route names a screen and, when the design shows the screen in several
+ * starting states, which one. Routes are plain values, so a test can open any screen directly.
+ */
+sealed interface Route : Serializable {
+    // First run, in order (screens 1 to 5 of the design).
+    data class Main(val simCountry: String = "KR", val pickingCountry: Boolean = false) : Route
+    data object Recipe : Route
+    data class Destination(val start: DestinationStart = DestinationStart.Plain, val edit: Boolean = false) : Route
+    data object Permission : Route
+    data object Ready : Route
+
+    // Home and what it leads to.
+    /** @param recipes how many recipes the sample person uses (more than one makes the "recipes" line longer) */
+    data class Home(val state: HomeState = HomeState.Normal, val recipes: Int = 1) : Route
+    data object Pick : Route
+    data class Numbers(val ask: Boolean = false) : Route
+    data object NumberDetail : Route
+    data class Keep(val empty: Boolean = false) : Route
+    data object AppDetail : Route
+    data object Log : Route
+    data object Donate : Route
+    data object MyDonations : Route
+    data object RecipeUpdate : Route
+    data class MyRecipes(val view: MyRecipesView = MyRecipesView.List) : Route
+
+    // Settings and what it leads to.
+    data object Settings : Route
+    data object Connections : Route
+    data object Export : Route
+    data object Import : Route
+    data object About : Route
+    data object Privacy : Route
+    data class License(val index: Int) : Route
+}
+
+/** The starting states of "where to send" that the design shows (screens 3, 35, 36, 37, 38). */
+enum class DestinationStart { Plain, KeyOpen, WrongAddress, NoAnswer, Refused }
+
+/** What the home screen has to say first (screens 10, 22, 11, 45, 16, 47). */
+enum class HomeState { Normal, Empty, PermissionOff, ServerSilent, RecipeAsks, NeverTurnedOn }
+
+/** The views of "my recipes" (screens 39 to 43). They share what was added and removed. */
+enum class MyRecipesView { List, Add, Country, New, Edit }
+
+/** The pile of screens. The last one is on top. */
+@Stable
+class Navigator private constructor(entries: List<Entry>, private var nextId: Int) {
+    constructor(start: Route) : this(listOf(Entry(0, start)), 1)
+
+    data class Entry(val id: Int, val route: Route) : Serializable
+
+    private val entries = mutableStateListOf<Entry>().apply { addAll(entries) }
+
+    val top: Entry get() = entries.last()
+    val size: Int get() = entries.size
+    val routes: List<Route> get() = entries.map { it.route }
+
+    fun go(route: Route) {
+        entries.add(Entry(nextId++, route))
+    }
+
+    /** Leaves the screen on top. False when it is the only one. */
+    fun back(): Boolean {
+        if (entries.size <= 1) return false
+        entries.removeAt(entries.lastIndex)
+        return true
+    }
+
+    /** Goes back to the nearest screen with this route, or opens it when there is none below. */
+    fun backTo(route: Route) {
+        val index = entries.indexOfLast { it.route == route }
+        if (index >= 0) {
+            while (entries.lastIndex > index) entries.removeAt(entries.lastIndex)
+        } else {
+            go(route)
+        }
+    }
+
+    /**
+     * Goes back to the home screen below, whatever that home has to say first. [change] may give it something
+     * else to say, after the person dealt with what it asked. Without a home below, home becomes the only screen.
+     */
+    fun backToHome(change: (Route.Home) -> Route.Home = { it }) {
+        val index = entries.indexOfLast { it.route is Route.Home }
+        if (index < 0) {
+            restart(change(Route.Home()))
+            return
+        }
+        while (entries.lastIndex > index) entries.removeAt(entries.lastIndex)
+        val home = entries[index].route as Route.Home
+        val changed = change(home)
+        if (changed != home) entries[index] = Entry(nextId++, changed)
+    }
+
+    /** Forgets every screen and starts again from [route] (after the first setup, or after "delete everything"). */
+    fun restart(route: Route) {
+        entries.clear()
+        entries.add(Entry(nextId++, route))
+    }
+
+    companion object {
+        /** Keeps the pile when Android rebuilds the screen (rotation, language, dark mode) or restores the app. */
+        val Saver: Saver<Navigator, Any> = Saver(
+            save = { ArrayList<Any>(it.entries) },
+            restore = { saved ->
+                @Suppress("UNCHECKED_CAST")
+                val list = saved as ArrayList<Entry>
+                Navigator(list, (list.maxOfOrNull { it.id } ?: 0) + 1)
+            },
+        )
+    }
+}
+
+@Composable
+fun rememberNavigator(start: Route): Navigator = rememberSaveable(saver = Navigator.Saver) { Navigator(start) }
+
+val LocalNav = staticCompositionLocalOf<Navigator> { error("No Navigator") }
+
+/** Shows the screen on top and keeps what each screen below remembers. */
+@Composable
+fun NavHost(navigator: Navigator, screen: @Composable (Route) -> Unit) {
+    val holder = rememberSaveableStateHolder()
+    BackHandler(enabled = navigator.size > 1) { navigator.back() }
+    CompositionLocalProvider(LocalNav provides navigator) {
+        val entry = navigator.top
+        holder.SaveableStateProvider(entry.id) {
+            screen(entry.route)
+        }
+    }
+}

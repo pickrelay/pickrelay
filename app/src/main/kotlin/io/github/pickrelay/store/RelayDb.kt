@@ -1,0 +1,757 @@
+package io.github.pickrelay.store
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import io.github.pickrelay.relay.Skip
+import io.github.pickrelay.security.SecretBox
+import io.github.pickrelay.security.digestString
+import io.github.pickrelay.security.unwrapString
+import io.github.pickrelay.security.wrapString
+
+/**
+ * One thing waiting to be sent. [body] is the event's JSON, wrapped (security/SecretBox).
+ *
+ * @param heldAt when it was last held alone; 0 when it does not wait alone. It got no answer, or a busy one, when the
+ *   others could still be tried, so the server may fail on it only; or the server answered it with an error right
+ *   before a request that got no answer or a busy one, so it may be what took the server down ([RelayDb.holdAlone];
+ *   send/SendEngine). It goes after the others in every round, and after the ones held alone before it ([RelayDb.due]).
+ *   A time on the phone's clock, or just after the one held last when the clock was set back since ([RelayDb.failed]).
+ */
+data class OutboxRow(
+    val id: Long,
+    val eventId: String,
+    val body: String,
+    val receivedAt: Long,
+    val attempts: Int,
+    val nextAt: Long,
+    val firstFailAt: Long?,
+    val logId: Long?,
+    val heldAt: Long = 0,
+)
+
+/** What a line of the log says about an alert. */
+enum class LogResult { SENT, WAITING, NOT_SENT }
+
+/**
+ * One line of the log ("history"): who it came from, when, and what happened. No words of the text or notification.
+ *
+ * @param label the sender of a text or the package name of an app. It is stored wrapped, and comes back as "" when it
+ *   can no longer be read on this phone
+ * @param reason why it was not sent (relay/Skip), when [result] is [LogResult.NOT_SENT]
+ */
+data class LogRow(
+    val id: Long = 0,
+    val at: Long,
+    val via: String,
+    val label: String,
+    val result: LogResult,
+    val reason: String? = null,
+    val redacted: Boolean = false,
+    val eventId: String? = null,
+    val attempts: Int = 0,
+    val nextAt: Long? = null,
+    val sentAt: Long? = null,
+    val tookMs: Long? = null,
+    val error: String? = null,
+)
+
+/**
+ * The last look at a notification: a digest of what it showed, so the same thing shown again is not taken twice, and
+ * when it was last sent (for a last look that waits for its turn: when that one goes).
+ */
+data class Seen(val digest: String, val sentAt: Long?)
+
+/** One kept app notification. [box] holds its title and words, wrapped. */
+data class KeptRow(
+    val id: Long,
+    val app: String,
+    val at: Long,
+    val box: String,
+    val redacted: Boolean,
+    val ongoing: Boolean,
+)
+
+/**
+ * A notification to keep, for [RelayDb.look].
+ *
+ * @param words its title and words, wrapped by the caller
+ * @param ongoing it keeps changing (music, a download): it is kept as its last look only
+ */
+data class KeepLook(val at: Long, val words: String, val redacted: Boolean, val ongoing: Boolean)
+
+/**
+ * An alert to put on the list to send, for [RelayDb.look] and [RelayDb.handText].
+ *
+ * @param body the event's JSON, wrapped by the caller
+ * @param dueAt when its turn comes; 0 is at once
+ * @param lastLook the last look of a notification that keeps changing, which waits for its minute (docs/구상.md
+ *   §13-6). It takes the place of the one of the same notification that waits for its turn and was not tried yet; that
+ *   one's due time and log line stay. [dueAt] is used when there is none. One that is not a last look (the app's final
+ *   notice under the key of its progress) takes that one's place too, with its log line, but keeps its own [dueAt]:
+ *   the stale look never goes after it.
+ */
+data class ToSend(
+    val eventId: String,
+    val body: String,
+    val receivedAt: Long,
+    val dueAt: Long = 0,
+    val lastLook: Boolean = false,
+)
+
+/**
+ * The app's database on the phone: what waits to be sent, the log, the kept notifications, and what was taken already
+ * (the looks at notifications, the texts handed in). These grow, so they live here rather than in the small JSON files.
+ *
+ * Everything in it that tells about the person is stored wrapped or as a keyed digest ([SecretBox]; docs/화면-설계.md
+ * §6): the words, the senders and apps of the log and of the kept notifications, and the keys of notifications. Times,
+ * results and counts stay plain, so they can be sorted and counted. Callers pass and get plain values, except the words
+ * to keep and the bodies to send, which they wrap themselves. Wrapping and digests are done before a transaction starts:
+ * a transaction stays short, and a key store that cannot be used just now leaves nothing half written.
+ *
+ * @param name null keeps the database in memory (tests)
+ */
+class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME) : SQLiteOpenHelper(context, name, null, VERSION) {
+
+    /** The last notification key turned into its digest: a look asks for it twice in a row (see [keyDigest]). */
+    @Volatile
+    private var lastKey: Triple<String, String, String>? = null
+
+    override fun onCreate(db: SQLiteDatabase) {
+        // What waits to be sent. nkey: the digest of the notification key of an ongoing notification's last look that
+        // waits for its minute ([ToSend.lastLook]); null for everything else. held: when it was last held alone, to
+        // wait after the others; 0 when it does not ([OutboxRow.heldAt]).
+        db.execSQL(
+            """CREATE TABLE outbox(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id TEXT NOT NULL UNIQUE,
+                body TEXT NOT NULL,
+                received_at INTEGER NOT NULL,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                next_at INTEGER NOT NULL DEFAULT 0,
+                first_fail_at INTEGER,
+                last_error TEXT,
+                log_id INTEGER,
+                nkey TEXT,
+                held INTEGER NOT NULL DEFAULT 0)""",
+        )
+        db.execSQL("CREATE INDEX outbox_next ON outbox(next_at)")
+        db.execSQL("CREATE INDEX outbox_nkey ON outbox(nkey)")
+        // The log. label: the sender or the app, wrapped.
+        db.execSQL(
+            """CREATE TABLE log(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                at INTEGER NOT NULL,
+                via TEXT NOT NULL,
+                label TEXT NOT NULL,
+                result TEXT NOT NULL,
+                reason TEXT,
+                redacted INTEGER NOT NULL DEFAULT 0,
+                event_id TEXT,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                next_at INTEGER,
+                sent_at INTEGER,
+                took_ms INTEGER,
+                error TEXT)""",
+        )
+        db.execSQL("CREATE INDEX log_at ON log(at)")
+        // Kept notifications. The app twice: app_digest to find its notifications, app (wrapped) to show it. nkey: the
+        // digest of the notification key. box: the title and words, wrapped.
+        db.execSQL(
+            """CREATE TABLE kept(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                app_digest TEXT NOT NULL,
+                app TEXT NOT NULL,
+                nkey TEXT,
+                at INTEGER NOT NULL,
+                box TEXT NOT NULL,
+                redacted INTEGER NOT NULL DEFAULT 0,
+                ongoing INTEGER NOT NULL DEFAULT 0)""",
+        )
+        db.execSQL("CREATE INDEX kept_app ON kept(app_digest, at)")
+        db.execSQL("CREATE INDEX kept_nkey ON kept(nkey)")
+        db.execSQL("CREATE INDEX kept_at ON kept(at)")
+        // The last look at each notification, by the digest of its app and key. digest: what it showed (keyed).
+        db.execSQL(
+            """CREATE TABLE seen(
+                nkey TEXT PRIMARY KEY,
+                digest TEXT NOT NULL,
+                at INTEGER NOT NULL,
+                sent_at INTEGER)""",
+        )
+        db.execSQL("CREATE INDEX seen_at ON seen(at)")
+        // The texts handed in, by a digest of where they are in the phone's message store; at: when handed in.
+        db.execSQL("CREATE TABLE handed(h TEXT PRIMARY KEY, at INTEGER NOT NULL)")
+        db.execSQL("CREATE INDEX handed_at ON handed(at)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+
+    // ── waiting to be sent ──
+
+    /**
+     * Writes the log line of an alert and puts it on the list to send, both or neither. The log line says
+     * "waiting" until the server got it.
+     */
+    fun addWaiting(log: LogRow, eventId: String, body: String, receivedAt: Long): Long {
+        val label = box.wrapString(log.label)
+        return inOneStep { db ->
+            val logId = insertLog(db, log.copy(result = LogResult.WAITING, eventId = eventId), label)
+            insertOutbox(db, ToSend(eventId, body, receivedAt), logId, null)
+            logId
+        }
+    }
+
+    /**
+     * The ones whose turn has come, the oldest first; the ones held alone ([OutboxRow.heldAt]) after the others, in the
+     * order they were held. So a server that fails on the one held last has taken all the others first, and the ones
+     * held alone take turns: one held alone again goes last.
+     */
+    @Synchronized
+    fun due(now: Long, limit: Int): List<OutboxRow> =
+        readableDatabase.rawQuery(
+            "SELECT id, event_id, body, received_at, attempts, next_at, first_fail_at, log_id, held FROM outbox WHERE next_at <= ? ORDER BY held, id LIMIT ?",
+            arrayOf(now.toString(), limit.toString()),
+        ).use { c -> c.all { outboxRow(it) } }
+
+    @Synchronized
+    fun removeFromOutbox(id: Long) {
+        writableDatabase.delete("outbox", "id = ?", arrayOf(id.toString()))
+    }
+
+    /**
+     * A try of [id] failed: how many tries it has had, when its next turn is, and why it failed.
+     *
+     * @param heldAt when it was held alone, to wait after the others from now on ([OutboxRow.heldAt]); 0 when it no
+     *   longer waits alone; null leaves that as it was. It is noted after every one held before it: just after the one
+     *   held last when the phone's clock was set back since, or when that one was held in the same millisecond.
+     */
+    @Synchronized
+    fun failed(id: Long, attempts: Int, nextAt: Long, firstFailAt: Long, error: String, heldAt: Long? = null) {
+        val db = writableDatabase
+        db.update(
+            "outbox",
+            ContentValues().apply {
+                put("attempts", attempts)
+                put("next_at", nextAt)
+                put("first_fail_at", firstFailAt)
+                put("last_error", error)
+                if (heldAt != null) put("held", if (heldAt == 0L) 0L else afterTheOnesHeld(db, heldAt))
+            },
+            "id = ?", arrayOf(id.toString()),
+        )
+    }
+
+    /**
+     * [id] waits alone from now on ([OutboxRow.heldAt]): after the others, and after every one held before it, as
+     * [failed] notes it. Its tries, its turn and its last error stay as they are. The server answered it with an
+     * error, and the request right after it got no answer or a busy one: it may be what took the server down
+     * (send/SendEngine).
+     *
+     * @param at when it was held, on the phone's clock. It is noted just after the one held last when the clock was set
+     *   back since, or when that one was held in the same millisecond.
+     */
+    @Synchronized
+    fun holdAlone(id: Long, at: Long) {
+        val db = writableDatabase
+        db.update(
+            "outbox",
+            ContentValues().apply { put("held", afterTheOnesHeld(db, at)) },
+            "id = ?", arrayOf(id.toString()),
+        )
+    }
+
+    /**
+     * Every turn before [until] comes at [until]: the server cannot be reached, or is busy, so the ones whose turn has
+     * come would fail too, and so would the ones whose turn comes before then, ones held alone ([OutboxRow.heldAt])
+     * included. They all come in one round then. No turn comes sooner.
+     */
+    @Synchronized
+    fun noTurnBefore(until: Long) {
+        writableDatabase.execSQL("UPDATE outbox SET next_at = ? WHERE next_at < ?", arrayOf<Any>(until, until))
+    }
+
+    /**
+     * One was held alone with its next turn at [turn]: the ones whose turn comes after [now], and less than [within]
+     * before [turn], wait until [turn] too, so they come in the same round as that one (send/SendEngine). The ones
+     * whose turn has come by [now] are not moved: the round that is sending may still try them. No turn comes sooner.
+     */
+    @Synchronized
+    fun joinTurn(turn: Long, now: Long, within: Long) {
+        writableDatabase.execSQL(
+            "UPDATE outbox SET next_at = ? WHERE next_at > ? AND next_at < ?",
+            arrayOf<Any>(turn, maxOf(now, turn - within), turn),
+        )
+    }
+
+    /**
+     * "Send again now", or the internet came back: every one waiting gets its turn at once, the ones held alone still
+     * after the others, in the order they were held. A new server: [newServer].
+     */
+    @Synchronized
+    fun allDueNow() {
+        writableDatabase.execSQL("UPDATE outbox SET next_at = 0")
+    }
+
+    /**
+     * Every turn later than [latest] comes at [now]. The turns are times on the phone's clock and no wait is that long,
+     * so only a clock that was set back after the turn was set leaves one so far ahead.
+     */
+    @Synchronized
+    fun noTurnAfter(latest: Long, now: Long) {
+        writableDatabase.execSQL("UPDATE outbox SET next_at = ? WHERE next_at > ?", arrayOf<Any>(now, latest))
+    }
+
+    /**
+     * A new server was saved: every waiting one gets its turn at once and starts counting its tries again (attempts 0,
+     * no first failure, no last error), and none is held alone any more. Their log lines forget the old server's
+     * failures too.
+     */
+    fun newServer() {
+        inOneStep<Unit> { db ->
+            db.execSQL("UPDATE outbox SET attempts = 0, next_at = 0, first_fail_at = NULL, last_error = NULL, held = 0")
+            db.execSQL(
+                "UPDATE log SET attempts = 0, next_at = NULL, error = NULL " +
+                    "WHERE id IN (SELECT log_id FROM outbox WHERE log_id IS NOT NULL)",
+            )
+        }
+    }
+
+    /**
+     * One that can never be unwrapped on this phone (the key it was wrapped with is gone): it leaves the list, and its
+     * log line says [LogResult.NOT_SENT] with the reason [Skip.UNREADABLE].
+     */
+    fun dropUnreadable(id: Long) {
+        inOneStep<Unit> { db ->
+            val logId = db.rawQuery("SELECT log_id FROM outbox WHERE id = ?", arrayOf(id.toString())).use { c ->
+                if (c.moveToFirst()) c.longOrNull(0) else null
+            }
+            db.delete("outbox", "id = ?", arrayOf(id.toString()))
+            if (logId != null) {
+                db.update(
+                    "log",
+                    ContentValues().apply {
+                        put("result", LogResult.NOT_SENT.name)
+                        put("reason", Skip.UNREADABLE.name)
+                        putNull("next_at")
+                        putNull("error")
+                    },
+                    "id = ?", arrayOf(logId.toString()),
+                )
+            }
+        }
+    }
+
+    @Synchronized
+    fun nextTurn(): Long? = readableDatabase.rawQuery("SELECT MIN(next_at) FROM outbox", null).use { c ->
+        if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
+    }
+
+    /** How many wait, and since when the oldest failure has been going on (null when none failed yet). */
+    @Synchronized
+    fun waiting(): Pair<Int, Long?> = readableDatabase.rawQuery("SELECT COUNT(*), MIN(first_fail_at) FROM outbox", null).use { c ->
+        c.moveToFirst()
+        c.getInt(0) to (if (c.isNull(1)) null else c.getLong(1))
+    }
+
+    // ── the log ──
+
+    fun addLog(row: LogRow): Long {
+        val label = box.wrapString(row.label)
+        return synchronized(this) { insertLog(writableDatabase, row, label) }
+    }
+
+    @Synchronized
+    fun logSent(id: Long, sentAt: Long, tookMs: Long, attempts: Int) {
+        writableDatabase.update(
+            "log",
+            ContentValues().apply {
+                put("result", LogResult.SENT.name)
+                put("sent_at", sentAt)
+                put("took_ms", tookMs)
+                put("attempts", attempts)
+                putNull("next_at")
+                putNull("error")
+            },
+            "id = ?", arrayOf(id.toString()),
+        )
+    }
+
+    @Synchronized
+    fun logWaiting(id: Long, attempts: Int, nextAt: Long, error: String) {
+        writableDatabase.update(
+            "log",
+            ContentValues().apply {
+                put("result", LogResult.WAITING.name)
+                put("attempts", attempts)
+                put("next_at", nextAt)
+                put("error", error)
+            },
+            "id = ?", arrayOf(id.toString()),
+        )
+    }
+
+    /**
+     * The newest lines first. A label that can no longer be read on this phone comes as "". The labels are unwrapped
+     * after the lines are read, so this throws what the box throws when its key cannot be used just now.
+     */
+    fun recentLog(limit: Int): List<LogRow> {
+        val rows = synchronized(this) {
+            readableDatabase.rawQuery(
+                "SELECT id, at, via, label, result, reason, redacted, event_id, attempts, next_at, sent_at, took_ms, error FROM log ORDER BY at DESC, id DESC LIMIT ?",
+                arrayOf(limit.toString()),
+            ).use { c -> c.all { logRow(it) } }
+        }
+        return rows.map { it.copy(label = box.unwrapString(it.label).orEmpty()) }
+    }
+
+    /** Deletes the log but the lines of what still waits: those keep trying and stay listed (design §37, §60). */
+    @Synchronized
+    fun clearLog() {
+        writableDatabase.execSQL("DELETE FROM log WHERE id NOT IN (SELECT log_id FROM outbox WHERE log_id IS NOT NULL)")
+    }
+
+    // ── kept notifications ──
+
+    /** Keeps a notification of [app]; [words] are its title and words, wrapped by the caller. */
+    fun keep(app: String, key: String?, at: Long, words: String, redacted: Boolean, ongoing: Boolean): Long {
+        val stored = storedApp(app)
+        val nkey = key?.let { keyDigest(app, it) }
+        return synchronized(this) { insertKept(writableDatabase, stored, nkey, KeepLook(at, words, redacted, ongoing)) }
+    }
+
+    /**
+     * The newest kept look of an ongoing notification of [app] under the notification key [key]: the one its next look
+     * replaces. A notification that is not ongoing is never replaced, even under the same key (an app may show its
+     * final notice under the key of its progress).
+     */
+    fun lastKept(app: String, key: String): KeptRow? {
+        val nkey = keyDigest(app, key)
+        return synchronized(this) {
+            readableDatabase.rawQuery(
+                "SELECT id, at, box, redacted, ongoing FROM kept WHERE nkey = ? AND ongoing = 1 ORDER BY id DESC LIMIT 1",
+                arrayOf(nkey),
+            ).use { c -> if (c.moveToFirst()) keptRow(c, app) else null }
+        }
+    }
+
+    /** An ongoing notification (music, a download) is kept as its last look only. The row is ongoing from now on. */
+    @Synchronized
+    fun replaceKept(id: Long, at: Long, words: String, redacted: Boolean) {
+        updateKept(writableDatabase, id, at, words, redacted)
+    }
+
+    /** The kept notifications of [app], the newest first. */
+    fun keptOf(app: String, limit: Int): List<KeptRow> {
+        val digest = appDigest(app)
+        return synchronized(this) {
+            readableDatabase.rawQuery(
+                "SELECT id, at, box, redacted, ongoing FROM kept WHERE app_digest = ? ORDER BY at DESC, id DESC LIMIT ?",
+                arrayOf(digest, limit.toString()),
+            ).use { c -> c.all { keptRow(it, app) } }
+        }
+    }
+
+    /** How many notifications are kept, of all apps. */
+    @Synchronized
+    fun keptCount(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM kept", null).use { c ->
+        if (c.moveToFirst()) c.getInt(0) else 0
+    }
+
+    /** Deletes the kept notifications that arrived before [before]. */
+    @Synchronized
+    fun dropKeptBefore(before: Long): Int = writableDatabase.delete("kept", "at < ?", arrayOf(before.toString()))
+
+    // ── looks at notifications ──
+
+    /** What [app] last showed under the notification key [key], if it was looked at. */
+    fun seen(app: String, key: String): Seen? {
+        val nkey = keyDigest(app, key)
+        return synchronized(this) {
+            readableDatabase.rawQuery("SELECT digest, sent_at FROM seen WHERE nkey = ?", arrayOf(nkey)).use { c ->
+                if (c.moveToFirst()) Seen(c.getString(0), c.longOrNull(1)) else null
+            }
+        }
+    }
+
+    /** Notes what [app] showed under [key] at [at] ([digest], keyed by the caller), and when it was last sent. */
+    fun saw(app: String, key: String, digest: String, at: Long, sentAt: Long?) {
+        val nkey = keyDigest(app, key)
+        synchronized(this) { putSeen(writableDatabase, nkey, digest, at, sentAt) }
+    }
+
+    @Synchronized
+    fun forgetSeenBefore(before: Long) {
+        writableDatabase.delete("seen", "at < ?", arrayOf(before.toString()))
+    }
+
+    /**
+     * Writes one look at a notification of [app] that showed something new, all of it or nothing: what it showed under
+     * its key, the kept copy, and its line in the log or what goes on the list to send with its line. What is sent takes
+     * the place of a last look of the same notification that waits for its turn and was not tried yet
+     * ([ToSend.lastLook]).
+     *
+     * @param key Android's key of the notification; null when it gave none, and then nothing is noted to compare with
+     * @param digest what it showed (keyed by the caller), noted under [key]
+     * @param at when the look was
+     * @param sentAt when the notification was last sent, noted under [key]. When a [ToSend.lastLook] takes the place of
+     *   one that waits, that one's due time is noted instead.
+     * @param keep the kept copy; null when it is not kept
+     * @param log the line in the log; with [send], the line of what is sent. Null when nothing is listed.
+     * @param send what goes on the list to send; null when nothing is sent
+     * @return true when the sender has a new turn to book: something new went on the list to send, or one that goes at
+     *   its own time took the place of a last look that waited. False when a newer last look took that one's place: it
+     *   keeps that one's turn.
+     */
+    fun look(app: String, key: String?, digest: String, at: Long, sentAt: Long?, keep: KeepLook?, log: LogRow?, send: ToSend?): Boolean {
+        require(send == null || log != null) { "what is sent has its line in the log" }
+        require(send == null || !send.lastLook || key != null) { "a last look needs its notification key" }
+        val nkey = key?.let { keyDigest(app, it) }
+        val wrappedApp = if (keep != null || log != null) box.wrapString(app) else null
+        val stored = if (keep != null) StoredApp(appDigest(app), wrappedApp!!) else null
+        val label = log?.let { if (it.label == app) wrappedApp!! else box.wrapString(it.label) }
+        return inOneStep { db ->
+            val waiting = if (send != null && nkey != null) untriedLastLook(db, nkey, at) else null
+            if (nkey != null) {
+                val noted = when {
+                    send != null && send.lastLook -> waiting?.nextAt ?: send.dueAt
+                    else -> sentAt
+                }
+                putSeen(db, nkey, digest, at, noted)
+            }
+            if (keep != null) putKept(db, stored!!, nkey, keep)
+            when {
+                waiting != null -> {
+                    // A last look that was not tried yet: this one takes its place, with its log line. A newer last
+                    // look keeps its due time too. One that is not a last look (the app's final notice under the key
+                    // of its progress) keeps its own, so the stale look never goes after it. A new row rather than a
+                    // changed one: a round that took the old row a moment ago can only send that one, never lose this.
+                    val next = if (send!!.lastLook) send.copy(dueAt = waiting.nextAt) else send
+                    db.delete("outbox", "id = ?", arrayOf(waiting.id.toString()))
+                    insertOutbox(db, next, waiting.logId, if (next.lastLook) nkey else null)
+                    val logId = waiting.logId
+                    if (logId != null) {
+                        db.update("log", ContentValues().apply { put("event_id", next.eventId) }, "id = ?", arrayOf(logId.toString()))
+                    }
+                    !next.lastLook
+                }
+                send != null -> {
+                    val logId = insertLog(db, log!!.copy(result = LogResult.WAITING, eventId = send.eventId), label!!)
+                    insertOutbox(db, send, logId, if (send.lastLook) nkey else null)
+                    true
+                }
+                else -> {
+                    if (log != null) insertLog(db, log, label!!)
+                    false
+                }
+            }
+        }
+    }
+
+    // ── texts handed in ──
+
+    /** Whether the text known by [mark] (a keyed digest the caller made of where it is in the phone) was handed in. */
+    @Synchronized
+    fun wasHanded(mark: String): Boolean = handed(readableDatabase, mark)
+
+    /**
+     * Notes that the text known by [mark] was handed in, and writes its line in the log, or puts it on the list to send
+     * with its line: all of it or nothing. Nothing is written when it was handed in before.
+     *
+     * @param at when it was handed in; [forgetHandedBefore] counts from this
+     * @param send what goes on the list to send; null when the text is only listed
+     * @return false when it was handed in before
+     */
+    fun handText(mark: String, at: Long, log: LogRow, send: ToSend?): Boolean {
+        val label = box.wrapString(log.label)
+        return inOneStep { db ->
+            if (handed(db, mark)) return@inOneStep false
+            db.insertOrThrow("handed", null, ContentValues().apply {
+                put("h", mark)
+                put("at", at)
+            })
+            if (send == null) {
+                insertLog(db, log, label)
+            } else {
+                val logId = insertLog(db, log.copy(result = LogResult.WAITING, eventId = send.eventId), label)
+                insertOutbox(db, send, logId, null)
+            }
+            true
+        }
+    }
+
+    @Synchronized
+    fun forgetHandedBefore(before: Long) {
+        writableDatabase.delete("handed", "at < ?", arrayOf(before.toString()))
+    }
+
+    // ── parts ──
+
+    /** Runs [block] in one transaction, holding this database: all of it is written, or none of it. */
+    private inline fun <T> inOneStep(block: (SQLiteDatabase) -> T): T = synchronized(this) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            block(db).also { db.setTransactionSuccessful() }
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** An app as the kept notifications store it: a digest to find it by, and wrapped to show it. */
+    private class StoredApp(val digest: String, val wrapped: String)
+
+    /** One of the list that waits for its turn and was not tried yet. */
+    private class Waiting(val id: Long, val nextAt: Long, val logId: Long?)
+
+    private fun storedApp(app: String) = StoredApp(appDigest(app), box.wrapString(app))
+
+    private fun appDigest(app: String): String = box.digestString("app\u0000$app")
+
+    /**
+     * How the notification key [key] of [app] is stored: a keyed digest, so neither is stored readable. A look asks for
+     * the same one twice in a row (what it showed before, then what it shows now), so the last one is remembered.
+     */
+    private fun keyDigest(app: String, key: String): String {
+        lastKey?.let { (a, k, digest) -> if (a == app && k == key) return digest }
+        return box.digestString("key\u0000$app\u0000$key").also { lastKey = Triple(app, key, it) }
+    }
+
+    private fun insertLog(db: SQLiteDatabase, row: LogRow, wrappedLabel: String): Long = db.insertOrThrow(
+        "log", null,
+        ContentValues().apply {
+            put("at", row.at)
+            put("via", row.via)
+            put("label", wrappedLabel)
+            put("result", row.result.name)
+            put("reason", row.reason)
+            put("redacted", if (row.redacted) 1 else 0)
+            put("event_id", row.eventId)
+            put("attempts", row.attempts)
+            if (row.nextAt != null) put("next_at", row.nextAt)
+            if (row.sentAt != null) put("sent_at", row.sentAt)
+            if (row.tookMs != null) put("took_ms", row.tookMs)
+            put("error", row.error)
+        },
+    )
+
+    private fun insertOutbox(db: SQLiteDatabase, send: ToSend, logId: Long?, nkey: String?): Long = db.insertOrThrow(
+        "outbox", null,
+        ContentValues().apply {
+            put("event_id", send.eventId)
+            put("body", send.body)
+            put("received_at", send.receivedAt)
+            put("next_at", send.dueAt)
+            if (logId != null) put("log_id", logId)
+            if (nkey != null) put("nkey", nkey)
+        },
+    )
+
+    /** When the one held alone last was held ([OutboxRow.heldAt]); 0 when none waits alone. */
+    private fun lastHeld(db: SQLiteDatabase): Long = db.rawQuery("SELECT MAX(held) FROM outbox", null).use { c ->
+        if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L
+    }
+
+    /**
+     * How one held alone at [at] is noted: never before the one held last. Held after the clock was set back, it would
+     * go before the ones held earlier until the clock caught up with them.
+     */
+    private fun afterTheOnesHeld(db: SQLiteDatabase, at: Long): Long = maxOf(at, lastHeld(db) + 1)
+
+    /** The last look of [nkey] that waits for its turn ([at] is before it) and was not tried yet: it can be replaced. */
+    private fun untriedLastLook(db: SQLiteDatabase, nkey: String, at: Long): Waiting? = db.rawQuery(
+        "SELECT id, next_at, log_id FROM outbox WHERE nkey = ? AND attempts = 0 AND next_at > ? ORDER BY id DESC LIMIT 1",
+        arrayOf(nkey, at.toString()),
+    ).use { c -> if (c.moveToFirst()) Waiting(c.getLong(0), c.getLong(1), c.longOrNull(2)) else null }
+
+    private fun insertKept(db: SQLiteDatabase, app: StoredApp, nkey: String?, keep: KeepLook): Long = db.insertOrThrow(
+        "kept", null,
+        ContentValues().apply {
+            put("app_digest", app.digest)
+            put("app", app.wrapped)
+            if (nkey != null) put("nkey", nkey)
+            put("at", keep.at)
+            put("box", keep.words)
+            put("redacted", if (keep.redacted) 1 else 0)
+            put("ongoing", if (keep.ongoing) 1 else 0)
+        },
+    )
+
+    /** An ongoing notification replaces its own last kept look; any other is kept as a new one. */
+    private fun putKept(db: SQLiteDatabase, app: StoredApp, nkey: String?, keep: KeepLook) {
+        val last = if (keep.ongoing && nkey != null) {
+            db.rawQuery("SELECT id FROM kept WHERE nkey = ? AND ongoing = 1 ORDER BY id DESC LIMIT 1", arrayOf(nkey)).use { c ->
+                if (c.moveToFirst()) c.getLong(0) else null
+            }
+        } else {
+            null
+        }
+        if (last != null) updateKept(db, last, keep.at, keep.words, keep.redacted) else insertKept(db, app, nkey, keep)
+    }
+
+    private fun updateKept(db: SQLiteDatabase, id: Long, at: Long, words: String, redacted: Boolean) {
+        db.update(
+            "kept",
+            ContentValues().apply {
+                put("at", at)
+                put("box", words)
+                put("redacted", if (redacted) 1 else 0)
+                put("ongoing", 1)
+            },
+            "id = ?", arrayOf(id.toString()),
+        )
+    }
+
+    private fun putSeen(db: SQLiteDatabase, nkey: String, digest: String, at: Long, sentAt: Long?) {
+        db.insertWithOnConflict(
+            "seen", null,
+            ContentValues().apply {
+                put("nkey", nkey)
+                put("digest", digest)
+                put("at", at)
+                if (sentAt != null) put("sent_at", sentAt) else putNull("sent_at")
+            },
+            SQLiteDatabase.CONFLICT_REPLACE,
+        )
+    }
+
+    private fun handed(db: SQLiteDatabase, mark: String): Boolean =
+        db.rawQuery("SELECT 1 FROM handed WHERE h = ?", arrayOf(mark)).use { c -> c.moveToFirst() }
+
+    private fun outboxRow(c: Cursor) = OutboxRow(
+        id = c.getLong(0), eventId = c.getString(1), body = c.getString(2), receivedAt = c.getLong(3),
+        attempts = c.getInt(4), nextAt = c.getLong(5), firstFailAt = c.longOrNull(6), logId = c.longOrNull(7),
+        heldAt = c.getLong(8),
+    )
+
+    /** A line as it is stored: its label still wrapped. */
+    private fun logRow(c: Cursor) = LogRow(
+        id = c.getLong(0), at = c.getLong(1), via = c.getString(2), label = c.getString(3), result = LogResult.valueOf(c.getString(4)),
+        reason = c.getStringOrNull(5), redacted = c.getInt(6) != 0, eventId = c.getStringOrNull(7), attempts = c.getInt(8),
+        nextAt = c.longOrNull(9), sentAt = c.longOrNull(10), tookMs = c.longOrNull(11), error = c.getStringOrNull(12),
+    )
+
+    /** A kept row of [app], read by its digest: the app is the one asked for. */
+    private fun keptRow(c: Cursor, app: String) = KeptRow(
+        id = c.getLong(0), app = app, at = c.getLong(1), box = c.getString(2), redacted = c.getInt(3) != 0, ongoing = c.getInt(4) != 0,
+    )
+
+    private fun Cursor.longOrNull(i: Int): Long? = if (isNull(i)) null else getLong(i)
+
+    private fun Cursor.getStringOrNull(i: Int): String? = if (isNull(i)) null else getString(i)
+
+    private inline fun <T> Cursor.all(row: (Cursor) -> T): List<T> {
+        val out = ArrayList<T>(count.coerceAtLeast(0))
+        while (moveToNext()) out += row(this)
+        return out
+    }
+
+    companion object {
+        const val NAME = "relay.db"
+
+        /** Still 1: no database of this app exists on any phone yet, so its tables are changed in place. */
+        private const val VERSION = 1
+    }
+}

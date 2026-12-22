@@ -1,0 +1,59 @@
+# 판 번호는 모두 고정한다 — 같은 소스로 다시 빌드하면 같은 앱이 나와야 한다(docs/구상.md §8).
+# 고른 기준(2026-12-21): compileSdk 36과 맞는 가장 새 안정판. 더 새 AndroidX는 compileSdk 37을 요구한다.
+[versions]
+agp = "8.13.1"
+kotlin = "2.2.20"
+composeBom = "2026.06.01"
+activityCompose = "1.13.1"
+coreKtx = "1.18.0"
+lifecycle = "2.10.0"
+junit = "4.13.2"
+# 3단계(읽기와 보내기)에서 더한 것. 같은 기준으로 골랐다(2026-12-21).
+# JSON 읽고 쓰기. 1.10부터는 Kotlin 2.3을 요구해서, Kotlin 2.2와 맞는 마지막 판이다.
+kotlinxSerialization = "1.9.0"
+coroutines = "1.11.0"
+# 뒤에서 하는 일(읽기 · 보내기를 다시 깨우기).
+work = "2.12.0"
+# 서버로 보내기. 넘기는 답(301 · 302)을 따라가지 않게 정할 수 있다(contracts/signing.md §4). 5.5부터는 compileSdk 37을 요구한다.
+okhttp = "5.4.0"
+# 정규식. 앱의 은행 규칙이 이것으로 돈다 — 글 길이에 비례하는 시간 안에 끝나서(선형 시간) 이상한 글이 와도 멈추지 않는다.
+# 약속(contracts)의 시험도 레시피의 정규식이 RE2 문법인지 이것으로 읽어 본다.
+re2j = "1.9"
+# 아래는 시험에만 쓴다.
+# 쓰는 법이 굳은 1.5 계열의 마지막 판.
+jsonSchemaValidator = "1.5.9"
+# 약속의 정규식을 JSON Schema가 정한 방식(ECMAScript)으로 읽는다. 검사 도구가 맞춰 만든 판.
+joni = "2.2.6"
+# 폰 없이 JVM에서 화면을 그려 보는 시험(화면 사진 · 눌러 보기 · 글 잘림 검사).
+robolectric = "4.18.1"
+
+[libraries]
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
+androidx-compose-material-ripple = { group = "androidx.compose.material", name = "material-ripple" }
+androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+androidx-work-runtime = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
+androidx-work-testing = { group = "androidx.work", name = "work-testing", version.ref = "work" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "okhttp" }
+json-schema-validator = { group = "com.networknt", name = "json-schema-validator", version.ref = "jsonSchemaValidator" }
+joni = { group = "org.jruby.joni", name = "joni", version.ref = "joni" }
+re2j = { group = "com.google.re2j", name = "re2j", version.ref = "re2j" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

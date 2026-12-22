@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "eventId": "01JF8N5H0V2C4E6G8J0M2P4R6W",
+  "test": false,
+  "recipe": {
+    "id": "global.messenger.chat",
+    "version": 1
+  },
+  "raw": {
+    "type": "raw.v1",
+    "source": "push",
+    "from": null,
+    "app": "com.kakao.talk",
+    "title": null,
+    "text": null,
+    "receivedAt": "2026-12-19T18:31:00+09:00",
+    "redacted": true
+  }
+}

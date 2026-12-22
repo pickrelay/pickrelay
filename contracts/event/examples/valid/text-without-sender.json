@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "eventId": "01JF8N5H0V2C4E6G8J0M2P4R70",
+  "test": false,
+  "recipe": null,
+  "raw": {
+    "type": "raw.v1",
+    "source": "sms",
+    "from": null,
+    "app": null,
+    "title": null,
+    "text": "보낸 사람이 없는 문자",
+    "receivedAt": "2026-12-19T09:12:00+09:00",
+    "redacted": false
+  }
+}

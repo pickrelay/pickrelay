@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 두 판이 함께 쓰는 매니페스트. 문자 권한은 여기에 적지 않는다 — 직접 설치판의 src/direct/에만 있다. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 고른 것을 이용자의 서버로 보내고, 인터넷이 다시 되는 때를 안다. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 폰을 다시 켜거나 앱을 새 판으로 바꾼 뒤에도 읽기와 보내기를 다시 시작한다. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 뒤에서 늘 도는 서비스와 그 조용한 알림. 안드로이드 13부터는 알림 허락이 있어야 보인다(없어도 서비스는 돈다). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- 모아 둔 알림 · 보낼 곳 주소 같은 것이 구글 백업이나 새 폰으로 옮기기에 실려 나가지 않게 한다. -->
+    <application
+        android:name=".PickRelayApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.PickRelay"
+        tools:targetApi="36">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 앱 알림 읽기. 폰 설정의 '알림 접근'에서 이용자가 켠다. 고른 앱인지 먼저 보고, 보내거나 모아 둘 것만 연다. -->
+        <service
+            android:name=".notify.NotificationReader"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- 읽기를 켜 둔 동안 늘 도는 서비스. 소리 · 진동 없는 조용한 알림 하나를 둔다(docs/구상.md §9).
+             하는 일을 적은 글(fgsSubtype)은 판마다 다르다: app/build.gradle.kts의 productFlavors. -->
+        <service
+            android:name=".alive.AliveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="${fgsSubtype}" />
+        </service>
+
+        <!-- 기다리는 것이 있을 때 몇 분마다 깨워 다시 본다. 잡아 둔 앱 알림을 다시 볼 때도 깨운다. 앱 안에서만 쓴다. -->
+        <receiver
+            android:name=".alive.BeatReceiver"
+            android:exported="false" />
+
+        <!-- 폰을 다시 켰을 때 · 앱을 새 판으로 바꿨을 때. -->
+        <receiver
+            android:name=".boot.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

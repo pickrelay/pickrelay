@@ -1,0 +1,54 @@
+{
+  "about": "Test values for contracts/signing.md. signature = \"v1=\" + lower-case hex of HMAC-SHA256(key, timestamp + \".\" + body). key: the secret key with every space, tab, CR and LF taken out, as UTF-8. body: exactly the bytes that are sent (UTF-8).",
+  "vectors": [
+    {
+      "name": "an event with Korean text",
+      "key": "K7QF2M4X9RTD7Q2F",
+      "timestamp": "1797639247",
+      "body": "{\"schema\":1,\"eventId\":\"01JF8M2Q7T3W9K4C6X5B0N1R2D\",\"test\":false,\"recipe\":{\"id\":\"kr.bank.transactions\",\"version\":3},\"parsed\":{\"type\":\"transaction.v1\",\"institution\":\"nh\",\"direction\":\"in\",\"amount\":\"73000\",\"currency\":\"KRW\",\"counterparty\":\"홍길동\",\"balance\":\"123189\",\"accountMask\":\"352-****-4054-93\",\"occurredAt\":\"2026-11-04T23:34:00+09:00\",\"rule\":\"nh-2\",\"ruleVersion\":3,\"confidence\":\"high\",\"dedupeKey\":\"3f1c9a52e7b84d06a1f0c2d95b7e4a18\",\"extra\":{}},\"raw\":{\"type\":\"raw.v1\",\"source\":\"sms\",\"from\":\"15882100\",\"app\":null,\"title\":null,\"text\":\"농협 입금73,000원 11/04 23:34 352-****-4054-93 홍길동 잔액123,189원\",\"receivedAt\":\"2026-11-04T23:34:07+09:00\",\"redacted\":false}}",
+      "signature": "v1=9ff6f6390b604f3731787b3cea2ff281d2d47c07759e98c41cd954ea14b4d72a"
+    },
+    {
+      "name": "a test event, plain letters only",
+      "key": "K7QF2M4X9RTD7Q2F",
+      "timestamp": "1797639247",
+      "body": "{\"schema\":1,\"eventId\":\"01JF8M300000000000000TEST1\",\"test\":true,\"recipe\":null,\"raw\":{\"type\":\"raw.v1\",\"source\":\"sms\",\"from\":\"15882100\",\"app\":null,\"title\":null,\"text\":\"hello\",\"receivedAt\":\"2026-12-19T09:14:07+09:00\",\"redacted\":false}}",
+      "signature": "v1=a8b0a42d885b3c257e0e5dc0250feef708399ccbe35c8e5277a908c2c9d865a5"
+    },
+    {
+      "name": "another key and a later second",
+      "key": "W3HN8BVC5JZPM4XK",
+      "timestamp": "1797639248",
+      "body": "{\"schema\":1,\"eventId\":\"01JF8M300000000000000TEST1\",\"test\":true,\"recipe\":null,\"raw\":{\"type\":\"raw.v1\",\"source\":\"sms\",\"from\":\"15882100\",\"app\":null,\"title\":null,\"text\":\"hello\",\"receivedAt\":\"2026-12-19T09:14:07+09:00\",\"redacted\":false}}",
+      "signature": "v1=0e87af05f71e30ef76658917d961f223b19440cefe29db1be6a93725739720cb"
+    },
+    {
+      "name": "the key pasted with blanks and a line break around it",
+      "key": "  K7QF2M4X9RTD7Q2F \r\n",
+      "timestamp": "1797639247",
+      "body": "{\"schema\":1,\"eventId\":\"01JF8M300000000000000TEST1\",\"test\":true,\"recipe\":null,\"raw\":{\"type\":\"raw.v1\",\"source\":\"sms\",\"from\":\"15882100\",\"app\":null,\"title\":null,\"text\":\"hello\",\"receivedAt\":\"2026-12-19T09:14:07+09:00\",\"redacted\":false}}",
+      "signature": "v1=a8b0a42d885b3c257e0e5dc0250feef708399ccbe35c8e5277a908c2c9d865a5"
+    },
+    {
+      "name": "the key typed in groups of four, as the screen shows it",
+      "key": "K7QF 2M4X\t9RTD 7Q2F",
+      "timestamp": "1797639247",
+      "body": "{\"schema\":1,\"eventId\":\"01JF8M300000000000000TEST1\",\"test\":true,\"recipe\":null,\"raw\":{\"type\":\"raw.v1\",\"source\":\"sms\",\"from\":\"15882100\",\"app\":null,\"title\":null,\"text\":\"hello\",\"receivedAt\":\"2026-12-19T09:14:07+09:00\",\"redacted\":false}}",
+      "signature": "v1=a8b0a42d885b3c257e0e5dc0250feef708399ccbe35c8e5277a908c2c9d865a5"
+    },
+    {
+      "name": "a no-break space is not a blank: it stays part of the key",
+      "key": "K7QF 2M4X9RTD7Q2F",
+      "timestamp": "1797639247",
+      "body": "{\"schema\":1,\"eventId\":\"01JF8M300000000000000TEST1\",\"test\":true,\"recipe\":null,\"raw\":{\"type\":\"raw.v1\",\"source\":\"sms\",\"from\":\"15882100\",\"app\":null,\"title\":null,\"text\":\"hello\",\"receivedAt\":\"2026-12-19T09:14:07+09:00\",\"redacted\":false}}",
+      "signature": "v1=17814987dee008caf9b60bd1d8781318bc11becf965877ad10602e33f2ed12a0"
+    },
+    {
+      "name": "a key with letters outside ASCII is used as UTF-8",
+      "key": "열쇠-K7QF2M4X",
+      "timestamp": "1797639247",
+      "body": "{\"schema\":1,\"eventId\":\"01JF8M300000000000000TEST1\",\"test\":true,\"recipe\":null,\"raw\":{\"type\":\"raw.v1\",\"source\":\"sms\",\"from\":\"15882100\",\"app\":null,\"title\":null,\"text\":\"hello\",\"receivedAt\":\"2026-12-19T09:14:07+09:00\",\"redacted\":false}}",
+      "signature": "v1=954e64b93ec7d56483d562d52be882a041f2197a72626cc38c2e8040faf7921f"
+    }
+  ]
+}

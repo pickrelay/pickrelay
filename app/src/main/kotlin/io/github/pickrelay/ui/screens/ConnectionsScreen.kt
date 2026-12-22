@@ -1,0 +1,147 @@
+package io.github.pickrelay.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.pickrelay.R
+import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.fake.Samples
+import io.github.pickrelay.ui.kit.BoxTone
+import io.github.pickrelay.ui.kit.PickScaffold
+import io.github.pickrelay.ui.kit.ToneBox
+import io.github.pickrelay.ui.kit.TopBar
+import io.github.pickrelay.ui.kit.Txt
+import io.github.pickrelay.ui.kit.count
+import io.github.pickrelay.ui.kit.currentLocale
+import io.github.pickrelay.ui.kit.fill
+import io.github.pickrelay.ui.kit.scaled
+import io.github.pickrelay.ui.kit.t
+import io.github.pickrelay.ui.kit.wordsNeedOwnLine
+import io.github.pickrelay.ui.theme.Pick
+import io.github.pickrelay.ui.theme.Type
+import io.github.pickrelay.ui.theme.ts
+
+// Sample data: how often the app connected to each of its three places in the last 7 days.
+private const val ConnectionsPlaces = 3
+private const val ConnectionsToServer = 38
+private const val ConnectionsToGive = 1
+private const val ConnectionsToRecipes = 7
+
+private val ConnectionsNameStyle = ts(17, 600)
+private val ConnectionsStepStyle = ts(15, line = 1.5)
+
+/**
+ * Screen 19 — where this app connects. The only places the app talks to, how often it did in the last 7 days,
+ * and how to check from outside the app that the app is the real one.
+ */
+@Composable
+fun ConnectionsScreen() {
+    val nav = LocalNav.current
+    val locale = currentLocale
+    val host = Samples.DESTINATION_URL.substringAfter("://").substringBefore('/')
+    val most = maxOf(ConnectionsToServer, ConnectionsToGive, ConnectionsToRecipes)
+    PickScaffold(
+        topBar = { TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Txt(count(R.plurals.links_title, ConnectionsPlaces), style = Type.title, modifier = Modifier.semantics { heading() })
+            Txt(t(R.string.links_sub), style = Type.titleSub, color = Pick.colors.sub)
+        }
+        BoxWithConstraints {
+            // What goes to a place is written under its name, next to the number of times. When that column
+            // would get narrower than twelve letters of the line (14), the line takes the whole width instead,
+            // under the name and the number. Decided once for the three places.
+            val whyBelow = wordsNeedOwnLine(
+                buttons = listOf(ConnectionsToServer, ConnectionsToGive, ConnectionsToRecipes).map { count(R.plurals.links_times, it) },
+                buttonStyle = ConnectionsNameStyle,
+                wordsMin = 14.scaled * 12,
+                width = maxWidth,
+                buttonPadding = 0.dp,
+            )
+            Column {
+                ConnectionsPlace(host, t(R.string.links_dest), ConnectionsToServer, most, sends = true, whyBelow = whyBelow)
+                ConnectionsPlace(t(R.string.links_give), t(R.string.links_give_why), ConnectionsToGive, most, sends = true, whyBelow = whyBelow)
+                ConnectionsPlace(
+                    name = t(R.string.links_recipes),
+                    why = t(R.string.links_recipes_why),
+                    times = ConnectionsToRecipes,
+                    most = most,
+                    sends = false,
+                    whyBelow = whyBelow,
+                )
+            }
+        }
+        ToneBox(tone = BoxTone.Grey, corner = 16.dp, padding = PaddingValues(16.dp), gap = 8.dp) {
+            Txt(t(R.string.links_real), style = ts(17, 700), modifier = Modifier.semantics { heading() })
+            Txt(t(R.string.links_real_why), style = Type.note, color = Pick.colors.sub)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(R.string.links_real_1, R.string.links_real_2, R.string.links_real_3).forEachIndexed { index, step ->
+                    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+                        // The number sits at the end of a column of 20, which grows with the text size.
+                        Box(Modifier.widthIn(min = 20.scaled), contentAlignment = Alignment.TopEnd) {
+                            Txt(
+                                fill("{n}.", locale, "n" to index + 1),
+                                style = ConnectionsStepStyle,
+                                modifier = Modifier.padding(end = 4.scaled),
+                            )
+                        }
+                        Txt(t(step), style = ConnectionsStepStyle, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        Txt(t(R.string.links_watch), style = Type.note, color = Pick.colors.sub)
+    }
+}
+
+/**
+ * A place the app connects to: its name, what goes there, how often, and a bar that shows the same number.
+ *
+ * @param most the number of the busiest place: its bar takes the whole width
+ * @param sends something leaves the phone here (blue); otherwise the app only downloads (grey)
+ * @param whyBelow what goes there is written across the whole width, under the name and the number (large text)
+ */
+@Composable
+private fun ConnectionsPlace(name: String, why: String, times: Int, most: Int, sends: Boolean, whyBelow: Boolean) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Txt(name, style = ConnectionsNameStyle, color = if (sends) Pick.colors.blue else Pick.colors.ink)
+                    if (!whyBelow) Txt(why, style = Type.note, color = Pick.colors.sub)
+                }
+                Txt(count(R.plurals.links_times, times), style = ConnectionsNameStyle)
+            }
+            if (whyBelow) Txt(why, style = Type.note, color = Pick.colors.sub)
+        }
+        // The bar is as long as the place's share of the busiest one; a single connection is a dot.
+        Box(
+            Modifier
+                .widthIn(min = 10.dp)
+                .fillMaxWidth(times.toFloat() / most)
+                .height(10.dp)
+                .background(if (sends) Pick.colors.blue else Pick.colors.barOff, RoundedCornerShape(5.dp)),
+        )
+    }
+}

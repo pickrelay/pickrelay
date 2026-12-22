@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 플레이판에만 있는 것. 권한은 하나도 더하지 않는다(빌드할 때마다 검사한다).
+     폰의 기본 문자 앱이 무엇인지 알아야 그 앱의 알림을 읽지 않는다(notify/NotificationReader). 안드로이드 11부터는
+     보이지 않는 앱의 이름을 알려 주지 않으므로, 문자를 보내는 화면이 있는 앱만 보이게 한다.
+     모든 앱 목록(QUERY_ALL_PACKAGES)이 아니다. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+    </queries>
+</manifest>

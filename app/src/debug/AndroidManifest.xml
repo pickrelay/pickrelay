@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시험판(debug)에만 있는 것: 시안의 화면을 하나씩 열어 보는 목록. 내놓는 앱(release)에는 들어가지 않는다. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <activity
+            android:name=".debug.GalleryActivity"
+            android:exported="true"
+            android:label="@string/debug_gallery_name"
+            android:taskAffinity="${applicationId}.gallery"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

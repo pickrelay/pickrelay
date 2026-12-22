@@ -1,0 +1,37 @@
+plugins {
+    `java-gradle-plugin`
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.release.set(17)
+    options.compilerArgs.add("-Xlint:all,-serial")
+}
+
+dependencies {
+    testImplementation(libs.junit)
+}
+
+tasks.test {
+    // 시험은 저장소에 있는 진짜 파일(brands/default 등)을 읽는다.
+    systemProperty("pickrelay.repoRoot", rootDir.parentFile.absolutePath)
+    inputs.dir(rootDir.parentFile.resolve("brands")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootDir.parentFile.resolve("docs/화면-글.md")).withPathSensitivity(PathSensitivity.NONE)
+    // 라이선스 시험은 third_party/의 글과 NOTICE를 읽는다: 그것만 바뀌어도 시험이 다시 돈다.
+    inputs.dir(rootDir.parentFile.resolve("third_party")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootDir.parentFile.resolve("NOTICE")).withPathSensitivity(PathSensitivity.NONE)
+}
+
+gradlePlugin {
+    plugins {
+        register("pickrelayBuildLogic") {
+            id = "pickrelay.build-logic"
+            implementationClass = "io.github.pickrelay.buildlogic.BuildLogicPlugin"
+        }
+    }
+}

@@ -1,0 +1,45 @@
+{
+  "address-without-https.json": [
+    "/about/issuesUrl oneOf",
+    "/about/issuesUrl pattern",
+    "/about/issuesUrl type"
+  ],
+  "icon-outside-the-brand.json": [
+    "/icon pattern"
+  ],
+  "id-is-an-edition-name.json": [
+    "/id not"
+  ],
+  "id-starts-with-test.json": [
+    "/id not"
+  ],
+  "id-with-dash.json": [
+    "/id pattern"
+  ],
+  "id-with-line-break.json": [
+    "/id not"
+  ],
+  "mail-not-valid.json": [
+    "/about/email format",
+    "/about/email oneOf",
+    "/about/email type"
+  ],
+  "no-default-name.json": [
+    "/name required(default)"
+  ],
+  "no-package-name.json": [
+    "/applicationId minProperties"
+  ],
+  "package-name-not-valid.json": [
+    "/applicationId/direct pattern"
+  ],
+  "schema-2.json": [
+    "/schema const"
+  ],
+  "unknown-edition.json": [
+    "/applicationId additionalProperties(fdroid)"
+  ],
+  "unknown-field.json": [
+    "/ additionalProperties(colour)"
+  ]
+}

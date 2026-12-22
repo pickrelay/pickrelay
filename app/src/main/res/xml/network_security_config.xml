@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  보낼 곳은 이용자가 정한다. 집 안 서버는 http:// 인 때가 많아서 암호화하지 않는 연결도 허락하고(화면은 '암호화하지 않고 보내요'라고 적는다),
+  스스로 만든 인증서를 쓰는 서버를 위해 이용자가 폰에 직접 깐 인증서도 믿는다(docs/화면-설계.md §7).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

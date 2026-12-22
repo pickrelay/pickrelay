@@ -1,0 +1,77 @@
+{
+  "app-name-not-a-package.json": [
+    "/sources/push/0/app pattern"
+  ],
+  "code-in-recipe.json": [
+    "/ additionalProperties(script)"
+  ],
+  "details-without-rule.json": [
+    "/parse minItems"
+  ],
+  "field-by-name-not-number.json": [
+    "/parse/0/fields/amount type"
+  ],
+  "id-with-capital.json": [
+    "/id pattern"
+  ],
+  "id-with-line-break.json": [
+    "/id not"
+  ],
+  "no-english-name.json": [
+    "/name required(en)"
+  ],
+  "original-text-only-but-output-is-details.json": [
+    "/output const"
+  ],
+  "original-text-only-with-rule.json": [
+    "/parse maxItems"
+  ],
+  "pattern-conditional.json": [
+    "/parse/0/pattern not"
+  ],
+  "pattern-possessive.json": [
+    "/parse/0/pattern not"
+  ],
+  "pattern-with-back-reference.json": [
+    "/parse/0/pattern not"
+  ],
+  "pattern-with-look-behind.json": [
+    "/parse/0/pattern not"
+  ],
+  "pattern-with-named-group.json": [
+    "/parse/0/pattern not"
+  ],
+  "reads-nothing.json": [
+    "/sources/push minItems"
+  ],
+  "rule-licence-none.json": [
+    "/parse/0/license enum"
+  ],
+  "rule-sets-what-the-app-fills-in.json": [
+    "/parse/0/set propertyNames(confidence)"
+  ],
+  "rule-under-agpl-in-an-expression.json": [
+    "/parse/0/license enum"
+  ],
+  "rule-under-gpl.json": [
+    "/parse/0/license enum"
+  ],
+  "rule-without-licence.json": [
+    "/parse/0 required(license)"
+  ],
+  "rule-without-reject.json": [
+    "/parse/0 required(reject)"
+  ],
+  "says-where-to-send.json": [
+    "/ additionalProperties(destination)"
+  ],
+  "schema-2.json": [
+    "/schema const"
+  ],
+  "sender-is-a-guess.json": [
+    "/sources/sms/0/basis enum"
+  ],
+  "source-says-where-to-send.json": [
+    "/sources/push/0 additionalProperties(webhook)"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "eventId": "01JF8N5H0V2C4E6G8J0M2P4R71",
+  "test": false,
+  "recipe": null,
+  "raw": {
+    "type": "raw.v1",
+    "source": "push",
+    "from": null,
+    "app": "android",
+    "title": "USB로 충전 중",
+    "text": "옵션을 더 보려면 누르세요.",
+    "receivedAt": "2026-12-19T09:13:00+09:00",
+    "redacted": false
+  }
+}

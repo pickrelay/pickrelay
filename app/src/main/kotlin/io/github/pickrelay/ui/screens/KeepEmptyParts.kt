@@ -1,0 +1,193 @@
+package io.github.pickrelay.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.pickrelay.R
+import io.github.pickrelay.app.Edition
+import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.Route
+import io.github.pickrelay.ui.kit.ForwardChevron
+import io.github.pickrelay.ui.kit.LabelValue
+import io.github.pickrelay.ui.kit.PickScaffold
+import io.github.pickrelay.ui.kit.PrimaryButton
+import io.github.pickrelay.ui.kit.TextButton
+import io.github.pickrelay.ui.kit.Txt
+import io.github.pickrelay.ui.kit.bottomLine
+import io.github.pickrelay.ui.kit.count
+import io.github.pickrelay.ui.kit.dashedBorder
+import io.github.pickrelay.ui.kit.iconGrowth
+import io.github.pickrelay.ui.kit.lineAtTextSize
+import io.github.pickrelay.ui.kit.mustStack
+import io.github.pickrelay.ui.kit.pressable
+import io.github.pickrelay.ui.kit.scaled
+import io.github.pickrelay.ui.kit.t
+import io.github.pickrelay.ui.kit.topLine
+import io.github.pickrelay.ui.theme.Pick
+import io.github.pickrelay.ui.theme.Type
+import io.github.pickrelay.ui.theme.ts
+
+/** How much of the width each of the three empty outlines takes. */
+private val KeepPlaceholderWidths = listOf(0.58f, 0.74f, 0.44f)
+
+private val KeepDaysStyle = ts(16, 600)
+private val KeepChangeStyle = ts(15)
+private val KeepBulletStyle = ts(15, line = 1.5)
+
+/**
+ * Screen 23 — "Saved notifications" right after saving was turned on. Nothing has come yet, so the screen says
+ * what will be kept, what will not, and when to look again. Saving can be turned off and on again here.
+ */
+@Composable
+internal fun KeepEmptyView() {
+    val nav = LocalNav.current
+    var saving by rememberSaveable { mutableStateOf(true) }
+
+    PickScaffold(
+        topColor = Pick.colors.yellow,
+        topBar = {
+            KeepHeader(
+                title = t(if (saving) R.string.saved_start else R.string.saved_off),
+                sub = t(if (saving) R.string.saved_start_sub else R.string.saved_off_sub),
+                announce = true,
+            ) {
+                if (saving) KeepPlaceholders()
+            }
+        },
+        bodyPadding = PaddingValues(start = 24.dp, top = 22.dp, end = 24.dp, bottom = 20.dp),
+        bodyGap = 22.dp,
+        bottomBar = {
+            PrimaryButton(text = t(R.string.common_home), onClick = { nav.backToHome() })
+            TextButton(
+                text = t(if (saving) R.string.saved_turn_off else R.string.saved_turn_on),
+                onClick = { saving = !saving },
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Txt(t(if (saving) R.string.saved_wait else R.string.saved_off_again), style = ts(17, 600, 1.5))
+            Txt(
+                t(if (saving) R.string.saved_wait_why else R.string.saved_off_again_why),
+                style = ts(14, line = 1.5),
+                color = Pick.colors.sub,
+            )
+        }
+        KeepBullets(
+            title = t(R.string.saved_what),
+            items = listOf(t(R.string.saved_what_list), t(R.string.saved_what_changing)),
+        )
+        // The Play edition does not read the texting app's notifications either, so it does not keep them.
+        KeepBullets(
+            title = t(R.string.saved_not),
+            items = if (Edition.isPlay) {
+                listOf(t(R.string.saved_not_self), t(R.string.saved_not_texting_play))
+            } else {
+                listOf(t(R.string.saved_not_self))
+            },
+        )
+        KeepDaysRow(onClick = { nav.go(Route.Settings) })
+    }
+}
+
+/** Three empty outlines where the kept notifications will show up. Dashed means "not yet". Decoration only. */
+@Composable
+private fun KeepPlaceholders() {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp).clearAndSetSemantics { },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        KeepPlaceholderWidths.forEach { part ->
+            Box(Modifier.fillMaxWidth(part).height(30.dp).dashedBorder(Pick.colors.yellowDash, corner = 9.dp))
+        }
+    }
+}
+
+/** A small title and a list of short lines with a dot before each. */
+@Composable
+private fun KeepBullets(title: String, items: List<String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Txt(title, style = Type.section, modifier = Modifier.semantics { heading() })
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            items.forEach { item -> KeepBullet(item) }
+        }
+    }
+}
+
+@Composable
+private fun KeepBullet(text: String) {
+    // The dot stays in the middle of the first line, also when the text takes more lines.
+    val firstLine = 15.scaled * lineAtTextSize(1.5f)
+    // The dot and the room around it grow with the text, so that the dot never crowds the words.
+    val grow = 5.scaled / 5.dp
+    Row {
+        Box(Modifier.width(18.dp * grow).height(firstLine), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.padding(start = 4.dp * grow).size(5.dp * grow).background(Pick.colors.ink, CircleShape))
+        }
+        Txt(text, style = KeepBulletStyle, modifier = Modifier.weight(1f))
+    }
+}
+
+/** How long kept notifications stay, and the way to the settings, where that is changed. */
+@Composable
+private fun KeepDaysRow(onClick: () -> Unit) {
+    val label = count(R.plurals.saved_days, KeepDays, "days" to KeepDays)
+    val change = t(R.string.saved_days_change)
+    val line = Pick.colors.line
+    BoxWithConstraints {
+        // The arrow and the room before it take 10 + 12 of the row.
+        val stacked = mustStack(
+            pairs = listOf(label to change),
+            firstStyle = KeepDaysStyle,
+            secondStyle = KeepChangeStyle,
+            width = maxWidth - 10.dp * iconGrowth - 12.dp,
+            gap = 12.scaled,
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pressable(onClick = onClick)
+                .topLine(line)
+                .bottomLine(line)
+                .heightIn(min = 52.dp)
+                // 9 above and below, and 1 more for each line, which takes room in the design.
+                .padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LabelValue(
+                modifier = Modifier.weight(1f),
+                stacked = stacked,
+                label = { Txt(label, style = KeepDaysStyle) },
+                value = {
+                    // At the end of the row; under the label it starts where the label starts.
+                    Box(Modifier.fillMaxWidth(), contentAlignment = if (stacked) Alignment.CenterStart else Alignment.CenterEnd) {
+                        Txt(change, style = KeepChangeStyle, color = Pick.colors.sub)
+                    }
+                },
+            )
+            ForwardChevron()
+        }
+    }
+}

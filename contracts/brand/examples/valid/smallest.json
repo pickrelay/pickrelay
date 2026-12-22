@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "example",
+  "name": {
+    "default": "Example Relay"
+  },
+  "applicationId": {
+    "direct": "com.example.relay",
+    "play": "com.example.relay.play"
+  },
+  "icon": "icon"
+}

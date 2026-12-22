@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "eventId": "01JF8M2Q7T3W9K4C6X5B0N1R2E",
+  "test": false,
+  "recipe": {
+    "id": "kr.bank.transactions",
+    "version": 3
+  },
+  "parsed": {
+    "type": "transaction.v1",
+    "institution": "nh",
+    "direction": "in",
+    "amount": "73000",
+    "currency": "KRW",
+    "counterparty": "홍길동",
+    "balance": "123189",
+    "accountMask": "352-****-4054-93",
+    "occurredAt": "2026-11-04T23:34:00+09:00",
+    "rule": "nh-2",
+    "ruleVersion": 3,
+    "confidence": "high",
+    "dedupeKey": "3f1c9a52e7b84d06a1f0c2d95b7e4a18",
+    "extra": {}
+  }
+}

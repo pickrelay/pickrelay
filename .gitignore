@@ -12,6 +12,7 @@ secrets/
 
 # 안드로이드 · Gradle
 .gradle/
+.kotlin/
 build/
 local.properties
 captures/
@@ -21,6 +22,9 @@ captures/
 *.dex
 .externalNativeBuild/
 .cxx/
+# 자바가 멈췄을 때 남기는 기록(이 컴퓨터의 경로가 들어 있다)
+hs_err_pid*.log
+replay_pid*.log
 
 # IDE
 .idea/

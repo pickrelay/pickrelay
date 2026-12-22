@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱이 글을 가진 언어. 안드로이드 13부터 폰의 '앱 언어' 설정에 이 목록이 나온다. 언어를 더하면 여기에도 적는다. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="ko" />
+</locale-config>

@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {"id": "no-year-same-minute", "sms": {"month": 3, "day": 15, "hour": 14, "minute": 20}, "receivedAt": "2027-03-15T14:20:40+09:00", "expect": "202703151420"},
+    {"id": "no-year-sent-dec-31-arrived-jan-1", "sms": {"month": 12, "day": 31, "hour": 22, "minute": 47}, "receivedAt": "2027-01-01T01:12:00+09:00", "expect": "202612312247"},
+    {"id": "no-year-sent-jan-1-arrived-dec-31", "sms": {"month": 1, "day": 1, "hour": 0, "minute": 10}, "receivedAt": "2026-12-31T23:50:00+09:00", "expect": "202701010010"},
+    {"id": "no-year-arrived-in-utc", "sms": {"month": 1, "day": 1, "hour": 8, "minute": 0}, "receivedAt": "2026-12-31T23:30:00Z", "expect": "202701010800"},
+    {"id": "no-year-arrived-with-other-offset", "sms": {"month": 5, "day": 5, "hour": 5, "minute": 5}, "receivedAt": "2027-05-04T20:05:00-05:00", "expect": "202705050505"},
+    {"id": "no-year-next-morning", "sms": {"month": 7, "day": 1, "hour": 9, "minute": 0}, "receivedAt": "2027-06-30T21:00:00+09:00", "expect": "202707010900"},
+    {"id": "no-year-36-hours-before", "sms": {"month": 6, "day": 10, "hour": 12, "minute": 0}, "receivedAt": "2027-06-12T00:00:00+09:00", "expect": "202706101200"},
+    {"id": "no-year-36-hours-and-a-minute-before", "sms": {"month": 6, "day": 10, "hour": 11, "minute": 59}, "receivedAt": "2027-06-12T00:00:00+09:00", "expect": null},
+    {"id": "no-year-36-hours-after", "sms": {"month": 6, "day": 13, "hour": 12, "minute": 0}, "receivedAt": "2027-06-12T00:00:00+09:00", "expect": "202706131200"},
+    {"id": "no-year-36-hours-and-a-minute-after", "sms": {"month": 6, "day": 13, "hour": 12, "minute": 1}, "receivedAt": "2027-06-12T00:00:00+09:00", "expect": null},
+    {"id": "no-year-two-days-late", "sms": {"month": 12, "day": 30, "hour": 8, "minute": 0}, "receivedAt": "2027-01-01T00:00:00+09:00", "expect": null},
+    {"id": "year-printed", "sms": {"year": 2027, "month": 4, "day": 2, "hour": 9, "minute": 30}, "receivedAt": "2027-04-02T09:31:00+09:00", "expect": "202704020930"},
+    {"id": "year-printed-a-year-off", "sms": {"year": 2026, "month": 4, "day": 2, "hour": 9, "minute": 30}, "receivedAt": "2027-04-02T09:31:00+09:00", "expect": null},
+    {"id": "year-printed-next-year-just-after-midnight", "sms": {"year": 2027, "month": 1, "day": 1, "hour": 0, "minute": 35}, "receivedAt": "2026-12-31T23:40:00+09:00", "expect": "202701010035"},
+    {"id": "year-printed-last-year-just-after-midnight", "sms": {"year": 2026, "month": 1, "day": 1, "hour": 0, "minute": 35}, "receivedAt": "2026-12-31T23:40:00+09:00", "expect": null},
+    {"id": "year-printed-arrived-in-utc", "sms": {"year": 2027, "month": 1, "day": 1, "hour": 0, "minute": 15}, "receivedAt": "2026-12-31T15:20:00Z", "expect": "202701010015"},
+    {"id": "feb-29-in-a-leap-year", "sms": {"month": 2, "day": 29, "hour": 7, "minute": 15}, "receivedAt": "2028-02-29T07:20:00+09:00", "expect": "202802290715"},
+    {"id": "feb-29-near-a-year-without-it", "sms": {"month": 2, "day": 29, "hour": 7, "minute": 15}, "receivedAt": "2027-03-01T07:20:00+09:00", "expect": null},
+    {"id": "feb-29-printed-year-without-it", "sms": {"year": 2027, "month": 2, "day": 29, "hour": 7, "minute": 15}, "receivedAt": "2027-03-01T07:20:00+09:00", "expect": null},
+    {"id": "apr-31", "sms": {"month": 4, "day": 31, "hour": 10, "minute": 0}, "receivedAt": "2027-05-01T10:00:00+09:00", "expect": null},
+    {"id": "month-13", "sms": {"month": 13, "day": 1, "hour": 10, "minute": 0}, "receivedAt": "2027-01-01T10:00:00+09:00", "expect": null},
+    {"id": "day-0", "sms": {"month": 6, "day": 0, "hour": 10, "minute": 0}, "receivedAt": "2027-06-01T10:00:00+09:00", "expect": null},
+    {"id": "hour-24", "sms": {"month": 6, "day": 1, "hour": 24, "minute": 0}, "receivedAt": "2027-06-01T10:00:00+09:00", "expect": null},
+    {"id": "minute-60", "sms": {"month": 6, "day": 1, "hour": 10, "minute": 60}, "receivedAt": "2027-06-01T10:00:00+09:00", "expect": null}
+  ]
+}

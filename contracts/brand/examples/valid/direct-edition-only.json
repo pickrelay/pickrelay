@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "depositrelay",
+  "name": {
+    "default": "Deposit Relay"
+  },
+  "applicationId": {
+    "direct": "com.example.depositrelay"
+  },
+  "icon": "icon"
+}

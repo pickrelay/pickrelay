@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only in debug builds: the second icon, which opens the list of design screens. Not part of the app's own screens. -->
+<resources>
+    <string name="debug_gallery_name">PickRelay screens</string>
+    <string name="debug_gallery_title">Design screens</string>
+    <string name="debug_gallery_sub">The numbers are the numbers of the design. Each one opens as it was drawn, with sample data. Back returns here.</string>
+    <string name="debug_gallery_others">Screens the design has no picture of</string>
+    <string name="debug_gallery_dark">dark</string>
+    <string name="debug_gallery_large">largest text</string>
+    <string name="debug_gallery_english">English</string>
+    <string name="debug_gallery_korean">Korean</string>
+</resources>

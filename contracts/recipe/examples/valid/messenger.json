@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "global.messenger.chat",
+  "version": 1,
+  "name": {
+    "ko": "메신저 알림",
+    "en": "Messenger notifications"
+  },
+  "description": {
+    "ko": "고른 대화방의 알림만 받은 글 그대로 보내요.",
+    "en": "Sends notifications from the chats you choose, as they arrive."
+  },
+  "country": [],
+  "category": "messages",
+  "readiness": "raw",
+  "sources": {
+    "push": [
+      {
+        "app": "com.kakao.talk",
+        "label": "카카오톡",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      }
+    ]
+  },
+  "parse": [],
+  "output": "raw.v1"
+}

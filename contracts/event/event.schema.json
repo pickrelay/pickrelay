@@ -1,0 +1,485 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pickrelay:contract:event:1",
+  "title": "PickRelay event, schema 1",
+  "description": "One text or app notification, as the app sends it to the server the person entered. Receivers must ignore fields they do not know. When `parsed.type` is a type a receiver does not know, it uses `raw`.",
+  "type": "object",
+  "required": [
+    "schema",
+    "eventId",
+    "test",
+    "recipe"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "parsed"
+      ]
+    },
+    {
+      "required": [
+        "raw"
+      ]
+    }
+  ],
+  "allOf": [
+    {
+      "description": "Details come from a recipe rule, so an event chosen by hand has none.",
+      "if": {
+        "required": [
+          "recipe"
+        ],
+        "properties": {
+          "recipe": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "parsed"
+          ]
+        }
+      }
+    },
+    {
+      "description": "The original text may be left out only when the details are of a shape this version defines. A shape added later always travels with the original text, so that older servers still have something to use.",
+      "if": {
+        "not": {
+          "required": [
+            "raw"
+          ]
+        }
+      },
+      "then": {
+        "properties": {
+          "parsed": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "transaction.v1",
+                  "message.v1"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "schema": {
+      "description": "Version of this envelope. A change that removes a field or changes a meaning gets a new number.",
+      "const": 1
+    },
+    "eventId": {
+      "description": "Identifies this text or notification. It stays the same when the app sends the same one again, so a server can drop repeats. A ULID.",
+      "type": "string",
+      "pattern": "^[0-7][0-9A-HJKMNP-TV-Z]{25}$",
+      "$ref": "#/$defs/oneLine"
+    },
+    "test": {
+      "description": "True for a made-up event sent by \"Send a test\". A server should not store it as a real one.",
+      "type": "boolean"
+    },
+    "recipe": {
+      "description": "The recipe that chose this event, or null when the person chose the sender or app by hand.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "version"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z]{2,10}(\\.[a-z0-9]+){1,4}$",
+              "$ref": "#/$defs/oneLine"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      ]
+    },
+    "parsed": {
+      "$ref": "#/$defs/parsed"
+    },
+    "raw": {
+      "$ref": "#/$defs/raw"
+    }
+  },
+  "$defs": {
+    "decimal": {
+      "description": "A number written as text, so that no digit is lost: \"73000\", \"12.50\". No sign, no thousands separator.",
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)?$",
+      "$ref": "#/$defs/oneLine"
+    },
+    "signedDecimal": {
+      "description": "Like decimal, but may start with a minus sign (an overdrawn balance).",
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "$ref": "#/$defs/oneLine"
+    },
+    "time": {
+      "description": "A moment with its offset from UTC: 2026-11-04T23:34:00+09:00.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$",
+      "$ref": "#/$defs/oneLine"
+    },
+    "parsed": {
+      "description": "The details a recipe rule took out of the text. `type` says which shape it is.",
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*\\.v[1-9][0-9]*$",
+          "$ref": "#/$defs/oneLine"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "transaction.v1"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/transaction.v1"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "message.v1"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/message.v1"
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "raw.v1"
+              }
+            }
+          },
+          "then": false
+        }
+      ]
+    },
+    "transaction.v1": {
+      "description": "Money that came in, went out or was paid. Every field holds what the text says, never a guess: a field the text does not give is null.",
+      "type": "object",
+      "required": [
+        "type",
+        "institution",
+        "direction",
+        "amount",
+        "currency",
+        "counterparty",
+        "balance",
+        "accountMask",
+        "occurredAt",
+        "rule",
+        "ruleVersion",
+        "confidence",
+        "dedupeKey",
+        "extra"
+      ],
+      "properties": {
+        "type": {
+          "const": "transaction.v1"
+        },
+        "institution": {
+          "description": "Short name of the bank or card company, as the recipe names it: \"nh\".",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$",
+          "$ref": "#/$defs/oneLine"
+        },
+        "direction": {
+          "description": "in = money came in, out = money went out, payment = paid with a card or a wallet.",
+          "enum": [
+            "in",
+            "out",
+            "payment"
+          ]
+        },
+        "amount": {
+          "$ref": "#/$defs/decimal"
+        },
+        "currency": {
+          "description": "ISO 4217 code.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "$ref": "#/$defs/oneLine"
+        },
+        "counterparty": {
+          "description": "The other side exactly as the text shows it: the sender for money in, the receiver for money out. It may be a person, a company or a memo; nobody judges which.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "balance": {
+          "description": "The balance after this transaction, or null when the text has none or hides it.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/signedDecimal"
+            }
+          ]
+        },
+        "accountMask": {
+          "description": "The account or card number as the text shows it, usually partly hidden: \"352-****-4054-93\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "occurredAt": {
+          "description": "When it happened according to the text. Texts carry no year: the year comes from the time of receipt. Null when the text has no time.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/time"
+            }
+          ]
+        },
+        "rule": {
+          "description": "The recipe rule that made this result.",
+          "type": "string",
+          "minLength": 1
+        },
+        "ruleVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "confidence": {
+          "description": "high = the rule was checked against real texts; low = the rule is a draft that was not.",
+          "enum": [
+            "high",
+            "low"
+          ]
+        },
+        "dedupeKey": {
+          "description": "The same for a text and an app notification about the same transaction, so that a server can keep one. Made from the institution, account, direction, amount, time to the minute and balance. Null when it cannot be made.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "extra": {
+          "description": "Fields only some banks have (fee, memo, branch). Names may be added at any time.",
+          "type": "object"
+        }
+      }
+    },
+    "message.v1": {
+      "description": "A chat message from a messenger app.",
+      "type": "object",
+      "required": [
+        "type",
+        "app",
+        "room",
+        "sender",
+        "title",
+        "text",
+        "receivedAt",
+        "extra"
+      ],
+      "properties": {
+        "type": {
+          "const": "message.v1"
+        },
+        "app": {
+          "$ref": "#/$defs/appName"
+        },
+        "room": {
+          "description": "Name of the chat room, or null for a one-to-one chat.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sender": {
+          "description": "Who wrote it, as the notification shows it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "The title of the notification, unchanged.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "receivedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "extra": {
+          "type": "object"
+        }
+      }
+    },
+    "raw": {
+      "description": "The text or notification as it arrived (raw.v1).",
+      "type": "object",
+      "required": [
+        "type",
+        "source",
+        "from",
+        "app",
+        "title",
+        "text",
+        "receivedAt",
+        "redacted"
+      ],
+      "properties": {
+        "type": {
+          "const": "raw.v1"
+        },
+        "source": {
+          "description": "sms = a text, push = an app notification.",
+          "enum": [
+            "sms",
+            "push"
+          ]
+        },
+        "from": {
+          "description": "For a text: the sender's number or name as the phone shows it; null in the rare case the phone gives none. Always null for an app notification.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "app": {
+          "description": "For an app notification: the package name of the app. Null for a text.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/appName"
+            }
+          ]
+        },
+        "title": {
+          "description": "Title of the notification. Null for a text.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "The body. Null when Android hid the content (see redacted).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "receivedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "redacted": {
+          "description": "True when Android hid the content of the notification. Such an alert is still sent.",
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "const": "sms"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "app": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "const": "push"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "app": {
+                "type": "string"
+              },
+              "from": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "appName": {
+      "description": "The package name Android gives for the app, unchanged. Usually like com.example.app; Android's own notifications come from \"android\".",
+      "type": "string",
+      "minLength": 1
+    },
+    "oneLine": {
+      "description": "No line break anywhere. Some regular-expression engines let \"$\" match just before a line break at the end of a text; this closes that gap for every engine.",
+      "not": {
+        "pattern": "[\\r\\n]"
+      }
+    }
+  }
+}

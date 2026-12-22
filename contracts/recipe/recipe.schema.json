@@ -1,0 +1,508 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pickrelay:contract:recipe:1",
+  "title": "PickRelay recipe, schema 1",
+  "description": "A recipe describes what to read (senders, apps) and how to take details out of the text. It is a description, never code, and it can never say where to send: a field this schema does not name is an error. This is the bundled shape: one file holds the whole recipe.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "name",
+    "country",
+    "category",
+    "readiness",
+    "sources",
+    "parse",
+    "output"
+  ],
+  "properties": {
+    "schema": {
+      "description": "Version of this file shape. An app skips recipes whose number it does not know.",
+      "const": 1
+    },
+    "id": {
+      "description": "Goes out with every event, so it never changes once published: kr.bank.transactions.",
+      "type": "string",
+      "pattern": "^[a-z]{2,10}(\\.[a-z0-9]+){1,4}$",
+      "$ref": "#/$defs/oneLine"
+    },
+    "version": {
+      "description": "Goes up by one with every change of this recipe.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "$ref": "#/$defs/localized"
+    },
+    "description": {
+      "$ref": "#/$defs/localized"
+    },
+    "country": {
+      "description": "ISO 3166-1 codes of the countries this recipe is for. An empty list means every country.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$",
+        "$ref": "#/$defs/oneLine"
+      },
+      "uniqueItems": true
+    },
+    "category": {
+      "description": "What kind of thing it reads: transactions, payments, messages. One lower-case word.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*$",
+      "$ref": "#/$defs/oneLine"
+    },
+    "readiness": {
+      "$ref": "#/$defs/readiness"
+    },
+    "institutions": {
+      "description": "The banks or companies the sources belong to, with the names the screens show.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/institutionId"
+          },
+          "name": {
+            "$ref": "#/$defs/localized"
+          },
+          "howToTurnOn": {
+            "description": "How to turn on the notifications in this institution's own app, in a sentence or two.",
+            "$ref": "#/$defs/localized"
+          }
+        }
+      }
+    },
+    "sources": {
+      "description": "Where the recipe reads. Adding a source to a published recipe is never applied silently: the app asks the person first.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "sms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/smsSource"
+          },
+          "minItems": 1
+        },
+        "push": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pushSource"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "parse": {
+      "description": "Rules that take details out of a text. Empty when the recipe only passes the original text on.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/rule"
+      }
+    },
+    "numberFormat": {
+      "description": "How this country writes numbers in such texts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group",
+        "decimal"
+      ],
+      "properties": {
+        "group": {
+          "description": "Thousands separator, or null.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1
+        },
+        "decimal": {
+          "description": "Decimal separator, or null when amounts have no decimals.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1
+        }
+      }
+    },
+    "output": {
+      "description": "The shape of `parsed` in the events this recipe makes. raw.v1 means: only the original text.",
+      "enum": [
+        "transaction.v1",
+        "message.v1",
+        "raw.v1"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "description": "A recipe that only passes the original text on has no rules, and the other way round.",
+      "if": {
+        "required": [
+          "readiness"
+        ],
+        "properties": {
+          "readiness": {
+            "const": "raw"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parse": {
+            "maxItems": 0
+          },
+          "output": {
+            "const": "raw.v1"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "parse": {
+            "minItems": 1
+          },
+          "output": {
+            "enum": [
+              "transaction.v1",
+              "message.v1"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "localized": {
+      "description": "A text per language. English is always there; it is shown when the phone's language is missing.",
+      "type": "object",
+      "required": [
+        "en"
+      ],
+      "propertyNames": {
+        "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+        "$ref": "#/$defs/oneLine"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "readiness": {
+      "description": "raw = the original text is passed on; draft = there is a rule, not yet checked against real texts; parsed = details are taken out by a checked rule.",
+      "enum": [
+        "raw",
+        "draft",
+        "parsed"
+      ]
+    },
+    "basis": {
+      "description": "How this sender or app name is known: device = seen on a real phone, play = confirmed on Google Play, public = from a public source. Guesses are not allowed.",
+      "enum": [
+        "device",
+        "play",
+        "public"
+      ]
+    },
+    "institutionId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,39}$",
+      "$ref": "#/$defs/oneLine"
+    },
+    "androidPackage": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$",
+      "$ref": "#/$defs/oneLine"
+    },
+    "filter": {
+      "description": "Words that pick the texts this recipe needs. It is not a limit of the app: the person can turn on more on the screen of that sender or app.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "include": {
+          "description": "The text must contain at least one of these.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "exclude": {
+          "description": "The text must contain none of these.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "smsSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "senderMatch",
+        "label",
+        "basis"
+      ],
+      "properties": {
+        "from": {
+          "description": "The sender: a number without dashes, or a sender name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "senderMatch": {
+          "description": "exact = the sender as it is; dltHeader = the letter names used in India; prefixTag = the signature in brackets at the start of the text, used in China.",
+          "enum": [
+            "exact",
+            "dltHeader",
+            "prefixTag"
+          ]
+        },
+        "label": {
+          "description": "A short name for lists.",
+          "type": "string",
+          "minLength": 1
+        },
+        "basis": {
+          "$ref": "#/$defs/basis"
+        },
+        "institution": {
+          "$ref": "#/$defs/institutionId"
+        },
+        "readiness": {
+          "$ref": "#/$defs/readiness"
+        },
+        "filter": {
+          "$ref": "#/$defs/filter"
+        }
+      }
+    },
+    "pushSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "app",
+        "label",
+        "title",
+        "basis",
+        "signingCertSha256",
+        "until",
+        "replacedBy"
+      ],
+      "properties": {
+        "app": {
+          "$ref": "#/$defs/androidPackage"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "description": "For apps that carry many channels (KakaoTalk, LINE): only notifications with this title. Null = every title.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "basis": {
+          "$ref": "#/$defs/basis"
+        },
+        "signingCertSha256": {
+          "description": "Fingerprint of the certificate the real app is signed with, to tell it from a fake. Null when not known.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "$ref": "#/$defs/oneLine"
+            }
+          ]
+        },
+        "until": {
+          "description": "The day this app stops being used, when it is being replaced. Null otherwise.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "format": "date"
+            }
+          ]
+        },
+        "replacedBy": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/androidPackage"
+            }
+          ]
+        },
+        "institution": {
+          "$ref": "#/$defs/institutionId"
+        },
+        "readiness": {
+          "$ref": "#/$defs/readiness"
+        },
+        "filter": {
+          "$ref": "#/$defs/filter"
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "via",
+        "pattern",
+        "fields",
+        "reject",
+        "pii",
+        "source",
+        "license"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$",
+          "$ref": "#/$defs/oneLine"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "institution": {
+          "$ref": "#/$defs/institutionId"
+        },
+        "via": {
+          "description": "Which kind of source this rule reads.",
+          "type": "array",
+          "items": {
+            "enum": [
+              "sms",
+              "push"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "pattern": {
+          "description": "A regular expression in the RE2 syntax, so that it runs the same in every engine and never runs slow. Groups are counted, not named: no look-ahead, no look-behind, no back-reference, no named group, no possessive or conditional form. The schema catches the common mistakes; the test of the project also compiles every pattern with RE2.",
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "pattern": "\\(\\?(<[=!]|[=!]|P?<[A-Za-z_]|P=|>|\\(|#|')|\\\\[1-9]|\\\\[kg]|(^|[^\\\\])[*+?}]\\+"
+          }
+        },
+        "fields": {
+          "description": "Which group of the pattern holds which field: {\"amount\": 1}.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/fieldName"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "set": {
+          "description": "Fields that are the same for every text this rule matches: {\"direction\": \"in\", \"currency\": \"KRW\"}.",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/fieldName"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "reject": {
+          "description": "Words of texts this rule must not take (cancelled, refused, refunded). Always written, even when empty.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "pii": {
+          "description": "Which field holds a name, a phone number or an address. Used to hide them when a format is contributed.",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/fieldName"
+          },
+          "additionalProperties": {
+            "enum": [
+              "name",
+              "phone",
+              "address",
+              "account"
+            ]
+          }
+        },
+        "source": {
+          "description": "Where the rule comes from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "license": {
+          "description": "SPDX name of the licence of the rule. Only licences on this list are taken; a new one is added after review. Rules under GPL or AGPL, or without a licence, are never taken.",
+          "enum": [
+            "Apache-2.0",
+            "MIT",
+            "BSD-2-Clause",
+            "BSD-3-Clause",
+            "ISC",
+            "0BSD",
+            "CC0-1.0",
+            "Unlicense"
+          ]
+        }
+      }
+    },
+    "fieldName": {
+      "description": "A field of the output. Names the app fills in by itself cannot be set by a rule.",
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*$",
+      "not": {
+        "enum": [
+          "type",
+          "rule",
+          "ruleVersion",
+          "confidence",
+          "dedupeKey",
+          "extra"
+        ]
+      },
+      "$ref": "#/$defs/oneLine"
+    },
+    "oneLine": {
+      "description": "No line break anywhere. Some regular-expression engines let \"$\" match just before a line break at the end of a text; this closes that gap for every engine.",
+      "not": {
+        "pattern": "[\\r\\n]"
+      }
+    }
+  }
+}

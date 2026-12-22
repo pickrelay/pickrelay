@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "id": "kr.bank.transactions",
+  "version": 3,
+  "name": {
+    "ko": "은행 거래내역 저장",
+    "en": "Bank transactions"
+  },
+  "country": [
+    "KR"
+  ],
+  "category": "transactions",
+  "readiness": "parsed",
+  "institutions": [
+    {
+      "id": "nh",
+      "name": {
+        "ko": "농협은행",
+        "en": "NH Bank"
+      },
+      "howToTurnOn": {
+        "en": "In the NH app, open Settings, then Notifications, and turn on deposit and withdrawal alerts.",
+        "ko": "NH 앱의 설정에서 알림을 열고 입출금 알림을 켜세요."
+      }
+    },
+    {
+      "id": "ibk",
+      "name": {
+        "ko": "IBK기업은행",
+        "en": "IBK"
+      }
+    }
+  ],
+  "sources": {
+    "sms": [
+      {
+        "from": "15882100",
+        "senderMatch": "exact",
+        "label": "농협",
+        "basis": "device",
+        "institution": "nh",
+        "filter": {
+          "include": [
+            "입금",
+            "출금"
+          ]
+        }
+      }
+    ],
+    "push": [
+      {
+        "app": "nh.smart.banking",
+        "label": "NH스마트뱅킹",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null,
+        "institution": "nh",
+        "readiness": "raw"
+      },
+      {
+        "app": "com.ibk.android.ionebank",
+        "label": "i-ONE Bank",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null,
+        "institution": "ibk",
+        "readiness": "raw"
+      }
+    ]
+  },
+  "parse": [
+    {
+      "id": "nh-2",
+      "version": 3,
+      "institution": "nh",
+      "via": [
+        "sms"
+      ],
+      "pattern": "^(농협)?(?(1)입금|출금) ?([0-9,]+)원",
+      "fields": {
+        "amount": 1,
+        "month": 2,
+        "day": 3,
+        "hour": 4,
+        "minute": 5,
+        "accountMask": 6,
+        "counterparty": 7,
+        "balance": 8
+      },
+      "set": {
+        "direction": "in",
+        "currency": "KRW"
+      },
+      "reject": [
+        "입금취소"
+      ],
+      "pii": {
+        "counterparty": "name",
+        "accountMask": "account"
+      },
+      "source": "PickRelay 문서의 예시 글로 만든 본보기",
+      "license": "Apache-2.0"
+    }
+  ],
+  "numberFormat": {
+    "group": ",",
+    "decimal": null
+  },
+  "output": "transaction.v1"
+}

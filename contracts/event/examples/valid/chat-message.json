@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "eventId": "01JF8N5H0V2C4E6G8J0M2P4R6X",
+  "test": false,
+  "recipe": {
+    "id": "global.messenger.chat",
+    "version": 2
+  },
+  "parsed": {
+    "type": "message.v1",
+    "app": "com.kakao.talk",
+    "room": "토요 등산 모임",
+    "sender": "김민지",
+    "title": "토요 등산 모임",
+    "text": "이번 주는 쉬어 갑니다",
+    "receivedAt": "2026-12-19T18:31:00+09:00",
+    "extra": {}
+  },
+  "raw": {
+    "type": "raw.v1",
+    "source": "push",
+    "from": null,
+    "app": "com.kakao.talk",
+    "title": "토요 등산 모임",
+    "text": "김민지 : 이번 주는 쉬어 갑니다",
+    "receivedAt": "2026-12-19T18:31:00+09:00",
+    "redacted": false
+  }
+}

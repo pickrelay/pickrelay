@@ -1,0 +1,16 @@
+PickRelay · 픽릴레이
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+This product bundles third-party work under its own licence:
+
+- IBM Plex Sans KR
+  Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+  SIL Open Font License, Version 1.1 — third_party/ibm-plex/LICENSE.txt
+
+- RE2/J (https://github.com/google/re2j)
+  Copyright (c) 2009 The Go Authors. All rights reserved.
+  BSD-style licence of the Go project — third_party/re2j/LICENSE
+
+- Public Suffix List, put into the app by OkHttp as PublicSuffixDatabase.list
+  Source: https://publicsuffix.org/list/
+  Mozilla Public License, Version 2.0 (https://mozilla.org/MPL/2.0/) — third_party/publicsuffix/README.md

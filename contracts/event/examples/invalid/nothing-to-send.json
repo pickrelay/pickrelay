@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "eventId": "01JF8M2Q7T3W9K4C6X5B0N1R2D",
+  "test": false,
+  "recipe": {
+    "id": "kr.bank.transactions",
+    "version": 3
+  }
+}

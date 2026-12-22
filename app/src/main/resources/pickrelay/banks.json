@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "banks": [
+    {"code": "nh", "label": "농협", "sender": "15882100", "alsoFrom": [], "apps": ["nh.smart.nhcok"]},
+    {"code": "kb", "label": "국민", "sender": "15889999", "alsoFrom": ["16449999"], "apps": ["com.kbstar.kbbank"]},
+    {"code": "woori", "label": "우리", "sender": "15885000", "alsoFrom": [], "apps": ["com.wooribank.smart.npib"]},
+    {"code": "ibk", "label": "기업", "sender": "15662566", "alsoFrom": [], "apps": []}
+  ]
+}

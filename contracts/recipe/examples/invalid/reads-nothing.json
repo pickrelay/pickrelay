@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "kr.card.payments",
+  "version": 1,
+  "name": {
+    "ko": "카드 결제 내역",
+    "en": "Card payments"
+  },
+  "country": [
+    "KR"
+  ],
+  "category": "payments",
+  "readiness": "raw",
+  "sources": {
+    "push": []
+  },
+  "parse": [],
+  "output": "raw.v1"
+}

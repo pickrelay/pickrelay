@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "eventId": "01JF8N5H0V2C4E6G8J0M2P4R6Y",
+  "test": false,
+  "recipe": {
+    "id": "kr.shop.orders",
+    "version": 1
+  },
+  "parsed": {
+    "type": "order.v1",
+    "shop": "스마트스토어센터",
+    "items": 1
+  },
+  "raw": {
+    "type": "raw.v1",
+    "source": "push",
+    "from": null,
+    "app": "com.example.seller",
+    "title": "새 주문",
+    "text": "새 주문이 들어왔습니다. 홍길동 외 1건",
+    "receivedAt": "2026-12-19T10:00:00+09:00",
+    "redacted": false
+  },
+  "addedLater": "a field this version does not know"
+}

@@ -1,0 +1,59 @@
+{
+  "amount-as-number.json": [
+    "/parsed/amount not",
+    "/parsed/amount type"
+  ],
+  "amount-with-comma.json": [
+    "/parsed/amount pattern"
+  ],
+  "balance-left-out.json": [
+    "/parsed required(balance)"
+  ],
+  "currency-lower-case.json": [
+    "/parsed/currency pattern"
+  ],
+  "details-without-recipe.json": [
+    "/ not"
+  ],
+  "direction-unknown.json": [
+    "/parsed/direction enum"
+  ],
+  "event-id-not-ulid.json": [
+    "/eventId pattern"
+  ],
+  "event-id-with-line-break.json": [
+    "/eventId not"
+  ],
+  "nothing-to-send.json": [
+    "/ required(parsed)",
+    "/ required(raw)"
+  ],
+  "notification-with-sender.json": [
+    "/raw/from type"
+  ],
+  "notification-without-app.json": [
+    "/raw/app type"
+  ],
+  "original-text-in-details.json": [
+    "/parsed false"
+  ],
+  "recipe-missing.json": [
+    "/ required(recipe)"
+  ],
+  "schema-2.json": [
+    "/schema const"
+  ],
+  "shape-added-later-without-original-text.json": [
+    "/parsed/type enum"
+  ],
+  "test-flag-missing.json": [
+    "/ required(test)"
+  ],
+  "text-with-app.json": [
+    "/raw/app type"
+  ],
+  "time-without-offset.json": [
+    "/raw/receivedAt format",
+    "/raw/receivedAt pattern"
+  ]
+}
