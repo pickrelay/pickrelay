@@ -7,6 +7,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -21,14 +23,18 @@ import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
 import io.github.pickrelay.app.DestinationStart
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Route
 import io.github.pickrelay.fake.SampleTime
+import io.github.pickrelay.send.Fail
+import io.github.pickrelay.send.Tested
 import io.github.pickrelay.ui.kit.LaterButton
 import io.github.pickrelay.ui.kit.PickInput
 import io.github.pickrelay.ui.kit.PickScaffold
 import io.github.pickrelay.ui.kit.PrimaryButton
 import io.github.pickrelay.ui.kit.StepBars
 import io.github.pickrelay.ui.kit.TextButton
+import io.github.pickrelay.ui.kit.Times
 import io.github.pickrelay.ui.kit.Tone
 import io.github.pickrelay.ui.kit.TopBar
 import io.github.pickrelay.ui.kit.Txt
@@ -39,6 +45,7 @@ import io.github.pickrelay.ui.theme.Type
 import io.github.pickrelay.ui.theme.ts
 import java.text.NumberFormat
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** How long the acted-out test shows "sending". */
 private const val TestMillis = 700L
@@ -55,13 +62,46 @@ private const val TestMillis = 700L
 fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Boolean = false) {
     val nav = LocalNav.current
     val locale = currentLocale
-    val state = rememberSaveable(saver = DestinationState.Saver) { DestinationState(edit, start) }
+    val world = LocalWorld.current
+    val live = world.live
+    val state = rememberSaveable(saver = remember(live) { DestinationState.saver(live?.memory) }) {
+        DestinationState(edit, start, real = live != null)
+    }
+
+    // The real app starts from the saved server, and from why nothing reaches it when that is so (design §36).
+    if (live != null) {
+        LaunchedEffect(state) {
+            if (!state.loaded) state.load(live.server(), live.failing(), live.lastOkAt())
+        }
+    }
 
     LaunchedEffect(state.phase) {
         if (state.phase == 1) {
-            delay(TestMillis)
-            state.finishTest()
+            if (live == null) {
+                // On a stage nothing is sent: the test is acted out.
+                delay(TestMillis)
+                state.finishTest()
+            } else {
+                val result = live.test(state.url, state.key, state.headers)
+                // Home tells how many tests the server took, until something else was sent.
+                if (result is Tested.Ok) world.countTest()
+                state.finish(result)
+            }
         }
+    }
+
+    // Saving goes on when the screen is left: the next screen shows what was saved as soon as it is.
+    val keep: (tested: Boolean, withoutServer: Boolean) -> Unit = { tested, withoutServer ->
+        if (live != null) {
+            val url = if (withoutServer) "" else state.url
+            val key = state.key
+            val headers = state.headers
+            live.scope.launch { live.saveServer(url, key, headers, tested) }
+        }
+    }
+    val save = {
+        keep(state.phase == 2, false)
+        state.save()
     }
 
     val toHome = { if (!nav.back()) nav.restart(Route.Home()) }
@@ -91,18 +131,36 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
             }
             if (state.phase != 2 && !state.saved) {
                 PrimaryButton(text = testLabel, onClick = { state.test() }, tone = Tone.Blue)
+            } else if (state.unchecked) {
+                // The server took it, but does not check the key: after its code is fixed the test can be sent again.
+                PrimaryButton(text = t(R.string.test_again), onClick = { state.test() }, tone = Tone.Blue)
             }
             if (edit) {
                 when {
-                    state.changed && state.phase == 0 -> TextButton(text = t(R.string.dest_save_untested), onClick = { state.save() })
-                    state.changed && state.phase == 2 -> PrimaryButton(text = t(R.string.common_save), onClick = { state.save() })
+                    state.changed && state.phase == 0 -> TextButton(text = t(R.string.dest_save_untested), onClick = save)
+                    state.changed && state.phase == 2 -> PrimaryButton(text = t(R.string.common_save), onClick = save)
                     !state.changed && (state.phase == 2 || state.saved) -> PrimaryButton(text = t(R.string.common_home), onClick = toHome)
                 }
             } else {
                 if (state.failure != null) {
-                    LaterButton(text = t(R.string.test_later), note = t(R.string.test_later_why), onClick = { nav.go(Route.Permission) })
+                    LaterButton(
+                        text = t(R.string.test_later),
+                        note = t(R.string.test_later_why),
+                        onClick = {
+                            keep(false, false)
+                            nav.go(Route.Permission)
+                        },
+                    )
                 }
-                if (state.phase == 2) PrimaryButton(text = t(R.string.common_next), onClick = { nav.go(Route.Permission) })
+                if (state.phase == 2) {
+                    PrimaryButton(
+                        text = t(R.string.common_next),
+                        onClick = {
+                            keep(true, false)
+                            nav.go(Route.Permission)
+                        },
+                    )
+                }
             }
         },
         bodyGap = 18.dp,
@@ -114,7 +172,11 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
                 modifier = Modifier.semantics { heading() },
             )
             Txt(
-                if (edit) t(R.string.home_last, "when" to SampleTime.minutesAgo(3, locale)) else t(R.string.dest_sub),
+                when {
+                    !edit -> t(R.string.dest_sub)
+                    live == null -> t(R.string.home_last, "when" to SampleTime.minutesAgo(3, locale))
+                    else -> editNote(state)
+                },
                 style = Type.titleSub,
                 color = Pick.colors.sub,
             )
@@ -135,7 +197,7 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
                 value = state.url,
                 onValueChange = { state.typeUrl(it) },
                 label = t(R.string.dest_address),
-                error = state.problem != null || state.failure == TestFailure.Address,
+                error = state.problem != null || state.failure?.fail == Fail.ADDRESS,
                 // An address must be readable to its last letter (a mistyped one is found by reading it):
                 // one that does not fit on a line goes on to the next line instead of being cut at the edge.
                 singleLine = false,
@@ -156,20 +218,44 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Txt(t(R.string.test_ok), style = ts(16, 600), color = Pick.colors.blue)
-                Txt(
-                    if (state.key.isNotEmpty()) {
-                        t(R.string.test_ok_key)
-                    } else {
-                        t(R.string.test_ok_note, "sec" to NumberFormat.getInstance(locale).format(0.3))
-                    },
-                    style = Type.note,
-                    color = Pick.colors.sub,
-                )
+                // How many were sent and what became of them. When the server took the one with a wrong key too,
+                // the box under this says so instead.
+                val note = when (state.keyChecked) {
+                    true -> t(R.string.test_ok_key)
+                    false -> null
+                    null -> t(
+                        R.string.test_ok_note,
+                        "sec" to NumberFormat.getInstance(locale).apply { maximumFractionDigits = 1 }.format(state.tookMs / 1000.0),
+                    )
+                }
+                if (note != null) Txt(note, style = Type.note, color = Pick.colors.sub)
             }
+            if (state.unchecked) DestinationUnchecked()
         }
 
-        DestinationOptions(state = state, onStartWithout = { nav.go(Route.Permission) })
+        DestinationOptions(
+            state = state,
+            onStartWithout = {
+                keep(false, true)
+                nav.go(Route.Permission)
+            },
+        )
 
         if (!edit && state.failure == null) DestinationPreview()
+    }
+}
+
+/**
+ * The line under the title of the edit screen (44) in the real app: when the server last got something, that it was
+ * not tested yet, or that there is no server.
+ */
+@Composable
+@ReadOnlyComposable
+private fun editNote(state: DestinationState): String {
+    val last = state.lastOkAt
+    return when {
+        !state.hasServer -> t(R.string.home_no_dest_sub)
+        last == null -> t(R.string.ready_untested)
+        else -> t(R.string.home_last, "when" to Times.passed(last, System.currentTimeMillis(), currentLocale))
     }
 }

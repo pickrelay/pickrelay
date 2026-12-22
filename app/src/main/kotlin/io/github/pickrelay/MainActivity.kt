@@ -5,8 +5,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import io.github.pickrelay.app.Live
 import io.github.pickrelay.app.PickApp
 import io.github.pickrelay.app.Prefs
+import io.github.pickrelay.app.Route
 import io.github.pickrelay.app.World
 
 class MainActivity : ComponentActivity() {
@@ -18,7 +20,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val world = World(prefs = Prefs(this), onLanguageChanged = { if (Prefs.restartsItself.not()) recreate() })
-        setContent { PickApp(world = world) }
+        val live = Live.get(this)
+        val world = World(prefs = Prefs(this), onLanguageChanged = { if (Prefs.restartsItself.not()) recreate() }, live = live)
+        // What reads and sends comes up with the app, and follows the settings from then on. The quiet notification
+        // is written in the app's language, so a change of the language gets here too (the screen is built anew).
+        live.start()
+        // The first screens are shown until home was reached once.
+        val start = if (world.started) Route.Home() else Route.Main()
+        setContent { PickApp(start = start, world = world) }
     }
 }

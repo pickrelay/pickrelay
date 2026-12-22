@@ -10,6 +10,9 @@ import io.github.pickrelay.security.SecretBox
 import io.github.pickrelay.security.digestString
 import io.github.pickrelay.security.unwrapString
 import io.github.pickrelay.security.wrapString
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * One thing waiting to be sent. [body] is the event's JSON, wrapped (security/SecretBox).
@@ -75,6 +78,18 @@ data class KeptRow(
 )
 
 /**
+ * An app that has kept notifications, for the list of them.
+ *
+ * @param app its package name
+ * @param lastAt when its newest kept notification came
+ * @param hidden how many of them Android hid the words of
+ */
+data class KeptApp(val app: String, val count: Int, val lastAt: Long, val hidden: Int)
+
+/** One line of the log without who it came from: enough to count the lines and to draw the day's chart. */
+data class LogMark(val at: Long, val via: String, val result: LogResult)
+
+/**
  * A notification to keep, for [RelayDb.look].
  *
  * @param words its title and words, wrapped by the caller
@@ -119,6 +134,16 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
     @Volatile
     private var lastKey: Triple<String, String, String>? = null
 
+    private val written = MutableStateFlow(0L)
+
+    /**
+     * Counts up after every change of what a screen shows: the log, the kept notifications, and what waits. A screen
+     * that shows them reads them again when this changes. It says only that something changed, never what.
+     */
+    val changes: StateFlow<Long> get() = written
+
+    private fun changed() = written.update { it + 1 }
+
     override fun onCreate(db: SQLiteDatabase) {
         // What waits to be sent. nkey: the digest of the notification key of an ongoing notification's last look that
         // waits for its minute ([ToSend.lastLook]); null for everything else. held: when it was last held alone, to
@@ -139,7 +164,8 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
         )
         db.execSQL("CREATE INDEX outbox_next ON outbox(next_at)")
         db.execSQL("CREATE INDEX outbox_nkey ON outbox(nkey)")
-        // The log. label: the sender or the app, wrapped.
+        // The log. label: the sender or the app, wrapped. cleared: the person deleted the log; the line is no longer
+        // listed and tells nothing but its time, kind and result, which the counts still need ([clearLog]).
         db.execSQL(
             """CREATE TABLE log(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -154,7 +180,8 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
                 next_at INTEGER,
                 sent_at INTEGER,
                 took_ms INTEGER,
-                error TEXT)""",
+                error TEXT,
+                cleared INTEGER NOT NULL DEFAULT 0)""",
         )
         db.execSQL("CREATE INDEX log_at ON log(at)")
         // Kept notifications. The app twice: app_digest to find its notifications, app (wrapped) to show it. nkey: the
@@ -219,6 +246,7 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
     @Synchronized
     fun removeFromOutbox(id: Long) {
         writableDatabase.delete("outbox", "id = ?", arrayOf(id.toString()))
+        changed()
     }
 
     /**
@@ -242,6 +270,7 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
             },
             "id = ?", arrayOf(id.toString()),
         )
+        changed()
     }
 
     /**
@@ -360,7 +389,7 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
 
     fun addLog(row: LogRow): Long {
         val label = box.wrapString(row.label)
-        return synchronized(this) { insertLog(writableDatabase, row, label) }
+        return synchronized(this) { insertLog(writableDatabase, row, label) }.also { changed() }
     }
 
     @Synchronized
@@ -377,6 +406,7 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
             },
             "id = ?", arrayOf(id.toString()),
         )
+        changed()
     }
 
     @Synchronized
@@ -391,27 +421,60 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
             },
             "id = ?", arrayOf(id.toString()),
         )
+        changed()
     }
 
     /**
-     * The newest lines first. A label that can no longer be read on this phone comes as "". The labels are unwrapped
-     * after the lines are read, so this throws what the box throws when its key cannot be used just now.
+     * The newest lines first, without the ones the person deleted ([clearLog]). A label that can no longer be read on
+     * this phone comes as "". The labels are unwrapped after the lines are read, so this throws what the box throws when
+     * its key cannot be used just now.
      */
     fun recentLog(limit: Int): List<LogRow> {
         val rows = synchronized(this) {
             readableDatabase.rawQuery(
-                "SELECT id, at, via, label, result, reason, redacted, event_id, attempts, next_at, sent_at, took_ms, error FROM log ORDER BY at DESC, id DESC LIMIT ?",
+                "SELECT id, at, via, label, result, reason, redacted, event_id, attempts, next_at, sent_at, took_ms, error FROM log WHERE cleared = 0 ORDER BY at DESC, id DESC LIMIT ?",
                 arrayOf(limit.toString()),
             ).use { c -> c.all { logRow(it) } }
         }
         return rows.map { it.copy(label = box.unwrapString(it.label).orEmpty()) }
     }
 
-    /** Deletes the log but the lines of what still waits: those keep trying and stay listed (design §37, §60). */
-    @Synchronized
-    fun clearLog() {
-        writableDatabase.execSQL("DELETE FROM log WHERE id NOT IN (SELECT log_id FROM outbox WHERE log_id IS NOT NULL)")
+    /**
+     * Deletes the log ("delete all" on the history), but the lines of what still waits: those keep trying and stay
+     * listed (design §37, §60).
+     *
+     * The counts of the home screen are counted apart from the list, so they stay (design §60): a line that came at
+     * [countedFrom] or later is not deleted but cleared. It loses who it came from and everything else that is only
+     * shown in the list, is never listed again, and keeps its time, kind and result for [logSince]. Older lines are
+     * deleted. [dropClearedBefore] deletes the cleared ones when they are too old to count.
+     */
+    fun clearLog(countedFrom: Long) {
+        inOneStep<Unit> { db ->
+            val waiting = "(SELECT log_id FROM outbox WHERE log_id IS NOT NULL)"
+            db.execSQL("DELETE FROM log WHERE at < ? AND id NOT IN $waiting", arrayOf<Any>(countedFrom))
+            db.execSQL(
+                "UPDATE log SET cleared = 1, label = '', reason = NULL, redacted = 0, event_id = NULL, attempts = 0, next_at = NULL, sent_at = NULL, took_ms = NULL, error = NULL WHERE cleared = 0 AND id NOT IN $waiting",
+            )
+        }
     }
+
+    /** Deletes the cleared lines ([clearLog]) that came before [before]: nothing counts them any more. */
+    @Synchronized
+    fun dropClearedBefore(before: Long): Int =
+        writableDatabase.delete("log", "cleared = 1 AND at < ?", arrayOf(before.toString())).also { if (it > 0) changed() }
+
+    /** Whether anything was ever listed and not deleted with everything since: something has come once. */
+    @Synchronized
+    fun hasLog(): Boolean = readableDatabase.rawQuery("SELECT 1 FROM log LIMIT 1", null).use { it.moveToFirst() }
+
+    /**
+     * The lines of the log from [from] on, the oldest first, without who they came from, the cleared ones too
+     * ([clearLog]): nothing is unwrapped, so this never waits for the phone's key store.
+     */
+    @Synchronized
+    fun logSince(from: Long): List<LogMark> =
+        readableDatabase.rawQuery("SELECT at, via, result FROM log WHERE at >= ? ORDER BY at, id", arrayOf(from.toString()))
+            .use { c -> c.all { LogMark(it.getLong(0), it.getString(1), LogResult.valueOf(it.getString(2))) } }
 
     // ── kept notifications ──
 
@@ -419,7 +482,7 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
     fun keep(app: String, key: String?, at: Long, words: String, redacted: Boolean, ongoing: Boolean): Long {
         val stored = storedApp(app)
         val nkey = key?.let { keyDigest(app, it) }
-        return synchronized(this) { insertKept(writableDatabase, stored, nkey, KeepLook(at, words, redacted, ongoing)) }
+        return synchronized(this) { insertKept(writableDatabase, stored, nkey, KeepLook(at, words, redacted, ongoing)) }.also { changed() }
     }
 
     /**
@@ -441,6 +504,7 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
     @Synchronized
     fun replaceKept(id: Long, at: Long, words: String, redacted: Boolean) {
         updateKept(writableDatabase, id, at, words, redacted)
+        changed()
     }
 
     /** The kept notifications of [app], the newest first. */
@@ -460,9 +524,37 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
         if (c.moveToFirst()) c.getInt(0) else 0
     }
 
+    /** How many apps have kept notifications. */
+    @Synchronized
+    fun keptAppCount(): Int = readableDatabase.rawQuery("SELECT COUNT(DISTINCT app_digest) FROM kept", null).use { c ->
+        if (c.moveToFirst()) c.getInt(0) else 0
+    }
+
+    /**
+     * The apps that have kept notifications, the one with the most first: how many each has, when its newest came, and
+     * how many of them Android hid the words of. An app whose name can no longer be read on this phone is left out.
+     * The names are unwrapped after the rows are read, so this throws what the box throws when its key cannot be used
+     * just now.
+     */
+    fun keptApps(): List<KeptApp> {
+        val rows = synchronized(this) {
+            // One wrapped name of each app will do: every row of an app wraps the same name.
+            readableDatabase.rawQuery(
+                "SELECT MAX(app), COUNT(*), MAX(at), SUM(redacted) FROM kept GROUP BY app_digest ORDER BY COUNT(*) DESC, MAX(at) DESC, app_digest",
+                null,
+            ).use { c -> c.all { KeptApp(it.getString(0), it.getInt(1), it.getLong(2), it.getInt(3)) } }
+        }
+        return rows.mapNotNull { row -> box.unwrapString(row.app)?.let { row.copy(app = it) } }
+    }
+
     /** Deletes the kept notifications that arrived before [before]. */
     @Synchronized
-    fun dropKeptBefore(before: Long): Int = writableDatabase.delete("kept", "at < ?", arrayOf(before.toString()))
+    fun dropKeptBefore(before: Long): Int =
+        writableDatabase.delete("kept", "at < ?", arrayOf(before.toString())).also { if (it > 0) changed() }
+
+    /** Deletes every kept notification ("delete all" on the list of them). Returns how many there were. */
+    @Synchronized
+    fun clearKept(): Int = writableDatabase.delete("kept", "1", null).also { changed() }
 
     // ── looks at notifications ──
 
@@ -587,6 +679,19 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
         writableDatabase.delete("handed", "at < ?", arrayOf(before.toString()))
     }
 
+    // ── starting over ──
+
+    /**
+     * Deletes everything: what waits, the log, the kept notifications, and what was taken already ("delete everything
+     * and start over", design §31). All of it or nothing.
+     */
+    fun wipe() {
+        inOneStep<Unit> { db ->
+            for (table in TABLES) db.delete(table, null, null)
+        }
+        lastKey = null
+    }
+
     // ── parts ──
 
     /** Runs [block] in one transaction, holding this database: all of it is written, or none of it. */
@@ -598,7 +703,7 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
         } finally {
             db.endTransaction()
         }
-    }
+    }.also { changed() }
 
     /** An app as the kept notifications store it: a digest to find it by, and wrapped to show it. */
     private class StoredApp(val digest: String, val wrapped: String)
@@ -750,6 +855,11 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
 
     companion object {
         const val NAME = "relay.db"
+
+        /** How many days back the screens count what came and what was sent: the lines of those days outlive [clearLog]. */
+        const val COUNTED_DAYS = 7
+
+        private val TABLES = listOf("outbox", "log", "kept", "seen", "handed")
 
         /** Still 1: no database of this app exists on any phone yet, so its tables are changed in place. */
         private const val VERSION = 1

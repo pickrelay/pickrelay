@@ -13,14 +13,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
+import io.github.pickrelay.app.rememberResumes
+import io.github.pickrelay.app.settingsNow
 import io.github.pickrelay.fake.Samples
+import io.github.pickrelay.send.ConnectionLog
+import io.github.pickrelay.send.Hosts
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.PickScaffold
 import io.github.pickrelay.ui.kit.ToneBox
@@ -53,8 +60,26 @@ private val ConnectionsStepStyle = ts(15, line = 1.5)
 fun ConnectionsScreen() {
     val nav = LocalNav.current
     val locale = currentLocale
-    val host = Samples.DESTINATION_URL.substringAfter("://").substringBefore('/')
-    val most = maxOf(ConnectionsToServer, ConnectionsToGive, ConnectionsToRecipes)
+    val live = LocalWorld.current.live
+    val context = LocalContext.current
+    // The real app counts every request when it makes it (send/ConnectionLog), and reads the counts again when the
+    // screen comes back to the front. Nothing connects to the other two places before recipes and contributions
+    // are built, so their counts stay 0 until then.
+    val resumes = rememberResumes()
+    val settings = live?.settingsNow()
+    val counted = remember(live, resumes) {
+        if (live == null) null else ConnectionLog.Place.entries.associateWith { ConnectionLog.lately(context, it) }
+    }
+    val toServer = counted?.getValue(ConnectionLog.Place.SERVER) ?: ConnectionsToServer
+    val toGive = counted?.getValue(ConnectionLog.Place.GIVE) ?: ConnectionsToGive
+    val toRecipes = counted?.getValue(ConnectionLog.Place.RECIPES) ?: ConnectionsToRecipes
+    val host = if (live == null) {
+        Samples.DESTINATION_URL.substringAfter("://").substringBefore('/')
+    } else {
+        // Before a server is entered the place has no address yet: it is named as on home.
+        settings?.destination?.let { Hosts.hostOf(it.url) ?: it.url } ?: t(R.string.common_destination)
+    }
+    val most = maxOf(toServer, toGive, toRecipes, 1)
     PickScaffold(
         topBar = { TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) },
     ) {
@@ -67,19 +92,19 @@ fun ConnectionsScreen() {
             // would get narrower than twelve letters of the line (14), the line takes the whole width instead,
             // under the name and the number. Decided once for the three places.
             val whyBelow = wordsNeedOwnLine(
-                buttons = listOf(ConnectionsToServer, ConnectionsToGive, ConnectionsToRecipes).map { count(R.plurals.links_times, it) },
+                buttons = listOf(toServer, toGive, toRecipes).map { count(R.plurals.links_times, it) },
                 buttonStyle = ConnectionsNameStyle,
                 wordsMin = 14.scaled * 12,
                 width = maxWidth,
                 buttonPadding = 0.dp,
             )
             Column {
-                ConnectionsPlace(host, t(R.string.links_dest), ConnectionsToServer, most, sends = true, whyBelow = whyBelow)
-                ConnectionsPlace(t(R.string.links_give), t(R.string.links_give_why), ConnectionsToGive, most, sends = true, whyBelow = whyBelow)
+                ConnectionsPlace(host, t(R.string.links_dest), toServer, most, sends = true, whyBelow = whyBelow)
+                ConnectionsPlace(t(R.string.links_give), t(R.string.links_give_why), toGive, most, sends = true, whyBelow = whyBelow)
                 ConnectionsPlace(
                     name = t(R.string.links_recipes),
                     why = t(R.string.links_recipes_why),
-                    times = ConnectionsToRecipes,
+                    times = toRecipes,
                     most = most,
                     sends = false,
                     whyBelow = whyBelow,
@@ -135,13 +160,16 @@ private fun ConnectionsPlace(name: String, why: String, times: Int, most: Int, s
             }
             if (whyBelow) Txt(why, style = Type.note, color = Pick.colors.sub)
         }
-        // The bar is as long as the place's share of the busiest one; a single connection is a dot.
-        Box(
-            Modifier
-                .widthIn(min = 10.dp)
-                .fillMaxWidth(times.toFloat() / most)
-                .height(10.dp)
-                .background(if (sends) Pick.colors.blue else Pick.colors.barOff, RoundedCornerShape(5.dp)),
-        )
+        // The bar is as long as the place's share of the busiest one; a single connection is a dot, and a place
+        // the app never connected to has none.
+        if (times > 0) {
+            Box(
+                Modifier
+                    .widthIn(min = 10.dp)
+                    .fillMaxWidth(times.toFloat() / most)
+                    .height(10.dp)
+                    .background(if (sends) Pick.colors.blue else Pick.colors.barOff, RoundedCornerShape(5.dp)),
+            )
+        }
     }
 }

@@ -208,9 +208,11 @@ private const val NoonAt = 0.8f
 /**
  * The times under the chart: the start of the day, noon and "now". Noon is left out when it would come
  * closer than 16dp to one of the others (large text, or a language that writes times longer).
+ *
+ * @param noonAt where noon is, in parts of the line; null in the morning, when the day has not reached it
  */
 @Composable
-internal fun HomeAxis(start: String, noon: String, end: String) {
+internal fun HomeAxis(start: String, noon: String, end: String, noonAt: Float? = NoonAt) {
     val style = ts(13, 400, 18f / 13f)
     val color = Pick.colors.sub
     Layout(
@@ -226,8 +228,8 @@ internal fun HomeAxis(start: String, noon: String, end: String) {
         val (first, middle, last) = measurables.map { it.measure(loose) }
         val width = constraints.maxWidth
         val room = 16.dp.roundToPx()
-        val noonX = (width * NoonAt).toInt()
-        val noonFits = noonX - first.width >= room && width - last.width - (noonX + middle.width) >= room
+        val noonX = (width * (noonAt ?: 0f)).toInt()
+        val noonFits = noonAt != null && noonX - first.width >= room && width - last.width - (noonX + middle.width) >= room
         layout(width, maxOf(first.height, last.height)) {
             first.placeRelative(0, 0)
             if (noonFits) middle.placeRelative(noonX, 0)

@@ -12,6 +12,9 @@ import androidx.core.content.ContextCompat
 import io.github.pickrelay.app.Relay
 import io.github.pickrelay.core.L
 import io.github.pickrelay.relay.Mode
+import io.github.pickrelay.relay.RecentSender
+import io.github.pickrelay.relay.RecentSenders
+import io.github.pickrelay.sms.AndroidSmsStore
 import io.github.pickrelay.sms.TextSyncWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -127,7 +130,25 @@ object EditionParts {
         }
     }
 
+    /**
+     * The senders texts came from since [sinceMs], for the list to choose senders from: only who sent each text and
+     * when, never its words. Empty while texts cannot be read. Asks the phone's message store: call it off the main
+     * thread.
+     */
+    fun recentSenders(context: Context, sinceMs: Long): List<RecentSender> {
+        val store = AndroidSmsStore(context.applicationContext)
+        val texts = ArrayList<Pair<String, Long>>()
+        for (head in store.smsHeadsSince(sinceMs, RECENT_SMS)) head.address?.let { texts += it to head.date }
+        // A long text comes as an MMS; its sender is asked for one by one.
+        for (head in store.mmsHeadsSince(sinceMs, RECENT_MMS)) store.mmsSender(head.id)?.let { texts += it to head.dateSec * 1000 }
+        return RecentSenders.group(texts)
+    }
+
     private const val TAG = "EditionParts"
+
+    /** The most texts [recentSenders] looks at: the newest ones. */
+    private const val RECENT_SMS = 3000
+    private const val RECENT_MMS = 300
 
     /** How long [follow] waits before it tries the settings again, the first time and at most. */
     private const val RETRY_FIRST_MS = 60_000L

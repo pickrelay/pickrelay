@@ -3,12 +3,14 @@ package io.github.pickrelay.app
 import android.content.Context
 import androidx.annotation.VisibleForTesting
 import io.github.pickrelay.alive.Beat
+import io.github.pickrelay.notify.AppNameList
 import io.github.pickrelay.relay.Intake
 import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.relay.TidyWorker
 import io.github.pickrelay.security.KeystoreSecretBox
 import io.github.pickrelay.security.SecretBox
 import io.github.pickrelay.send.AndroidNetCheck
+import io.github.pickrelay.send.ConnectionLog
 import io.github.pickrelay.send.SendEngine
 import io.github.pickrelay.send.SendStatus
 import io.github.pickrelay.send.SendWorker
@@ -22,7 +24,8 @@ import java.io.File
  * backs up (with backups also turned off in the manifest), so "only on this phone" stays true (design §6).
  *
  * What tells about the person is wrapped by [box]: the words of texts and notifications, the senders and apps, the
- * settings (with the server's key and header values) and how sending went (send-status.json). What is only looked up
+ * settings (with the server's key and header values), how sending went (send-status.json) and the names of the apps
+ * whose notifications were listed or kept (app-names.json). What is only looked up
  * is stored as a keyed digest: the keys of notifications, what a notification showed, where a text is in the phone,
  * and the app its kept notifications are found by. What stays readable, so it can be sorted and counted: the times,
  * kinds, results, attempts and ids in the database ([RelayDb]), and where reading got to (app-read.json,
@@ -35,6 +38,9 @@ class Relay private constructor(context: Context, val box: SecretBox) {
     val settings = JsonFile(File(dir, "settings.json"), Settings.serializer(), box) { Settings() }
     val status = JsonFile(File(dir, "send-status.json"), SendStatus.serializer(), box) { SendStatus() }
 
+    /** The names of the apps whose notifications were listed or kept (notify/AppNames). */
+    val names = JsonFile(File(dir, "app-names.json"), AppNameList.serializer(), box) { AppNameList() }
+
     val intake = Intake(
         db, settings, box,
         // A new alert on the list: send now, and set the local wake-up that tries again while something waits.
@@ -42,7 +48,11 @@ class Relay private constructor(context: Context, val box: SecretBox) {
         // Kept notifications are deleted after the chosen days even when nothing is sent.
         kept = { TidyWorker.schedule(context) },
     )
-    val sender: SendEngine by lazy { SendEngine(db, settings, status, box, Webhook(Webhook.client()), AndroidNetCheck(context)) }
+    val sender: SendEngine by lazy {
+        // Every request to the person's server is counted for the screen that tells where the app connects.
+        val webhook = Webhook(Webhook.client(), onCall = { ConnectionLog.count(context, ConnectionLog.Place.SERVER) })
+        SendEngine(db, settings, status, box, webhook, AndroidNetCheck(context))
+    }
 
     companion object {
         @Volatile

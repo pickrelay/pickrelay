@@ -3,6 +3,7 @@ package io.github.pickrelay.shots
 import android.content.res.Configuration
 import android.os.LocaleList
 import android.view.View
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -36,11 +37,19 @@ data class Look(
     override fun toString(): String = name
 }
 
-/** Shows [look] the way a phone with these settings would: language, text size and dark mode are set here, not on the test device. */
+/**
+ * Shows [look] the way a phone with these settings would: language, text size and dark mode are set here, not on the test device.
+ *
+ * @param world what the screens share; null for the stage's own, which has no real app behind it (the samples of the
+ *   design). A test of the real app gives one that has.
+ */
 @Composable
-fun Stage(look: Look) {
+fun Stage(look: Look, world: World? = null) {
     val base = LocalContext.current
     val current = LocalConfiguration.current
+    // Found through the activity, which the context made below no longer leads to: without it a screen that can ask
+    // Android for a permission could not be shown here.
+    val results = LocalActivityResultRegistryOwner.current
     val config = remember(look, current) {
         Configuration(current).apply {
             setLocales(LocaleList.forLanguageTags(look.language))
@@ -56,15 +65,17 @@ fun Stage(look: Look) {
     } else {
         LayoutDirection.Ltr
     }
-    CompositionLocalProvider(
+    val shared = listOfNotNull(
         LocalContext provides context,
         LocalConfiguration provides config,
         // Density(context) scales large text the way Android does (not in a straight line above 100%).
         LocalDensity provides Density(context),
         LocalLayoutDirection provides direction,
-    ) {
+        results?.let { LocalActivityResultRegistryOwner provides it },
+    )
+    CompositionLocalProvider(*shared.toTypedArray()) {
         // The app follows the phone, as it does after a fresh install; light or dark comes from the configuration above.
-        val world = remember(look) { World() }
-        PickApp(start = look.route, world = world)
+        val own = remember(look) { World() }
+        PickApp(start = look.route, world = world ?: own)
     }
 }

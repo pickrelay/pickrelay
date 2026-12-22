@@ -23,6 +23,7 @@ import io.github.pickrelay.alive.Wake
 import io.github.pickrelay.app.Edition
 import io.github.pickrelay.app.Relay
 import io.github.pickrelay.core.L
+import io.github.pickrelay.permission.AccessLog
 import io.github.pickrelay.relay.Chooser
 import io.github.pickrelay.relay.Opened
 import io.github.pickrelay.store.JsonFile
@@ -103,12 +104,16 @@ class NotificationReader : NotificationListenerService() {
         super.onListenerConnected()
         val at = System.currentTimeMillis()
         L.i(TAG) { "connected" }
+        // Only remembered for home: reading does not depend on it.
+        runCatching { AccessLog.look(applicationContext, at) }
         handIn { engine.onConnected(at) { showing() } }
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
         L.i(TAG) { "disconnected" }
+        // When the person just turned notification access off, this is the moment: home tells it (design §41).
+        runCatching { AccessLog.look(applicationContext) }
         // The one call Android allows now. It brings the reader back where Android only paused it; after the person
         // turned notification access off it does nothing. When the app's process ends or the app is updated, Android
         // binds the reader again by itself.
@@ -118,7 +123,23 @@ class NotificationReader : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null || !worthALook(sbn)) return
         val posted = posted(sbn, System.currentTimeMillis())
-        handIn(live = true) { listOf(engine.onPosted(posted)) }
+        handIn(live = true) {
+            val taken = engine.onPosted(posted)
+            // What got a line in the log or was kept is shown under the name of its app.
+            if (taken != Taken.NOTHING) learnName(sbn)
+            listOf(taken)
+        }
+    }
+
+    /** Remembers what the app that posted [sbn] is called ([AppNames]). Nothing depends on it: a failure is left. */
+    private suspend fun learnName(sbn: StatusBarNotification) {
+        try {
+            AppNames.learn(applicationContext, Relay.get(applicationContext).names, sbn.packageName, sbn.notification)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            L.w(TAG) { "app name not kept: ${e.javaClass.simpleName}" }
+        }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {

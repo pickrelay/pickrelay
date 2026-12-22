@@ -1,6 +1,7 @@
 package io.github.pickrelay.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
 import io.github.pickrelay.app.Edition
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.fake.SampleTime
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.HalfButton
@@ -57,7 +60,7 @@ import io.github.pickrelay.ui.theme.ts
 import java.util.Locale
 
 /** What became of an alert: the word at the end of its row. */
-private enum class LogResult { NotSent, Sent, Failed }
+internal enum class LogShown { NotSent, Sent, Failed }
 
 /** Why it went that way: the sentence a row shows when it is opened. */
 private enum class LogReason { Got, GotBoth, Silent, NotSender, Hidden, NotKind }
@@ -87,10 +90,10 @@ private class LogSample(
     val cameByText: Boolean get() = byText && Edition.readsTexts
 
     /** The one that failed counts as sent once "send again now" was pressed. */
-    fun result(fixed: Boolean): LogResult = when (reason) {
-        LogReason.Got, LogReason.GotBoth -> LogResult.Sent
-        LogReason.Silent -> if (fixed) LogResult.Sent else LogResult.Failed
-        LogReason.NotSender, LogReason.Hidden, LogReason.NotKind -> LogResult.NotSent
+    fun result(fixed: Boolean): LogShown = when (reason) {
+        LogReason.Got, LogReason.GotBoth -> LogShown.Sent
+        LogReason.Silent -> if (fixed) LogShown.Sent else LogShown.Failed
+        LogReason.NotSender, LogReason.Hidden, LogReason.NotKind -> LogShown.NotSent
     }
 }
 
@@ -116,7 +119,29 @@ private val LogViaStyle = ts(14)
 private val LogResultStyle = ts(14, 600)
 
 /** A sample alert as the list shows it now. [index] is its place in the sample list. */
-private class LogRow(val index: Int, val sample: LogSample, val result: LogResult)
+private class LogRow(val index: Int, val sample: LogSample, val result: LogShown)
+
+/**
+ * One alert as a row of the list.
+ *
+ * @param id tells the rows apart
+ * @param name who it came from: a number as it is, or an app's name
+ * @param via how it came: as a text, as an app notification, or through which app
+ * @param retry "send again now" is offered when the row is open
+ * @param opens a press opens the row to say why
+ */
+internal class LogLine(
+    val id: Long,
+    val time: String,
+    val name: String,
+    val via: String,
+    val result: LogShown,
+    val retry: Boolean = result == LogShown.Failed,
+    val opens: Boolean = true,
+)
+
+/** The alerts of one day under its name ("Today", "Yesterday", "December 18"), the newest first. */
+internal class LogDay(val title: String, val lines: List<LogLine>)
 
 /**
  * Screen 12 — "History": what came in, day by day, and whether it was sent. A row opens to say why, and a
@@ -124,14 +149,17 @@ private class LogRow(val index: Int, val sample: LogSample, val result: LogResul
  */
 @Composable
 fun LogScreen() {
-    val nav = LocalNav.current
+    val live = LocalWorld.current.live
+    if (live != null) {
+        LogLive(live)
+        return
+    }
     val locale = currentLocale
     // 0 all, 1 sent, 2 not sent (a failed one is not sent either).
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // The place of the row that shows its reason, -1 when none does. The failed one is open at the start.
     var open by rememberSaveable { mutableIntStateOf(LogWaitingIndex) }
     var fixed by rememberSaveable { mutableStateOf(false) }
-    var asking by rememberSaveable { mutableStateOf(false) }
     // 0 nothing deleted, 1 all deleted but the one that waits, 2 all deleted.
     var gone by rememberSaveable { mutableIntStateOf(0) }
 
@@ -139,11 +167,84 @@ fun LogScreen() {
         val kept = gone == 0 || (gone == 1 && index == LogWaitingIndex)
         if (kept && sample.shownHere) LogRow(index, sample, sample.result(fixed)) else null
     }
-    val rows = left.filter { tab == 0 || (it.result == LogResult.Sent) == (tab == 1) }
-    val waiting = left.count { it.result == LogResult.Failed }
-    val deletable = left.any { it.result != LogResult.Failed }
+    val rows = left.filter { tab == 0 || (it.result == LogShown.Sent) == (tab == 1) }
+    val waiting = left.count { it.result == LogShown.Failed }
     val times = remember(locale) { LogSamples.map { SampleTime.clock(it.hour, it.minute, locale) } }
-    val timeWidth = logTimeWidth(times)
+    val viaText = t(R.string.log_via_text)
+    val viaApp = t(R.string.log_via_app)
+    val viaOf = { sample: LogSample -> sample.app ?: if (sample.cameByText) viaText else viaApp }
+
+    LogView(
+        days = listOf(true, false).mapNotNull { today ->
+            val ofDay = rows.filter { it.sample.today == today }
+            if (ofDay.isEmpty()) {
+                null
+            } else {
+                LogDay(
+                    title = if (today) SampleTime.today(locale, capital = true) else SampleTime.yesterday(locale, capital = true),
+                    lines = ofDay.map { LogLine(it.index.toLong(), times[it.index], it.sample.name, viaOf(it.sample), it.result) },
+                )
+            }
+        },
+        tab = tab,
+        onTab = {
+            tab = it
+            open = -1
+        },
+        open = open.toLong(),
+        onToggle = { id -> open = if (open.toLong() == id) -1 else id.toInt() },
+        onRetry = { fixed = true },
+        why = { line -> logWhy(LogSamples[line.id.toInt()], line.result) },
+        deletable = left.any { it.result != LogShown.Failed },
+        waiting = waiting,
+        onDeleteAll = {
+            // What still waits stays in the list and keeps trying.
+            gone = if (waiting > 0) 1 else 2
+            tab = 0
+            open = -1
+        },
+        emptyText = if (rows.isNotEmpty()) null else t(if (left.isNotEmpty()) R.string.log_none else R.string.log_deleted),
+        // Whether the name fits between the time and the result is decided once, for every row the list can
+        // have (not only the ones the chosen tab shows), so that the rows look alike and do not change with the tab.
+        allTimes = times,
+        allNames = LogSamples.map { it.name },
+        allVias = LogSamples.map(viaOf),
+    )
+}
+
+/**
+ * The history as it is drawn, for the samples and for the real log alike.
+ *
+ * @param days what the chosen tab shows, the newest day first
+ * @param tab 0 all, 1 sent, 2 not sent (a failed one is not sent either)
+ * @param open the [LogLine.id] of the row that shows its reason; none when no row has it
+ * @param why the sentence an open row shows
+ * @param deletable there is something "delete all" would delete
+ * @param waiting how many still wait to be sent: they stay when all is deleted
+ * @param emptyText what to say when [days] is empty; null to say nothing
+ * @param allTimes the times, names and ways of every row the list can have: the rows are shaped by the widest
+ */
+@Composable
+internal fun LogView(
+    days: List<LogDay>,
+    tab: Int,
+    onTab: (Int) -> Unit,
+    open: Long,
+    onToggle: (Long) -> Unit,
+    onRetry: (LogLine) -> Unit,
+    why: @Composable (LogLine) -> String,
+    deletable: Boolean,
+    waiting: Int,
+    onDeleteAll: () -> Unit,
+    emptyText: String?,
+    allTimes: List<String>,
+    allNames: List<String>,
+    allVias: List<String>,
+    scrollState: ScrollState = rememberScrollState(),
+) {
+    val nav = LocalNav.current
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val timeWidth = logTimeWidth(allTimes)
 
     // Deleting cannot be undone, so it is asked once, at the bottom.
     val askBar: @Composable ColumnScope.() -> Unit = {
@@ -163,10 +264,7 @@ fun LogScreen() {
                 text = t(R.string.common_delete_all),
                 onClick = {
                     asking = false
-                    // What still waits stays in the list and keeps trying.
-                    gone = if (waiting > 0) 1 else 2
-                    tab = 0
-                    open = -1
+                    onDeleteAll()
                 },
                 tone = Tone.Orange,
             )
@@ -189,62 +287,46 @@ fun LogScreen() {
             }
         },
         bottomBar = if (asking) askBar else null,
+        scrollState = scrollState,
     ) {
         Txt(t(R.string.common_history), style = Type.title, modifier = Modifier.semantics { heading() })
         Segmented(
             options = listOf(t(R.string.common_all), t(R.string.log_sent), t(R.string.log_not_sent)),
             selected = tab,
-            onSelect = {
-                tab = it
-                open = -1
-            },
+            onSelect = onTab,
         )
-        // Whether the name fits between the time and the result is decided once, for every row the list can
-        // have (not only the ones the chosen tab shows), so that the rows look alike and do not change with the tab.
-        val viaText = t(R.string.log_via_text)
-        val viaApp = t(R.string.log_via_app)
         val results = listOf(t(R.string.log_not_sent), t(R.string.log_sent), t(R.string.log_failed))
         BoxWithConstraints {
-            val stacked = logRowsStack(
-                names = LogSamples.map { it.name },
-                vias = LogSamples.map { it.app ?: if (it.cameByText) viaText else viaApp },
-                results = results,
-                width = maxWidth - timeWidth - 24.dp,
-            )
-        Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
-            listOf(true, false).forEach { today ->
-                val ofDay = rows.filter { it.sample.today == today }
-                if (ofDay.isNotEmpty()) {
-                    Column {
-                        Txt(
-                            if (today) SampleTime.today(locale, capital = true) else SampleTime.yesterday(locale, capital = true),
-                            style = ts(15, 600, 1.5),
-                            modifier = Modifier.padding(bottom = 4.dp).semantics { heading() },
-                        )
-                        ofDay.forEach { row ->
-                            key(row.index) {
-                                LogEntryRow(
-                                    row = row,
-                                    time = times[row.index],
-                                    timeWidth = timeWidth,
-                                    stacked = stacked,
-                                    open = open == row.index,
-                                    onToggle = { open = if (open == row.index) -1 else row.index },
-                                    onRetry = { fixed = true },
-                                )
+            val stacked = logRowsStack(names = allNames, vias = allVias, results = results, width = maxWidth - timeWidth - 24.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
+                days.forEach { day ->
+                    key(day.title) {
+                        Column {
+                            Txt(
+                                day.title,
+                                style = ts(15, 600, 1.5),
+                                modifier = Modifier.padding(bottom = 4.dp).semantics { heading() },
+                            )
+                            day.lines.forEach { line ->
+                                key(line.id) {
+                                    LogEntryRow(
+                                        line = line,
+                                        timeWidth = timeWidth,
+                                        stacked = stacked,
+                                        open = open == line.id && line.opens,
+                                        onToggle = { onToggle(line.id) },
+                                        onRetry = { onRetry(line) },
+                                        why = why,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
-        }
-        if (rows.isEmpty()) {
-            Txt(
-                t(if (left.isNotEmpty()) R.string.log_none else R.string.log_deleted),
-                style = Type.body,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+        if (emptyText != null) {
+            Txt(emptyText, style = Type.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
 }
@@ -259,32 +341,32 @@ fun LogScreen() {
  */
 @Composable
 private fun LogEntryRow(
-    row: LogRow,
-    time: String,
+    line: LogLine,
     timeWidth: Dp,
     stacked: Boolean,
     open: Boolean,
     onToggle: () -> Unit,
     onRetry: () -> Unit,
+    why: @Composable (LogLine) -> String,
 ) {
-    val sample = row.sample
-    val via = sample.app ?: t(if (sample.cameByText) R.string.log_via_text else R.string.log_via_app)
+    val time = line.time
+    val via = line.via
     val state = t(
-        when (row.result) {
-            LogResult.NotSent -> R.string.log_not_sent
-            LogResult.Sent -> R.string.log_sent
-            LogResult.Failed -> R.string.log_failed
+        when (line.result) {
+            LogShown.NotSent -> R.string.log_not_sent
+            LogShown.Sent -> R.string.log_sent
+            LogShown.Failed -> R.string.log_failed
         },
     )
-    val stateColor = when (row.result) {
-        LogResult.NotSent -> Pick.colors.sub
-        LogResult.Sent -> Pick.colors.blue
-        LogResult.Failed -> Pick.colors.orange
+    val stateColor = when (line.result) {
+        LogShown.NotSent -> Pick.colors.sub
+        LogShown.Sent -> Pick.colors.blue
+        LogShown.Failed -> Pick.colors.orange
     }
-    val boxTone = when (row.result) {
-        LogResult.NotSent -> BoxTone.Grey
-        LogResult.Sent -> BoxTone.Blue
-        LogResult.Failed -> BoxTone.Orange
+    val boxTone = when (line.result) {
+        LogShown.NotSent -> BoxTone.Grey
+        LogShown.Sent -> BoxTone.Blue
+        LogShown.Failed -> BoxTone.Orange
     }
     Column(
         // 1 under the row for the divider, which takes room in the design.
@@ -292,10 +374,18 @@ private fun LogEntryRow(
     ) {
         val rowModifier = Modifier
             .fillMaxWidth()
-            .pressable(onClick = onToggle)
-            .semantics {
-                if (open) collapse { onToggle(); true } else expand { onToggle(); true }
-            }
+            // A row that has nothing more to say is not pressed.
+            .then(
+                if (line.opens) {
+                    Modifier
+                        .pressable(onClick = onToggle)
+                        .semantics {
+                            if (open) collapse { onToggle(); true } else expand { onToggle(); true }
+                        }
+                } else {
+                    Modifier
+                },
+            )
             .heightIn(min = 72.dp)
             .padding(vertical = 14.dp)
         if (stacked) {
@@ -305,7 +395,7 @@ private fun LogEntryRow(
                     Txt(state, style = LogResultStyle, color = stateColor)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Txt(sample.name, style = LogNameStyle)
+                    Txt(line.name, style = LogNameStyle)
                     Txt(via, style = LogViaStyle, color = Pick.colors.sub)
                 }
             }
@@ -317,7 +407,7 @@ private fun LogEntryRow(
             ) {
                 Txt(time, style = LogTimeStyle, color = Pick.colors.sub, modifier = Modifier.width(timeWidth))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Txt(sample.name, style = LogNameStyle)
+                    Txt(line.name, style = LogNameStyle)
                     Txt(via, style = LogViaStyle, color = Pick.colors.sub)
                 }
                 Txt(state, style = LogResultStyle, color = stateColor)
@@ -332,11 +422,11 @@ private fun LogEntryRow(
                 gap = 10.dp,
             ) {
                 Txt(
-                    logWhy(sample, row.result),
+                    why(line),
                     style = ts(14, line = 1.55),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                if (row.result == LogResult.Failed) {
+                if (line.retry) {
                     // Filled blue: pressing it sends something out of the phone.
                     OutlineButton(
                         text = t(R.string.log_retry_now),
@@ -353,14 +443,14 @@ private fun LogEntryRow(
 
 /** The sentence that says why an alert was sent, was not sent, or failed. */
 @Composable
-private fun logWhy(sample: LogSample, result: LogResult): String {
+private fun logWhy(sample: LogSample, result: LogShown): String {
     val locale = currentLocale
     return when (sample.reason) {
         LogReason.Got -> t(R.string.log_got, "sec" to logSeconds(sample.seconds, locale))
         LogReason.GotBoth ->
             t(R.string.log_got, "sec" to logSeconds(sample.seconds, locale)) + " " + t(R.string.log_got_both)
         LogReason.Silent ->
-            if (result == LogResult.Sent) {
+            if (result == LogShown.Sent) {
                 t(R.string.log_got_again)
             } else {
                 t(R.string.log_silent) + " " +
@@ -374,7 +464,7 @@ private fun logWhy(sample: LogSample, result: LogResult): String {
 }
 
 /** Seconds with one decimal, written the way the language writes numbers: "0.3". */
-private fun logSeconds(seconds: Double, locale: Locale): String = String.format(locale, "%.1f", seconds)
+internal fun logSeconds(seconds: Double, locale: Locale): String = String.format(locale, "%.1f", seconds)
 
 /**
  * The width of the time column: as wide as the widest time of the list ("11:07 AM"), and at least 48.

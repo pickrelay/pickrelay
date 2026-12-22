@@ -10,14 +10,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import android.telephony.PhoneNumberUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -25,8 +29,21 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
+import io.github.pickrelay.app.Live
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Route
+import io.github.pickrelay.app.rememberAllowed
+import io.github.pickrelay.app.rememberResumes
+import io.github.pickrelay.app.settingsNow
+import io.github.pickrelay.edition.EditionParts
+import io.github.pickrelay.relay.Choices
+import io.github.pickrelay.relay.Chooser
+import io.github.pickrelay.relay.Mode
+import io.github.pickrelay.relay.Reading
+import io.github.pickrelay.relay.RecentSender
+import io.github.pickrelay.relay.Senders
+import io.github.pickrelay.ui.permission.rememberPermissionGrantAction
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.ForwardChevron
 import io.github.pickrelay.ui.kit.OutlineButton
@@ -39,6 +56,7 @@ import io.github.pickrelay.ui.kit.Txt
 import io.github.pickrelay.ui.kit.WordsAndButton
 import io.github.pickrelay.ui.kit.bottomLine
 import io.github.pickrelay.ui.kit.count
+import io.github.pickrelay.ui.kit.currentLocale
 import io.github.pickrelay.ui.kit.fieldHeight
 import io.github.pickrelay.ui.kit.pressable
 import io.github.pickrelay.ui.kit.t
@@ -46,6 +64,9 @@ import io.github.pickrelay.ui.kit.widestText
 import io.github.pickrelay.ui.theme.Pick
 import io.github.pickrelay.ui.theme.Type
 import io.github.pickrelay.ui.theme.ts
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * A sender of the sample list.
@@ -83,6 +104,11 @@ private val NumbersDigits = Regex("[0-9]{3}")
  */
 @Composable
 fun NumbersScreen(ask: Boolean = false) {
+    val live = LocalWorld.current.live
+    if (live != null) {
+        NumbersLive(live)
+        return
+    }
     val nav = LocalNav.current
     // Text access was turned on from this screen: the list appears here, and what was typed in stays.
     var turnedOn by rememberSaveable { mutableStateOf(false) }
@@ -167,6 +193,135 @@ fun NumbersScreen(ask: Boolean = false) {
         }
     }
 }
+
+/** How far back the list of senders looks: the screen says "the last 30 days". */
+private const val NumbersDays = 30L
+
+/** What is typed counts as a sender once this much of it is left to compare by: three digits, or three letters. */
+private const val NumbersLeast = 3
+
+/**
+ * The same screen in the real app. The list is made from the phone's message store (who sent each text of the last
+ * 30 days and when, never its words) once text access is on; until then only senders typed in can be chosen
+ * (screen 24). Every switch changes at once what is sent, as [Chooser] decides it: with texts set to "all", a switch
+ * that is turned off leaves that sender out.
+ *
+ * No name is shown for a sender: recipes that know whose number it is come later, and contacts are never read.
+ */
+@Composable
+private fun NumbersLive(live: Live) {
+    val nav = LocalNav.current
+    val context = LocalContext.current
+    val settings = live.settingsNow()
+    val allowed = rememberAllowed(live)
+    val askTexts = rememberPermissionGrantAction(EditionParts.textPermissions)
+    val resumes = rememberResumes()
+    var draft by rememberSaveable { mutableStateOf("") }
+    // The senders typed in here, newest first: they stay in the list when they are switched off again.
+    var typed by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val asking = !allowed.texts
+    // Null until the phone answered. Asked again when the screen comes back: a text may have come meanwhile.
+    val recent by produceState<List<RecentSender>?>(null, allowed.texts, resumes) {
+        value = if (!allowed.texts) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                val since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(NumbersDays)
+                runCatching { EditionParts.recentSenders(context, since) }.getOrDefault(emptyList())
+            }
+        }
+    }
+
+    val texts = settings?.texts ?: Reading()
+    val all = texts.mode == Mode.ALL
+    val listed = recent.orEmpty()
+    // What was typed in before (chosen, or left out of "all") and is not in the list of the last 30 days.
+    val stored = (if (all) texts.skipped else texts.picked).filter { old -> listed.none { Senders.same(it.sender, old) } }
+    val added = (typed + stored.sorted()).fold(listOf<String>()) { shown, sender ->
+        if (Senders.inList(sender, shown) || listed.any { Senders.same(it.sender, sender) }) shown else shown + sender
+    }
+    val chosen = texts.picked.size
+
+    val add: () -> Unit = {
+        val sender = draft.trim()
+        if (Senders.key(sender).length >= NumbersLeast) {
+            if (!Senders.inList(sender, typed)) typed = listOf(sender) + typed
+            live.change { Choices.sender(it, sender, send = true) }
+            draft = ""
+        }
+    }
+
+    PickScaffold(
+        topBar = { TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) },
+        bottomBar = {
+            if (settings == null) return@PickScaffold
+            // Back to where the person came from: "custom setup" the first time, home later.
+            val done = { if (!nav.back()) nav.go(Route.Pick) }
+            when {
+                // Everything is sent but what was switched off here: there is no number of senders to tell.
+                all -> PrimaryButton(text = t(R.string.one_done), onClick = done)
+                chosen > 0 || !asking -> PrimaryButton(text = count(R.plurals.senders_done, chosen), onClick = done)
+                else -> PrimaryButton(text = t(R.string.senders_ask_need), onClick = {}, enabled = false)
+            }
+        },
+    ) {
+        if (settings == null) return@PickScaffold
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Txt(t(R.string.senders_title), style = Type.title, modifier = Modifier.semantics { heading() })
+            Txt(t(if (asking) R.string.senders_ask_sub else R.string.senders_sub), style = Type.titleSub, color = Pick.colors.sub)
+        }
+        NumbersAddRow(draft = draft, onDraft = { draft = it }, onAdd = add)
+        if (added.isNotEmpty() || listed.isNotEmpty()) {
+            Column {
+                added.forEach { sender ->
+                    key("added", Senders.key(sender)) {
+                        val shown = shownNumber(sender)
+                        DetailSwitchRow(
+                            title = shown,
+                            sub = t(R.string.senders_added),
+                            checked = Chooser.textChosen(settings, sender),
+                            onChange = { on -> live.change { Choices.sender(it, sender, on) } },
+                            switchLabel = t(R.string.common_send_label, "name" to shown),
+                        )
+                    }
+                }
+                listed.forEach { sender ->
+                    key("recent", Senders.key(sender.sender)) {
+                        val shown = shownNumber(sender.sender)
+                        DetailSwitchRow(
+                            title = shown,
+                            sub = count(R.plurals.senders_row_other, sender.texts),
+                            checked = Chooser.textChosen(settings, sender.sender),
+                            onChange = { on -> live.change { Choices.sender(it, sender.sender, on) } },
+                            switchLabel = t(R.string.common_send_label, "name" to shown),
+                        )
+                    }
+                }
+            }
+        }
+        // Android's own question. Once text access is on, the list is shown in this screen's place, and the
+        // senders typed in so far are kept.
+        if (asking) NumbersAskBox(onTurnOn = askTexts)
+    }
+}
+
+/** A sender the way the phone writes numbers ("1588-0000"); a name, or a number it cannot shape, as it is. */
+@Composable
+private fun shownNumber(sender: String): String {
+    val region = currentLocale.country
+    return remember(sender, region) { senderShown(sender, region) }
+}
+
+/**
+ * A sender the way the country [region] writes numbers ("1588-0000"); a name, or a number it cannot shape, as it is.
+ * Contacts are never looked up: the number is shown as it came (design §59).
+ */
+internal fun senderShown(sender: String, region: String): String =
+    if (sender.any { it.isLetter() } || region.isEmpty()) {
+        sender
+    } else {
+        runCatching { PhoneNumberUtils.formatNumber(sender, region) }.getOrNull()?.takeIf { it.isNotBlank() } ?: sender
+    }
 
 /** The field to type a sender into, with its label above it and "add" next to it. */
 @Composable

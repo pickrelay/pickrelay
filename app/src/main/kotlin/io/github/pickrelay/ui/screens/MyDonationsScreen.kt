@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Route
 import io.github.pickrelay.fake.SampleTime
 import io.github.pickrelay.ui.kit.BoxTone
@@ -86,6 +87,18 @@ private fun myDonationsStage(stage: Int): String = t(
 fun MyDonationsScreen() {
     val nav = LocalNav.current
     val locale = currentLocale
+    if (LocalWorld.current.live != null) {
+        // Contributing comes with a later step: the real app has nothing to list yet, and says so.
+        PickScaffold(
+            topBar = { TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Txt(t(R.string.mine_empty), style = Type.title, modifier = Modifier.semantics { heading() })
+                Txt(t(R.string.mine_empty_why), style = Type.titleSub, color = Pick.colors.sub)
+            }
+        }
+        return
+    }
     // Which contribution is open: the newest one at first, -1 when all are closed.
     var open by rememberSaveable { mutableIntStateOf(0) }
     // One bit per contribution the person asked to have removed.

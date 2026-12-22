@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -18,7 +20,11 @@ import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
 import io.github.pickrelay.app.Edition
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Route
+import io.github.pickrelay.app.settingsNow
+import io.github.pickrelay.relay.Mode
+import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.LockIcon
 import io.github.pickrelay.ui.kit.NavRow
@@ -39,10 +45,14 @@ import io.github.pickrelay.ui.kit.t
 import io.github.pickrelay.ui.theme.Pick
 import io.github.pickrelay.ui.theme.Type
 import io.github.pickrelay.ui.theme.ts
+import kotlinx.coroutines.delay
 
 /** How many senders and apps the sample person has chosen so far. */
 private const val PickChosenSenders = 3
 private const val PickChosenApps = 2
+
+/** The longest the screen shows what was pressed while it is not stored yet. */
+private const val PickStoreMillis = 2_000L
 
 /** The three ways to read texts or app notifications, in the order the screen shows them. */
 private const val PickOff = 0
@@ -59,10 +69,89 @@ private const val PickAll = 2
 @Composable
 fun PickScreen() {
     val nav = LocalNav.current
-    var texts by rememberSaveable { mutableIntStateOf(if (Edition.readsTexts) PickChosen else PickOff) }
-    var apps by rememberSaveable { mutableIntStateOf(PickChosen) }
-    var saveFirst by rememberSaveable { mutableStateOf(true) }
+    val world = LocalWorld.current
+    val live = world.live
+    val settings = live?.settingsNow()
+    // The stage: the three choices live in the screen, and start as the design draws them.
+    var actedTexts by rememberSaveable { mutableIntStateOf(if (Edition.readsTexts) PickChosen else PickOff) }
+    var actedApps by rememberSaveable { mutableIntStateOf(PickChosen) }
+    var actedSave by rememberSaveable { mutableStateOf(true) }
+    // The real app: something was changed here, so the screen shows what is stored from then on.
+    var touched by rememberSaveable { mutableStateOf(false) }
+    // What the saving switch said when app notifications were turned off: it comes back so when they are turned on.
+    var saveWas by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val ways = listOf(t(R.string.common_off), t(R.string.common_chosen), t(R.string.common_all))
+
+    // Someone who has chosen nothing yet sees the design's start (only chosen, saving first). It is stored with the
+    // first thing that is pressed, "next" included: looking at this screen changes nothing.
+    val fresh = settings != null && !touched && !world.started && settings == Settings()
+    // What was just pressed, shown until it is stored (a moment later), so the screen never shows the old choice
+    // in between.
+    var pressed by remember { mutableStateOf<Triple<Int, Int, Boolean>?>(null) }
+    val stored = settings?.let { Triple(it.texts.mode.ordinal, it.apps.mode.ordinal, it.keep.on) }
+    LaunchedEffect(pressed, stored) {
+        if (pressed != null) {
+            // Stored, or it could not be stored: what is stored is shown again.
+            if (pressed != stored) delay(PickStoreMillis)
+            pressed = null
+        }
+    }
+    val shown = pressed
+    val texts = when {
+        shown != null -> shown.first
+        settings == null || fresh -> actedTexts
+        Edition.readsTexts -> settings.texts.mode.ordinal
+        else -> PickOff
+    }
+    val apps = when {
+        shown != null -> shown.second
+        settings == null || fresh -> actedApps
+        // The Play edition has no "off" for app notifications: there would be nothing left to read.
+        Edition.isPlay && settings.apps.mode == Mode.OFF -> PickChosen
+        else -> settings.apps.mode.ordinal
+    }
+    val saveFirst = when {
+        shown != null -> shown.third
+        settings == null || fresh -> actedSave
+        else -> settings.keep.on
+    }
+    val sendersChosen = if (settings == null) PickChosenSenders else settings.texts.picked.size
+    val appsChosen = if (settings == null) PickChosenApps else settings.apps.picked.size
+
+    // Every change is stored at once: the screens to choose senders and apps, which open from here, show it.
+    val set: (Int, Int, Boolean) -> Unit = { newTexts, newApps, newSave ->
+        if (live == null) {
+            actedTexts = newTexts
+            actedApps = newApps
+            actedSave = newSave
+        } else {
+            touched = true
+            // Saving needs app notifications to be read at all: with them off, nothing is read.
+            val save = newSave && newApps != PickOff
+            pressed = Triple(newTexts, newApps, save)
+            live.change {
+                it.copy(
+                    texts = it.texts.copy(mode = Mode.entries[newTexts]),
+                    apps = it.apps.copy(mode = Mode.entries[newApps]),
+                    keep = it.keep.copy(on = save),
+                )
+            }
+        }
+    }
+    val setApps: (Int) -> Unit = { new ->
+        when {
+            live == null -> set(texts, new, saveFirst)
+            new == PickOff -> {
+                if (apps != PickOff) saveWas = saveFirst
+                set(texts, new, false)
+            }
+            apps == PickOff -> set(texts, new, saveWas ?: true)
+            else -> set(texts, new, saveFirst)
+        }
+    }
+    val keepShown = { set(texts, apps, saveFirst) }
+    // The moment before the real app has read what was chosen: nothing can be said yet.
+    val known = live == null || settings != null
 
     PickScaffold(
         topBar = {
@@ -72,27 +161,43 @@ fun PickScreen() {
         },
         bodyGap = 16.dp,
         bottomBar = {
+            if (!known) return@PickScaffold
             if (texts != PickOff || apps != PickOff) {
                 // Where to send comes next in both editions, as after the recipe settings.
-                PrimaryButton(text = t(R.string.common_next), onClick = { nav.go(Route.Destination()) })
+                PrimaryButton(
+                    text = t(R.string.common_next),
+                    onClick = {
+                        keepShown()
+                        nav.go(Route.Destination())
+                    },
+                )
             } else {
                 PrimaryButton(text = t(R.string.pick_need), onClick = {}, enabled = false)
             }
         },
     ) {
+        if (!known) return@PickScaffold
+        val toNumbers = {
+            keepShown()
+            nav.go(Route.Numbers())
+        }
+        val toApps = {
+            keepShown()
+            nav.go(Route.Keep())
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Txt(t(R.string.common_custom), style = Type.title, modifier = Modifier.semantics { heading() })
             Txt(t(R.string.pick_sub), style = Type.titleSub, color = Pick.colors.sub)
         }
         if (Edition.readsTexts) {
             PickCard(title = t(R.string.common_texts)) {
-                Segmented(options = ways, selected = texts, onSelect = { texts = it })
+                Segmented(options = ways, selected = texts, onSelect = { set(it, apps, saveFirst) })
                 when (texts) {
-                    PickChosen -> PickLink(count(R.plurals.pick_senders, PickChosenSenders)) { nav.go(Route.Numbers()) }
+                    PickChosen -> PickLink(count(R.plurals.pick_senders, sendersChosen), toNumbers)
                     PickAll -> {
                         // Said once, not asked: the person decides what goes out.
                         Txt(t(R.string.pick_texts_all), style = Type.note, color = Pick.colors.sub)
-                        PickLink(t(R.string.pick_senders_except)) { nav.go(Route.Numbers()) }
+                        PickLink(t(R.string.pick_senders_except), toNumbers)
                     }
                     else -> Txt(t(R.string.pick_texts_off), style = Type.note, color = Pick.colors.sub)
                 }
@@ -100,15 +205,15 @@ fun PickScreen() {
         }
         PickCard(title = t(R.string.common_notifications)) {
             if (Edition.isPlay) {
-                Segmented(options = ways.drop(1), selected = apps - 1, onSelect = { apps = it + 1 })
+                Segmented(options = ways.drop(1), selected = apps - 1, onSelect = { setApps(it + 1) })
             } else {
-                Segmented(options = ways, selected = apps, onSelect = { apps = it })
+                Segmented(options = ways, selected = apps, onSelect = setApps)
             }
             when (apps) {
-                PickChosen -> PickLink(count(R.plurals.pick_apps, PickChosenApps)) { nav.go(Route.Keep()) }
+                PickChosen -> PickLink(count(R.plurals.pick_apps, appsChosen), toApps)
                 PickAll -> {
                     Txt(t(R.string.pick_apps_all), style = Type.note, color = Pick.colors.sub)
-                    PickLink(t(R.string.pick_apps_except)) { nav.go(Route.Keep()) }
+                    PickLink(t(R.string.pick_apps_except), toApps)
                 }
                 else -> Txt(t(R.string.pick_apps_off), style = Type.note, color = Pick.colors.sub)
             }
@@ -130,7 +235,9 @@ fun PickScreen() {
                         }
                     },
                     // Ink, not blue: what is saved stays on this phone.
-                    button = { PickSwitch(checked = saveFirst, onChange = { saveFirst = it }, label = saveTitle, tone = Tone.Ink) },
+                    button = {
+                        PickSwitch(checked = saveFirst, onChange = { set(texts, apps, it) }, label = saveTitle, tone = Tone.Ink)
+                    },
                 )
             }
         }

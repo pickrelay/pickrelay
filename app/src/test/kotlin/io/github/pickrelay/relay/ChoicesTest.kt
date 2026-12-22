@@ -1,0 +1,120 @@
+package io.github.pickrelay.relay
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The "send" switches of the lists of senders and apps: what they store, and that [Chooser] reads it back the same. */
+class ChoicesTest {
+    private val picked = Settings(texts = Reading(Mode.PICKED), apps = Reading(Mode.PICKED))
+    private val all = Settings(texts = Reading(Mode.ALL), apps = Reading(Mode.ALL))
+
+    @Test
+    fun withOnlyChosenASwitchPutsTheSenderOnTheListAndTakesItOff() {
+        val on = Choices.sender(picked, "1588-2100", true)
+        assertEquals(setOf("1588-2100"), on.texts.picked)
+        assertTrue(Chooser.textChosen(on, "15882100"))
+        val off = Choices.sender(on, "15882100", false)
+        assertTrue(off.texts.picked.isEmpty())
+        assertFalse(Chooser.textChosen(off, "1588-2100"))
+    }
+
+    @Test
+    fun aSenderIsStoredOnceHoweverItIsWritten() {
+        var s = Choices.sender(picked, "010-1234-5678", true)
+        s = Choices.sender(s, "+82 10-1234-5678", true)
+        s = Choices.sender(s, " 01012345678 ", true)
+        assertEquals(setOf("010-1234-5678"), s.texts.picked)
+        // Turning it off in another spelling takes the stored one off.
+        assertTrue(Choices.sender(s, "+821012345678", false).texts.picked.isEmpty())
+    }
+
+    @Test
+    fun withAllASwitchLeavesTheSenderOutAndTakesItBackIn() {
+        val off = Choices.sender(all, "EXAMPLESHOP", false)
+        assertEquals(setOf("EXAMPLESHOP"), off.texts.skipped)
+        assertFalse(Chooser.textChosen(off, "exampleshop"))
+        assertTrue(Chooser.textChosen(off, "15882100"))
+        val on = Choices.sender(off, "ExampleShop", true)
+        assertTrue(on.texts.skipped.isEmpty())
+        assertTrue(Chooser.textChosen(on, "EXAMPLESHOP"))
+    }
+
+    @Test
+    fun choosingOneWhileTextsAreOffTurnsThemOnAsOnlyChosen() {
+        val s = Choices.sender(Settings(), "15882100", true)
+        assertEquals(Mode.PICKED, s.texts.mode)
+        assertEquals(setOf("15882100"), s.texts.picked)
+        // Turning one off while they are off leaves them off.
+        assertEquals(Mode.OFF, Choices.sender(Settings(), "15882100", false).texts.mode)
+    }
+
+    @Test
+    fun whatChangesNothingGivesTheSameSettingsBack() {
+        assertSame(picked, Choices.sender(picked, "15882100", false))
+        assertSame(picked, Choices.sender(picked, "   ", true))
+        assertSame(all, Choices.sender(all, "15882100", true))
+        assertSame(picked, Choices.app(picked, "com.example.bank", false))
+        assertSame(all, Choices.app(all, "com.example.bank", true))
+    }
+
+    @Test
+    fun appsFollowTheSameRules() {
+        val on = Choices.app(picked, "com.example.bank", true)
+        assertEquals(setOf("com.example.bank"), on.apps.picked)
+        assertTrue(Chooser.appChosen(on, "com.example.bank"))
+        assertFalse(Chooser.appChosen(Choices.app(on, "com.example.bank", false), "com.example.bank"))
+
+        val off = Choices.app(all, "com.example.chat", false)
+        assertEquals(setOf("com.example.chat"), off.apps.skipped)
+        assertFalse(Chooser.appChosen(off, "com.example.chat"))
+        assertTrue(Chooser.appChosen(off, "com.example.bank"))
+
+        val first = Choices.app(Settings(), "com.example.bank", true)
+        assertEquals(Mode.PICKED, first.apps.mode)
+        assertTrue(Chooser.appChosen(first, "com.example.bank"))
+    }
+
+    @Test
+    fun theOtherChoicesStayAsTheyAre() {
+        val start = picked.copy(keep = Keeping(on = true, days = 30), paused = true)
+        val changed = Choices.app(Choices.sender(start, "15882100", true), "com.example.bank", true)
+        assertEquals(start.keep, changed.keep)
+        assertEquals(start.destination, changed.destination)
+        assertTrue(changed.paused)
+    }
+
+    @Test
+    fun recentSendersAreCountedTheMostTextsFirst() {
+        val senders = RecentSenders.group(
+            listOf(
+                "15882100" to 100L,
+                "010-1234-5678" to 300L,
+                "1588-2100" to 400L,
+                "+82 10-1234-5678" to 200L,
+                "15882100" to 250L,
+                "EXAMPLESHOP" to 500L,
+                "  " to 600L,
+            ),
+        )
+        assertEquals(
+            listOf(
+                // Three texts; shown as its newest text writes it.
+                RecentSender("1588-2100", 3, 400L),
+                // One number written the national way and the international way.
+                RecentSender("010-1234-5678", 2, 300L),
+                RecentSender("EXAMPLESHOP", 1, 500L),
+            ),
+            senders,
+        )
+    }
+
+    @Test
+    fun withTheSameCountTheNewestComesFirst() {
+        val senders = RecentSenders.group(listOf("1111111" to 1L, "2222222" to 3L, "3333333" to 2L))
+        assertEquals(listOf("2222222", "3333333", "1111111"), senders.map { it.sender })
+        assertTrue(RecentSenders.group(emptyList()).isEmpty())
+    }
+}

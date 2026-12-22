@@ -10,7 +10,9 @@ import androidx.core.content.edit
 import java.util.Locale
 
 /**
- * The two choices of the settings screen that must survive a restart: the theme and the language.
+ * What must be known before the first screen is drawn: the two choices of the settings screen that must survive a
+ * restart (the theme and the language), and whether the first screens are over. Nothing here tells what is read or
+ * where it is sent: that is stored wrapped (app/Relay).
  * The language is the same value as Android's own per-app language (Android 13 and later); on older
  * phones the app keeps it itself.
  */
@@ -21,6 +23,21 @@ class Prefs(context: Context) {
     var theme: ThemeChoice
         get() = runCatching { ThemeChoice.valueOf(store.getString(KEY_THEME, null) ?: "") }.getOrDefault(ThemeChoice.System)
         set(value) = store.edit { putString(KEY_THEME, value.name) }
+
+    /** The person went through the first screens once and reached home: the app opens with home from then on. */
+    var started: Boolean
+        get() = store.getBoolean(KEY_STARTED, false)
+        set(value) = store.edit { putBoolean(KEY_STARTED, value) }
+
+    /** Something the app reads came once: home no longer says it waits for the first alert. */
+    var arrived: Boolean
+        get() = store.getBoolean(KEY_ARRIVED, false)
+        set(value) = store.edit { putBoolean(KEY_ARRIVED, value) }
+
+    /** How many tests the person's server took ("1 test" on home, before anything else was sent). */
+    var tests: Int
+        get() = store.getInt(KEY_TESTS, 0)
+        set(value) = store.edit { putInt(KEY_TESTS, value) }
 
     /** The language tag the person chose, or null to follow the phone. */
     var language: String?
@@ -43,6 +60,9 @@ class Prefs(context: Context) {
     companion object {
         private const val KEY_THEME = "theme"
         private const val KEY_LANGUAGE = "language"
+        private const val KEY_STARTED = "started"
+        private const val KEY_ARRIVED = "arrived"
+        private const val KEY_TESTS = "tests"
 
         /** From Android 13 the system rebuilds the screen when the app's language changes. */
         val restartsItself: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU

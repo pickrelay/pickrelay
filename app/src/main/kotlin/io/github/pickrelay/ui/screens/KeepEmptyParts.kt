@@ -59,11 +59,16 @@ private val KeepBulletStyle = ts(15, line = 1.5)
 /**
  * Screen 23 — "Saved notifications" right after saving was turned on. Nothing has come yet, so the screen says
  * what will be kept, what will not, and when to look again. Saving can be turned off and on again here.
+ *
+ * On a stage the screen acts it out. The real app gives what is chosen: whether notifications are kept
+ * ([saving]), for how many [days] (null: until they are deleted), and [onSaving], which turns keeping on or off.
  */
 @Composable
-internal fun KeepEmptyView() {
+internal fun KeepEmptyView(saving: Boolean? = null, days: Int? = KeepDays, onSaving: (Boolean) -> Unit = {}) {
     val nav = LocalNav.current
-    var saving by rememberSaveable { mutableStateOf(true) }
+    var acted by rememberSaveable { mutableStateOf(true) }
+    @Suppress("NAME_SHADOWING")
+    val saving = saving ?: acted
 
     PickScaffold(
         topColor = Pick.colors.yellow,
@@ -82,7 +87,10 @@ internal fun KeepEmptyView() {
             PrimaryButton(text = t(R.string.common_home), onClick = { nav.backToHome() })
             TextButton(
                 text = t(if (saving) R.string.saved_turn_off else R.string.saved_turn_on),
-                onClick = { saving = !saving },
+                onClick = {
+                    acted = !saving
+                    onSaving(!saving)
+                },
             )
         },
     ) {
@@ -107,7 +115,7 @@ internal fun KeepEmptyView() {
                 listOf(t(R.string.saved_not_self))
             },
         )
-        KeepDaysRow(onClick = { nav.go(Route.Settings) })
+        KeepDaysRow(days = days, onClick = { nav.go(Route.Settings) })
     }
 }
 
@@ -151,8 +159,8 @@ private fun KeepBullet(text: String) {
 
 /** How long kept notifications stay, and the way to the settings, where that is changed. */
 @Composable
-private fun KeepDaysRow(onClick: () -> Unit) {
-    val label = count(R.plurals.saved_days, KeepDays, "days" to KeepDays)
+private fun KeepDaysRow(days: Int?, onClick: () -> Unit) {
+    val label = if (days == null) t(R.string.saved_days_keep) else count(R.plurals.saved_days, days, "days" to days)
     val change = t(R.string.saved_days_change)
     val line = Pick.colors.line
     BoxWithConstraints {

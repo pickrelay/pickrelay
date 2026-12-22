@@ -90,10 +90,72 @@ class RelayDbTest {
         db.addWaiting(line(3, "01012345678"), "E2", "p:Ag==", 3)
         db.removeFromOutbox(db.due(0, 10).first { it.eventId == "E1" }.id)
         db.logSent(sentLog, 4, 2, 1)
-        db.clearLog()
+        db.clearLog(countedFrom = 0)
         val left = db.recentLog(10)
         assertEquals(listOf("E2"), left.map { it.eventId })
         assertEquals(1, db.waiting().first)
+    }
+
+    @Test
+    fun aClearedLogIsStillCountedButTellsNothingElse() {
+        db.addLog(line(1, "01011112222").copy(result = LogResult.NOT_SENT, reason = "NOT_SENDER"))
+        val sentLog = db.addWaiting(line(5, "15881111"), "E1", "p:AQ==", 5)
+        db.removeFromOutbox(db.due(0, 10).single().id)
+        db.logSent(sentLog, 6, 1, 2)
+        db.addLog(appLine(7, "com.example.shop").copy(result = LogResult.NOT_SENT, reason = "HIDDEN", redacted = true))
+        val waits = db.addWaiting(line(8, "15882222"), "E2", "p:Ag==", 8)
+        assertTrue(db.hasLog())
+
+        // Counted from 5 on: the line of 1 is deleted, the ones of 5 and 7 are cleared, the one that waits stays.
+        db.clearLog(countedFrom = 5)
+
+        assertEquals(listOf(waits), db.recentLog(10).map { it.id })
+        assertEquals(
+            listOf(LogMark(5, "TEXT", LogResult.SENT), LogMark(7, "APP", LogResult.NOT_SENT), LogMark(8, "TEXT", LogResult.WAITING)),
+            db.logSince(0),
+        )
+        assertEquals(listOf(LogMark(7, "APP", LogResult.NOT_SENT), LogMark(8, "TEXT", LogResult.WAITING)), db.logSince(6))
+        // Nothing of a cleared line is left but its time, how it came and what became of it.
+        val cleared = strings("SELECT label || '|' || COALESCE(reason, '') || '|' || redacted || '|' || COALESCE(event_id, '') || '|' || attempts || '|' || COALESCE(sent_at, '') || '|' || COALESCE(took_ms, '') FROM log WHERE cleared = 1 ORDER BY at")
+        assertEquals(listOf("||0||0||", "||0||0||"), cleared)
+
+        // The one that waited goes through: its line is listed as any other, and is cleared with the next clearing.
+        db.removeFromOutbox(db.due(Long.MAX_VALUE, 10).single().id)
+        db.logSent(waits, 9, 1, 1)
+        assertEquals(LogResult.SENT, db.recentLog(10).single().result)
+        db.clearLog(countedFrom = 5)
+        assertTrue(db.recentLog(10).isEmpty())
+        assertEquals(3, db.logSince(0).size)
+        assertTrue("something came once", db.hasLog())
+
+        // Cleared lines go when nothing counts them any more.
+        assertEquals(1, db.dropClearedBefore(7))
+        assertEquals(listOf(7L, 8L), db.logSince(0).map { it.at })
+        assertEquals(2, db.dropClearedBefore(Long.MAX_VALUE))
+        assertFalse(db.hasLog())
+    }
+
+    @Test
+    fun dropClearedLeavesTheListedLinesAlone() {
+        db.addLog(line(1).copy(result = LogResult.NOT_SENT, reason = "NOT_SENDER"))
+        assertEquals(0, db.dropClearedBefore(Long.MAX_VALUE))
+        assertEquals(1, db.recentLog(10).size)
+    }
+
+    @Test
+    fun everyWriteIsToldToTheScreens() {
+        val before = db.changes.value
+        db.addLog(line(1).copy(result = LogResult.NOT_SENT))
+        val afterOne = db.changes.value
+        assertTrue(afterOne > before)
+        db.clearLog(countedFrom = 0)
+        assertTrue(db.changes.value > afterOne)
+        // Reading tells nothing.
+        val quiet = db.changes.value
+        db.recentLog(10)
+        db.logSince(0)
+        db.waiting()
+        assertEquals(quiet, db.changes.value)
     }
 
     @Test
@@ -165,6 +227,42 @@ class RelayDbTest {
         assertEquals(1, db.dropKeptBefore(350))
         assertEquals(0, db.keptOf("com.example.bank", 10).size)
         assertEquals(1, db.keptCount())
+    }
+
+    @Test
+    fun theAppsThatHaveKeptNotifications() {
+        db.keep("com.example.music", "k1", 100, "p:AA==", redacted = false, ongoing = false)
+        db.keep("com.example.music", "k2", 200, "p:AQ==", redacted = true, ongoing = false)
+        db.keep("com.example.bank", null, 300, "p:Ag==", redacted = false, ongoing = false)
+        // The one with the most first: how many, when the newest came, and how many came without their words.
+        assertEquals(listOf(KeptApp("com.example.music", 2, 200, 1), KeptApp("com.example.bank", 1, 300, 0)), db.keptApps())
+        assertEquals(2, db.keptAppCount())
+        assertEquals(3, db.keptCount())
+
+        assertEquals(3, db.clearKept())
+        assertTrue(db.keptApps().isEmpty())
+        assertEquals(0, db.keptAppCount())
+        assertEquals(0, db.keptCount())
+    }
+
+    @Test
+    fun wipingLeavesNothing() {
+        db.addWaiting(line(1), "E1", "p:AQ==", 1)
+        db.addLog(line(2).copy(result = LogResult.NOT_SENT, reason = "NOT_SENDER"))
+        db.keep("com.example.bank", "k", 3, "p:Ag==", redacted = false, ongoing = false)
+        assertTrue(db.handText("t1", 100, line(10), ToSend("E3", "p:Aw==", 10)))
+        val before = db.changes.value
+
+        db.wipe()
+
+        assertEquals(0 to null, db.waiting())
+        assertTrue(db.recentLog(10).isEmpty())
+        assertTrue(db.logSince(0).isEmpty())
+        assertFalse(db.hasLog())
+        assertEquals(0, db.keptCount())
+        assertFalse(db.wasHanded("t1"))
+        assertTrue(everyStoredText().isEmpty())
+        assertTrue("the screens are told", db.changes.value > before)
     }
 
     @Test
@@ -476,7 +574,7 @@ class RelayDbTest {
             assertNull(it.error)
         }
         // Its line waits no more: clearing the log takes it too.
-        db.clearLog()
+        db.clearLog(countedFrom = 0)
         assertEquals(listOf("E2"), db.recentLog(10).map { it.eventId })
     }
 

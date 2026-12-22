@@ -4,10 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -17,20 +20,40 @@ import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
 import io.github.pickrelay.app.Edition
 import io.github.pickrelay.app.HomeState
+import io.github.pickrelay.app.Live
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
+import io.github.pickrelay.app.Needs
 import io.github.pickrelay.app.Route
+import io.github.pickrelay.app.fromDb
+import io.github.pickrelay.app.rememberAllowed
+import io.github.pickrelay.app.settingsNow
+import io.github.pickrelay.app.statusNow
+import io.github.pickrelay.edition.EditionParts
 import io.github.pickrelay.fake.SampleTime
 import io.github.pickrelay.fake.Samples
 import io.github.pickrelay.fake.rememberSampleRecipes
+import io.github.pickrelay.permission.Permissions
+import io.github.pickrelay.relay.Mode
+import io.github.pickrelay.send.Fail
+import io.github.pickrelay.send.Hosts
+import io.github.pickrelay.store.LogMark
+import io.github.pickrelay.store.LogResult
+import io.github.pickrelay.ui.permission.rememberPermissionGrantAction
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.PickScaffold
+import io.github.pickrelay.ui.kit.Times
 import io.github.pickrelay.ui.kit.Txt
 import io.github.pickrelay.ui.kit.count
 import io.github.pickrelay.ui.kit.currentLocale
 import io.github.pickrelay.ui.kit.fill
+import io.github.pickrelay.ui.kit.rememberNow
+import io.github.pickrelay.ui.kit.rememberTwentyFourHours
+import io.github.pickrelay.ui.kit.richCount
 import io.github.pickrelay.ui.kit.t
 import io.github.pickrelay.ui.theme.Pick
 import io.github.pickrelay.ui.theme.ts
+import kotlinx.coroutines.launch
 
 /** The sample day: how many alerts came, and how many of them were sent. */
 private const val TodayCount = 48
@@ -53,6 +76,12 @@ private const val SavedApps = 23
  */
 @Composable
 fun HomeScreen(state: HomeState = HomeState.Normal, recipes: Int = 1) {
+    val live = LocalWorld.current.live
+    if (live != null) {
+        // The real home finds out by itself what there is to say.
+        HomeLive(live)
+        return
+    }
     val nav = LocalNav.current
     val locale = currentLocale
     val readsTexts = Edition.readsTexts
@@ -235,6 +264,337 @@ fun HomeScreen(state: HomeState = HomeState.Normal, recipes: Int = 1) {
 }
 
 private val TodayStyle = ts(17, 500, 1.5)
+
+/** How long nothing must have reached the server before home turns orange (design §36). */
+private const val ServerStuckMillis = 10 * 60_000L
+
+/** A bar of the chart keeps inside the line: the last alert of the day is drawn just before "now". */
+private const val LastBarAt = 99f
+
+/** What home reads from the database: today's alerts, what waits, what is kept, and whether anything ever came. */
+private class HomeDay(val marks: List<LogMark>, val waiting: Int, val kept: Int, val keptApps: Int, val any: Boolean)
+
+/**
+ * Home in the real app. What it says first, in this order: a reading permission that is off (orange), paused, a
+ * server that has taken nothing for ten minutes (orange; a server at home that cannot be reached is only waited
+ * for), no server yet, the first alert not yet come, and else that all is well.
+ *
+ * Paused comes before the silent server, so that "resume" is always there while sending is paused.
+ * Recipes come with a later step: the "recipe" line says that the person chose by hand and opens that choice.
+ */
+@Composable
+private fun HomeLive(live: Live) {
+    val nav = LocalNav.current
+    val world = LocalWorld.current
+    val context = LocalContext.current
+    val locale = currentLocale
+    val twentyFour = rememberTwentyFourHours()
+    val settings = live.settingsNow()
+    val status = live.statusNow()
+    val allowed = rememberAllowed(live)
+    val askTexts = rememberPermissionGrantAction(EditionParts.textPermissions)
+    val now by rememberNow()
+    val dayStart = Times.startOfDay(now)
+    val day = live.fromDb(dayStart) { db ->
+        HomeDay(db.logSince(dayStart), db.waiting().first, db.keptCount(), db.keptAppCount(), db.hasLog())
+    }
+    // "Start saving" was pressed and is being stored.
+    var starting by remember { mutableStateOf(false) }
+    // Home was reached: the app opens here from now on.
+    LaunchedEffect(Unit) { world.markStarted() }
+    // The moment before the real app has read what there is: nothing can be said yet.
+    if (settings == null || status == null || day == null) {
+        PickScaffold {}
+        return
+    }
+    if (day.any) LaunchedEffect(Unit) { world.markArrived() }
+    val arrived = world.arrived || day.any
+
+    val needs = Needs.of(settings)
+    val missTexts = needs.missingTexts(allowed)
+    val missApps = needs.missingApps(allowed)
+    val textsOk = needs.texts && allowed.texts
+    val appsOk = needs.apps && allowed.apps
+    // "Not turned on yet" only while none of what is off was ever on; else it was turned off.
+    val neverOn = (!missTexts || !allowed.seen.textsEverOn) && (!missApps || !allowed.seen.appsEverOn)
+    val accessOff = missTexts || missApps
+    val destination = settings.destination
+    val host = destination?.let { Hosts.hostOf(it.url) ?: it.url }
+    val last = status.last
+    val failingSince = status.failingSince
+    val stuck = destination != null && last != null && failingSince != null &&
+        now - failingSince >= ServerStuckMillis && day.waiting > 0
+    // A server at home that cannot be reached from outside: nothing to fix, it is waited for (design §36).
+    val away = stuck && host != null && Hosts.isHome(host) && last?.code == null
+    val orangeServer = stuck && !away && !accessOff && !settings.paused
+    val toPermission = { nav.go(Route.Permission) }
+    val turnBackOn: () -> Unit = {
+        // The first one that is off, as on the permission screen: Android's question for texts, the phone's list
+        // for app notifications.
+        if (missTexts) askTexts() else Permissions.open(context, Permissions.notificationAccessIntent())
+    }
+    val clockOf: @Composable (Long) -> String = { at ->
+        val clock = Times.clock(at, locale, twentyFour)
+        if (at >= dayStart) clock else Times.day(at, now, locale) + " " + clock
+    }
+
+    val header: @Composable () -> Unit = {
+        when {
+            accessOff -> HomeHeader(
+                title = t(
+                    when {
+                        missTexts && missApps -> R.string.home_no_both
+                        missApps -> R.string.home_no_apps
+                        else -> R.string.home_no_texts
+                    },
+                ),
+                sub = if (neverOn) {
+                    t(
+                        when {
+                            textsOk -> R.string.home_never_on_texts_ok
+                            appsOk -> R.string.home_never_on_apps_ok
+                            else -> R.string.home_never_on
+                        },
+                    )
+                } else {
+                    val offAt = listOfNotNull(
+                        allowed.seen.textsOffAt.takeIf { missTexts },
+                        allowed.seen.appsOffAt.takeIf { missApps },
+                    ).minOrNull() ?: now
+                    t(
+                        when {
+                            // What is still read goes on being sent; without it, nothing is.
+                            textsOk -> R.string.home_no_apps_why
+                            appsOk -> R.string.home_no_texts_why
+                            else -> R.string.home_no_both_why
+                        },
+                        "time" to clockOf(offAt),
+                    )
+                },
+                // Never turned on: the permission screen first, which says what is asked and why (design §41).
+                action = t(if (neverOn) R.string.common_turn_on else R.string.home_fix),
+                onAction = if (neverOn) toPermission else turnBackOn,
+                attention = true,
+            )
+            settings.paused -> HomeHeader(
+                title = t(R.string.home_paused),
+                sub = t(R.string.home_paused_sub),
+                action = t(R.string.home_resume),
+                onAction = { live.pause(false) },
+                attention = false,
+            )
+            orangeServer && last != null && failingSince != null -> HomeHeader(
+                title = failTitle(last.fail, last.code),
+                sub = count(R.plurals.home_waiting, day.waiting, "time" to clockOf(failingSince)),
+                action = t(R.string.log_retry_now),
+                onAction = { live.sendAgainNow() },
+                attention = true,
+            )
+            // Nothing is read at all: nothing was chosen yet, or everything was turned off. No alert will come, so
+            // home does not say that it waits for one.
+            !needs.texts && !needs.apps -> HomeHeader(
+                title = t(R.string.one_nothing),
+                sub = t(R.string.pick_sub),
+                action = t(R.string.common_custom),
+                onAction = { nav.go(Route.Pick) },
+                attention = false,
+            )
+            destination == null -> HomeHeader(
+                // Without a server app notifications are saved on the phone, unless the person turned saving off:
+                // then nothing is saved either, and home must not say that it is.
+                title = t(if (settings.keep.on) R.string.home_no_dest else R.string.one_nothing),
+                sub = t(R.string.home_no_dest_sub),
+                action = t(R.string.home_no_dest_add),
+                onAction = { nav.go(Route.Destination(edit = true)) },
+                attention = false,
+            )
+            else -> HomeHeader(
+                title = t(
+                    when {
+                        away -> R.string.home_away
+                        // Until the server took something, and until something came: the first one is waited for.
+                        !arrived || status.lastOkAt == null -> R.string.home_first
+                        else -> R.string.home_ok
+                    },
+                ),
+                sub = when {
+                    away -> count(R.plurals.home_away_sub, day.waiting)
+                    status.lastOkAt == null -> t(R.string.ready_untested)
+                    !arrived -> t(if (needs.texts) R.string.home_first_sub else R.string.home_first_sub_apps)
+                    else -> t(R.string.home_last, "when" to Times.passed(status.lastOkAt, now, locale))
+                },
+                action = t(R.string.home_pause),
+                onAction = { live.pause(true) },
+                attention = false,
+            )
+        }
+    }
+
+    PickScaffold(
+        topColor = if (accessOff || orangeServer) Pick.colors.orange else Pick.colors.bg,
+        topBar = header,
+        bodyPadding = PaddingValues(start = 24.dp, top = 20.dp, end = 24.dp, bottom = 24.dp),
+        bodyGap = 22.dp,
+    ) {
+        val n = day.marks.size
+        val sent = day.marks.count { it.result == LogResult.SENT }
+        val waitingToday = day.marks.count { it.result == LogResult.WAITING }
+        val kept = n - sent - waitingToday
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            when {
+                // Nothing is read yet at all: the day fills once it is turned on.
+                n == 0 && accessOff && neverOn && !textsOk && !appsOk -> {
+                    Txt(t(R.string.home_off_today), style = TodayStyle)
+                    HomeChart(bars = emptyList(), label = t(R.string.home_off_chart))
+                }
+                n == 0 -> {
+                    Txt(t(R.string.home_first_today), style = TodayStyle)
+                    HomeChart(bars = emptyList(), label = t(R.string.home_first_chart))
+                }
+                else -> {
+                    Txt(
+                        when (sent) {
+                            0 -> richCount(R.plurals.home_today_none, n)
+                            // Blue: all of it left the phone.
+                            n -> richCount(R.plurals.home_today_all, n, strong = SpanStyle(fontWeight = FontWeight.Bold, color = Pick.colors.blue))
+                            else -> todayText(n, sent)
+                        },
+                        style = TodayStyle,
+                    )
+                    // The day so far, from its start to now.
+                    val span = (now - dayStart).coerceAtLeast(60_000L).toFloat()
+                    HomeChart(
+                        bars = day.marks.map { mark ->
+                            HomeBar(
+                                at = ((mark.at - dayStart) / span * 100f).coerceIn(0f, LastBarAt),
+                                kind = when (mark.result) {
+                                    LogResult.SENT -> HomeBar.Kind.Sent
+                                    LogResult.WAITING -> HomeBar.Kind.Waiting
+                                    LogResult.NOT_SENT -> HomeBar.Kind.Kept
+                                },
+                            )
+                        },
+                        label = if (waitingToday > 0) {
+                            t(R.string.home_chart_waiting, "n" to n, "sent" to sent, "waiting" to waitingToday, "kept" to kept)
+                        } else {
+                            t(R.string.home_chart, "n" to n, "sent" to sent, "kept" to kept)
+                        },
+                    )
+                }
+            }
+            val noon = dayStart + 12 * 60 * 60_000L
+            HomeAxis(
+                start = Times.hour(dayStart, locale, twentyFour),
+                noon = Times.hour(noon, locale, twentyFour),
+                end = t(R.string.home_now),
+                noonAt = if (now > noon) (noon - dayStart).toFloat() / (now - dayStart) else null,
+            )
+        }
+
+        val off = t(R.string.common_off)
+        val all = t(R.string.common_all)
+        val rows = buildList {
+            if (Edition.readsTexts) {
+                add(
+                    if (missTexts) {
+                        HomeRow(t(R.string.common_texts), t(R.string.home_source_off), problem = true) {
+                            if (allowed.seen.textsEverOn) askTexts() else toPermission()
+                        }
+                    } else {
+                        HomeRow(
+                            label = t(R.string.common_texts),
+                            value = when (settings.texts.mode) {
+                                Mode.OFF -> off
+                                Mode.PICKED -> count(R.plurals.common_senders, settings.texts.picked.size)
+                                Mode.ALL -> all
+                            },
+                        ) { nav.go(Route.Numbers()) }
+                    },
+                )
+            }
+            add(
+                if (missApps) {
+                    HomeRow(t(R.string.common_notifications), t(R.string.home_source_off), problem = true) {
+                        if (allowed.seen.appsEverOn) Permissions.open(context, Permissions.notificationAccessIntent()) else toPermission()
+                    }
+                } else {
+                    HomeRow(
+                        label = t(R.string.common_notifications),
+                        value = when (settings.apps.mode) {
+                            Mode.OFF -> off
+                            Mode.PICKED -> count(R.plurals.common_apps, settings.apps.picked.size)
+                            Mode.ALL -> all
+                        },
+                    ) { nav.go(Route.Keep()) }
+                },
+            )
+            // No recipes yet: what is read was chosen by hand, and is changed there.
+            add(HomeRow(t(R.string.common_recipe), t(R.string.common_custom)) { nav.go(Route.Pick) })
+            add(
+                HomeRow(
+                    label = t(R.string.common_destination),
+                    value = when {
+                        host == null -> t(R.string.home_no_dest_add)
+                        orangeServer && last != null -> t(
+                            when (last.fail) {
+                                Fail.SILENT, Fail.CLOSED -> R.string.home_dest_silent
+                                Fail.REFUSED -> R.string.home_dest_refused
+                                else -> R.string.home_dest_problem
+                            },
+                            "host" to host,
+                        )
+                        else -> host
+                    },
+                    problem = orangeServer,
+                ) { nav.go(Route.Destination(edit = true)) },
+            )
+            add(
+                HomeRow(
+                    label = t(R.string.common_history),
+                    value = when {
+                        orangeServer || away -> t(R.string.home_waiting_count, "n" to day.waiting)
+                        // Tried and not taken yet: they go again by themselves.
+                        failingSince != null && day.waiting > 0 -> t(R.string.home_failed, "n" to day.waiting)
+                        sent == 0 && !arrived && world.tests > 0 -> count(R.plurals.home_tests, world.tests)
+                        else -> t(R.string.home_sent_today, "n" to sent)
+                    },
+                ) { nav.go(Route.Log) },
+            )
+        }
+        HomeRows(rows)
+
+        when {
+            day.kept > 0 || settings.keep.on -> HomeCard(
+                tone = BoxTone.Yellow,
+                title = count(R.plurals.saved_title, day.kept),
+                sub = count(R.plurals.home_saved_sub, day.keptApps),
+                titleColor = Pick.colors.onYellow,
+                subColor = Pick.colors.yellowSub,
+                onClick = { nav.go(Route.Keep()) },
+            )
+            // Nothing can be saved before notification access is on.
+            !allowed.apps && !allowed.seen.appsEverOn && needs.apps -> Unit
+            else -> HomeCard(
+                tone = BoxTone.Yellow,
+                title = t(R.string.common_save_first),
+                sub = t(R.string.home_save_start),
+                titleColor = Pick.colors.onYellow,
+                subColor = Pick.colors.yellowSub,
+                onClick = {
+                    // "Tap to start saving." The list opens once saving is on, so it never shows "not saving" first.
+                    if (!starting) {
+                        starting = true
+                        live.scope.launch {
+                            live.change { it.copy(keep = it.keep.copy(on = true)) }.join()
+                            starting = false
+                            nav.go(Route.Keep())
+                        }
+                    }
+                },
+            )
+        }
+    }
+}
 
 /** "Only 6 of today's 48 alerts left this phone": both numbers bold, the one that left the phone in blue. */
 @Composable

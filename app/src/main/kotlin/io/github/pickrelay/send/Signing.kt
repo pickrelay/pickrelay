@@ -1,6 +1,7 @@
 package io.github.pickrelay.send
 
 import io.github.pickrelay.core.toHex
+import java.security.SecureRandom
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
@@ -11,6 +12,17 @@ object Signing {
 
     /** Whether [key] has anything left to sign with. */
     fun usable(key: String?): Boolean = key != null && keyBytes(key).isNotEmpty()
+
+    /**
+     * A new key for a person who has none: 16 letters, as the design shows a key (four groups of four). Each letter is
+     * one of 32 that are hard to mix up when read or typed (no I, O, 0 or 1), from the phone's secure random numbers:
+     * 80 bits.
+     */
+    fun newKey(random: SecureRandom = SecureRandom()): String =
+        String(CharArray(NEW_KEY_LETTERS) { KEY_ALPHABET[random.nextInt(KEY_ALPHABET.length)] })
+
+    private const val NEW_KEY_LETTERS = 16
+    private const val KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
     /** `v1=` and the HMAC-SHA256 of `timestamp.body` in small hex letters. [key] must be [usable]. */
     fun sign(key: String, timestamp: Long, body: ByteArray): String {

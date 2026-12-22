@@ -155,6 +155,8 @@ class Intake(
             s.keep.days?.let { db.dropKeptBefore(now - it * DAY_MS) }
             db.forgetSeenBefore(now - SEEN_DAYS * DAY_MS)
             db.forgetHandedBefore(now - HANDED_DAYS * DAY_MS)
+            // Lines of a deleted log stayed only to be counted: nothing counts further back.
+            db.dropClearedBefore(now - RelayDb.COUNTED_DAYS * DAY_MS)
         }
     }
 

@@ -1,5 +1,7 @@
 package io.github.pickrelay.fake
 
+import io.github.pickrelay.send.TestSend
+
 /**
  * Made-up examples that the screens show while the app has no engine yet. They are sample data, not screen
  * text: a notification is shown the way its sender wrote it, so these do not follow the app's language.
@@ -18,6 +20,6 @@ object Samples {
     const val SECRET_KEY = "K7QF2M4X9RTD7Q2F"
     const val SECOND_SECRET_KEY = "W3HN8BVC5JZPM4XK"
 
-    /** The raw text of the alert that the previews show. */
-    const val RAW_TEXT = "농협 입금73,000원 11/04 23:34 352-****-4054-93 홍길동 잔액123,189원"
+    /** The raw text of the alert that the previews show. A test send sends this very alert (send/TestSend). */
+    const val RAW_TEXT = TestSend.TEST_TEXT
 }

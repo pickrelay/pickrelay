@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,15 +28,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
+import io.github.pickrelay.app.Live
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.MyRecipesView
 import io.github.pickrelay.app.Route
+import io.github.pickrelay.app.appNamer
+import io.github.pickrelay.app.fromDb
+import io.github.pickrelay.app.settingsNow
+import io.github.pickrelay.relay.Choices
+import io.github.pickrelay.relay.Chooser
+import io.github.pickrelay.relay.Mode
 import io.github.pickrelay.fake.SampleTime
 import io.github.pickrelay.fake.rememberSampleRecipes
 import io.github.pickrelay.ui.kit.ForwardChevron
 import io.github.pickrelay.ui.kit.HalfButton
 import io.github.pickrelay.ui.kit.PickScaffold
 import io.github.pickrelay.ui.kit.PickSwitch
+import io.github.pickrelay.ui.kit.Times
 import io.github.pickrelay.ui.kit.Tone
 import io.github.pickrelay.ui.kit.TopBar
 import io.github.pickrelay.ui.kit.TwoButtons
@@ -43,6 +54,7 @@ import io.github.pickrelay.ui.kit.bottomLine
 import io.github.pickrelay.ui.kit.count
 import io.github.pickrelay.ui.kit.currentLocale
 import io.github.pickrelay.ui.kit.pressable
+import io.github.pickrelay.ui.kit.rememberNow
 import io.github.pickrelay.ui.kit.t
 import io.github.pickrelay.ui.theme.Pick
 import io.github.pickrelay.ui.theme.Type
@@ -92,8 +104,141 @@ private const val KeepOrderRecipe = "New store orders"
  */
 @Composable
 fun KeepScreen(empty: Boolean = false) {
-    if (empty) KeepEmptyView() else KeepListView()
+    val live = LocalWorld.current.live
+    when {
+        live != null -> KeepLiveView(live)
+        empty -> KeepEmptyView()
+        else -> KeepListView()
+    }
 }
+
+/**
+ * The same screen in the real app: the notifications this phone has kept, app by app, and the apps the person
+ * chose although nothing of them is kept now (so that each of them can still be switched off here). A switch
+ * changes at once what is sent, as [Chooser] decides it. While there is nothing to list, it is the view of
+ * screen 23, where keeping is turned on and off.
+ *
+ * Choosing by the title of a notification (screen 9) and the recipes that fit an app come with later steps: here
+ * every app has a switch.
+ */
+@Composable
+private fun KeepLiveView(live: Live) {
+    val settings = live.settingsNow()
+    val kept = live.fromDb { it.keptApps() }
+    val nameOf = live.appNamer()
+    val now by rememberNow()
+    val locale = currentLocale
+    var asking by rememberSaveable { mutableStateOf(false) }
+    // "Delete all" was just pressed: said until something is kept again.
+    var gone by rememberSaveable { mutableStateOf(false) }
+
+    // The moment before the real app has read what was chosen and kept: nothing can be said yet.
+    if (settings == null || kept == null) {
+        PickScaffold(topColor = Pick.colors.yellow, topBar = { KeepHeader(title = "", sub = "") }) {}
+        return
+    }
+    val total = kept.sumOf { it.count }
+    // Chosen (or, with "all", left out) apps of which nothing is kept: listed after the others, by name.
+    val stored = if (settings.apps.mode == Mode.ALL) settings.apps.skipped else settings.apps.picked
+    val others = (stored - kept.mapTo(HashSet()) { it.app }).sortedBy { nameOf(it).lowercase(locale) }
+    if (kept.isNotEmpty() && gone) SideEffect { gone = false }
+
+    if (kept.isEmpty() && others.isEmpty() && !gone) {
+        KeepEmptyView(
+            saving = settings.keep.on,
+            days = settings.keep.days,
+            onSaving = { on -> live.change { it.copy(keep = it.keep.copy(on = on)) } },
+        )
+        return
+    }
+
+    // Deleting cannot be undone, so it is asked once, in the place of the button.
+    val bottom: @Composable ColumnScope.() -> Unit = {
+        if (asking) {
+            Txt(
+                count(R.plurals.saved_delete_ask, total),
+                style = ts(15, 600, 1.5),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            TwoButtons {
+                HalfButton(text = t(R.string.common_cancel), onClick = { asking = false })
+                HalfButton(
+                    text = t(R.string.common_delete_all),
+                    onClick = {
+                        asking = false
+                        gone = true
+                        live.write { it.clearKept() }
+                    },
+                    tone = Tone.Orange,
+                )
+            }
+        } else {
+            HalfButton(text = t(R.string.common_delete_all), onClick = { asking = true })
+        }
+    }
+
+    PickScaffold(
+        topColor = Pick.colors.yellow,
+        topBar = { KeepHeader(title = count(R.plurals.saved_title, total), sub = t(R.string.common_only_here) + " " + keptFor(settings.keep.days)) },
+        bodyPadding = PaddingValues(start = 24.dp, top = 4.dp, end = 24.dp, bottom = 12.dp),
+        bodyGap = 0.dp,
+        // Nothing kept, nothing to delete.
+        bottomBar = if (total == 0) null else bottom,
+    ) {
+        if (gone) {
+            Txt(
+                t(R.string.saved_deleted),
+                style = Type.body,
+                modifier = Modifier.padding(top = 20.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (kept.isNotEmpty() || others.isNotEmpty()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Txt(
+                    count(R.plurals.saved_list, kept.size + others.size),
+                    style = ts(14),
+                    color = Pick.colors.sub,
+                    modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp),
+                )
+                Txt(t(R.string.saved_send), style = ts(14), color = Pick.colors.sub)
+            }
+            kept.forEach { app ->
+                key(app.app) {
+                    KeepAppRow(
+                        name = nameOf(app.app),
+                        sub = t(
+                            R.string.saved_row,
+                            "n" to app.count,
+                            "when" to Times.ago(app.lastAt, now, locale, justNow = t(R.string.common_just_now)),
+                        ),
+                        hidden = app.hidden,
+                        sending = Chooser.appChosen(settings, app.app),
+                        onSend = { on -> live.change { Choices.app(it, app.app, on) } },
+                    )
+                }
+            }
+            others.forEach { pkg ->
+                key(pkg) {
+                    KeepAppRow(
+                        name = nameOf(pkg),
+                        sub = t(R.string.common_count, "n" to 0),
+                        sending = Chooser.appChosen(settings, pkg),
+                        onSend = { on -> live.change { Choices.app(it, pkg, on) } },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** How long kept notifications stay: "7일이 지나면 저절로 지워져요." or, without an end, "지우기 전까지 계속 둬요." */
+@Composable
+private fun keptFor(days: Int?): String =
+    if (days == null) t(R.string.common_days_keep) else count(R.plurals.common_days_left, days, "days" to days)
 
 /** Screens 8 and 30: the apps with the most kept notifications first, and a way to delete all of it. */
 @Composable
@@ -165,7 +310,10 @@ private fun KeepListView() {
             KeepApps.forEachIndexed { index, app ->
                 val bit = 1 shl index
                 KeepAppRow(
-                    app = app,
+                    name = app.name,
+                    sub = t(R.string.saved_row, "n" to app.saved, "when" to keepWhen(app.minutesAgo)),
+                    onlyTitle = app.onlyTitle,
+                    hidden = app.hidden,
                     recipe = if (app.hasRecipe) orderRecipe else null,
                     sending = sending and bit != 0,
                     onSend = { on -> sending = if (on) sending or bit else sending and bit.inv() },
@@ -213,22 +361,27 @@ internal fun KeepHeader(
 }
 
 /**
- * One app: its name, how many notifications are kept and when the last one came. At the end a switch that
- * sends the app's notifications from now on — or, for an app where only some titles are sent, an arrow to
+ * One app: its name, how many notifications are kept and when the last one came ([sub]). At the end a switch
+ * that sends the app's notifications from now on — or, for an app where only some titles are sent, an arrow to
  * the screen where they are chosen.
  *
+ * @param onlyTitle only notifications with this title are sent
+ * @param hidden how many came with their text hidden by Android
  * @param recipe the name of a recipe that reads this app, if the list has one
  */
 @Composable
 private fun KeepAppRow(
-    app: KeepApp,
-    recipe: String?,
+    name: String,
+    sub: String,
     sending: Boolean,
     onSend: (Boolean) -> Unit,
-    onOpen: () -> Unit,
-    onRecipe: () -> Unit,
+    onlyTitle: String? = null,
+    hidden: Int = 0,
+    recipe: String? = null,
+    onOpen: () -> Unit = {},
+    onRecipe: () -> Unit = {},
 ) {
-    val opensDetail = app.onlyTitle != null
+    val opensDetail = onlyTitle != null
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -241,17 +394,13 @@ private fun KeepAppRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Txt(app.name, style = ts(17, 600))
-            Txt(
-                t(R.string.saved_row, "n" to app.saved, "when" to keepWhen(app.minutesAgo)),
-                style = ts(14),
-                color = Pick.colors.sub,
-            )
-            if (app.onlyTitle != null) {
-                Txt(t(R.string.saved_some, "title" to app.onlyTitle), style = ts(14, 600), color = Pick.colors.blue)
+            Txt(name, style = ts(17, 600))
+            Txt(sub, style = ts(14), color = Pick.colors.sub)
+            if (onlyTitle != null) {
+                Txt(t(R.string.saved_some, "title" to onlyTitle), style = ts(14, 600), color = Pick.colors.blue)
             }
-            if (app.hidden > 0) {
-                Txt(t(R.string.saved_hidden, "n" to app.hidden), style = ts(14, 600), color = Pick.colors.orange)
+            if (hidden > 0) {
+                Txt(t(R.string.saved_hidden, "n" to hidden), style = ts(14, 600), color = Pick.colors.orange)
             }
             if (recipe != null) {
                 Row(
@@ -274,7 +423,7 @@ private fun KeepAppRow(
         if (opensDetail) {
             ForwardChevron()
         } else {
-            PickSwitch(checked = sending, onChange = onSend, label = t(R.string.common_send_label, "name" to app.name))
+            PickSwitch(checked = sending, onChange = onSend, label = t(R.string.common_send_label, "name" to name))
         }
     }
 }

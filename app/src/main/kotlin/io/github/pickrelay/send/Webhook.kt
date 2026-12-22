@@ -102,6 +102,8 @@ class Webhook(
     private val client: OkHttpClient,
     private val clock: () -> Long = System::currentTimeMillis,
     private val sheet: SheetRule = SheetRule.GOOGLE,
+    /** Called for every request, right before it is made: the app counts its connections ([ConnectionLog]). */
+    private val onCall: () -> Unit = {},
 ) {
     /**
      * Sends [body] as the event [eventId]. A send that fails on the way is answered as [Sent.Failed], never thrown,
@@ -145,7 +147,11 @@ class Webhook(
     /** How long the send that started at [started] waited, in whole seconds. */
     private fun waitedSec(started: Long): Int = ((clock() - started + 500) / 1000).toInt()
 
-    private fun call(request: Request, reach: Reach): Response = client.newCall(request).apply { addEventListener(reach) }.execute()
+    private fun call(request: Request, reach: Reach): Response {
+        // Counting must never keep anything from being sent.
+        runCatching(onCall)
+        return client.newCall(request).apply { addEventListener(reach) }.execute()
+    }
 
     private fun answer(r: Response): Sent = if (r.code in 200..299) Sent.Ok(r.code) else refused(r)
 

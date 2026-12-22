@@ -3,6 +3,7 @@ package io.github.pickrelay.edition
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import io.github.pickrelay.relay.RecentSender
 
 /**
  * What only one of the two apps does. The Play edition never reads texts, and opens the phone's battery list
@@ -18,6 +19,9 @@ object EditionParts {
 
     /** Whether texts can be read. Never in this edition. */
     fun canReadTexts(context: Context): Boolean = false
+
+    /** The senders texts came from lately. None: this edition never looks at texts. */
+    fun recentSenders(context: Context, sinceMs: Long): List<RecentSender> = emptyList()
 
     /** Where to lift the battery limit for this app. */
     fun batteryIntent(context: Context): Intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)

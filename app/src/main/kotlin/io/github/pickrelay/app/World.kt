@@ -16,16 +16,41 @@ object Edition {
 enum class ThemeChoice { System, Light, Dark }
 
 /**
- * What the screens share: the two choices of the settings screen that change the whole app.
- * Everything else a screen shows at this stage is sample data that lives in that screen.
+ * What the screens share: the two choices of the settings screen that change the whole app, and the real app behind
+ * the screens ([live]).
  *
  * @param prefs where the choices are kept; null in tests, where nothing is kept
  * @param onLanguageChanged called after the language was changed on a phone that does not restart the screen itself
+ * @param live what the person chose and what was read, kept and sent. Null on a stage (the gallery, the pictures and
+ *   the tests of the screens): every screen then shows the samples of the design, and its buttons only act
  */
 @Stable
-class World(private val prefs: Prefs? = null, private val onLanguageChanged: () -> Unit = {}) {
+class World(private val prefs: Prefs? = null, private val onLanguageChanged: () -> Unit = {}, val live: Live? = null) {
     var theme by mutableStateOf(prefs?.theme ?: ThemeChoice.System)
         private set
+
+    /** The person went through the first screens once: the app opens with home from then on. */
+    val started: Boolean get() = prefs?.started == true
+
+    /** Home was reached: the first screens are over. */
+    fun markStarted() {
+        if (prefs?.started == false) prefs.started = true
+    }
+
+    /** Something the app reads came once (it stays so when the log is deleted). */
+    val arrived: Boolean get() = prefs?.arrived == true
+
+    fun markArrived() {
+        if (prefs?.arrived == false) prefs.arrived = true
+    }
+
+    /** How many tests the person's server took. */
+    val tests: Int get() = prefs?.tests ?: 0
+
+    /** The person's server took a test. */
+    fun countTest() {
+        if (prefs != null) prefs.tests += 1
+    }
 
     /** The language tag the person chose ("ko", "en"), or null to follow the phone. */
     var language by mutableStateOf(prefs?.language)
@@ -43,8 +68,14 @@ class World(private val prefs: Prefs? = null, private val onLanguageChanged: () 
         onLanguageChanged()
     }
 
-    /** Back to what a freshly installed app does: it follows the phone ("delete everything and start over"). */
+    /**
+     * Back to what a freshly installed app does: it follows the phone, and opens with its first screen again ("delete
+     * everything and start over").
+     */
     fun reset() {
+        prefs?.started = false
+        prefs?.arrived = false
+        prefs?.tests = 0
         chooseTheme(ThemeChoice.System)
         chooseLanguage(null)
     }

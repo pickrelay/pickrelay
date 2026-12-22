@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,9 +39,15 @@ import io.github.pickrelay.R
 import io.github.pickrelay.app.Edition
 import io.github.pickrelay.app.LocalNav
 import io.github.pickrelay.app.LocalWorld
+import io.github.pickrelay.app.Needs
 import io.github.pickrelay.app.Prefs
 import io.github.pickrelay.app.Route
 import io.github.pickrelay.app.ThemeChoice
+import io.github.pickrelay.app.rememberAllowed
+import io.github.pickrelay.app.settingsNow
+import io.github.pickrelay.edition.EditionParts
+import io.github.pickrelay.permission.Permissions
+import io.github.pickrelay.ui.permission.rememberPermissionGrantAction
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.BrandIcon
 import io.github.pickrelay.ui.kit.CheckMark
@@ -69,6 +76,8 @@ import io.github.pickrelay.ui.theme.Pick
 import io.github.pickrelay.ui.theme.Type
 import io.github.pickrelay.ui.theme.ts
 import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // Sample data: what the rows count.
 private const val SettingsDonations = 3
@@ -91,6 +100,19 @@ private val SettingsValueStyle = ts(15)
  */
 private class SettingsPerm(val bit: Int, @param:StringRes val name: Int, val needed: Boolean)
 
+/** A line of the "access" list as it is shown: whether it is on, and what a press does. */
+private class SettingsPermLine(@param:StringRes val name: Int, val on: Boolean, val needed: Boolean, val onClick: () -> Unit)
+
+/** How long the real app shows a choice that was pressed before it is stored. */
+private const val SettingsStoreMillis = 2000L
+
+/** Which of the choices of days [days] is: the last one stands for "forever" (null). */
+private fun settingsDayIndex(days: Int?): Int = when (days) {
+    null -> SettingsDayChoices.size
+    // A number of days no choice has (from a file of another version): the nearest choice that keeps at least as long.
+    else -> SettingsDayChoices.indexOfFirst { days <= it }.takeIf { it >= 0 } ?: SettingsDayChoices.lastIndex
+}
+
 // The Play edition never reads texts, so it has no such line.
 private val SettingsPerms = listOfNotNull(
     if (Edition.readsTexts) SettingsPerm(0, R.string.perm_texts, needed = true) else null,
@@ -111,20 +133,75 @@ private fun settingsCapitalised(name: String, locale: Locale): String =
 /**
  * Screen 18 — settings. How long saved notifications stay, the theme, the language, the permissions, the ways
  * to the screens behind the settings, and "delete everything and start over".
- * The theme and the language are real choices and change the whole app; the rest is sample state of this screen.
+ * The theme and the language are real choices and change the whole app. In the real app so are the days, the
+ * permissions (read from Android, and changed there) and deleting everything; on a stage they are sample state of
+ * this screen. Contributions and the recipe list come with later steps: until then the app has no contributions,
+ * and the switch of the list changes nothing yet.
  */
 @Composable
 fun SettingsScreen() {
     val nav = LocalNav.current
     val world = LocalWorld.current
+    val live = world.live
+    val context = LocalContext.current
     val locale = currentLocale
-    var days by rememberSaveable { mutableIntStateOf(1) }
+    val settings = live?.settingsNow()
+    val allowed = rememberAllowed(live)
+    val askTexts = rememberPermissionGrantAction(EditionParts.textPermissions)
+    val askQuiet = rememberPermissionGrantAction(Permissions.notifyPermissions)
+    var actedDays by rememberSaveable { mutableIntStateOf(1) }
+    // The choice just pressed in the real app, shown until it is stored.
+    var pressedDays by remember { mutableStateOf<Int?>(null) }
+    val storedDays = if (settings == null) 1 else settingsDayIndex(settings.keep.days)
+    if (live != null) {
+        LaunchedEffect(pressedDays, storedDays) {
+            if (pressedDays != null && pressedDays != storedDays) delay(SettingsStoreMillis)
+            pressedDays = null
+        }
+    }
+    val days = if (live == null) actedDays else pressedDays ?: storedDays
     var languageOpen by rememberSaveable { mutableStateOf(false) }
     var permsOpen by rememberSaveable { mutableStateOf(false) }
     // One bit for every permission. All of them start turned on.
     var permsOn by rememberSaveable { mutableIntStateOf(0b1111) }
     var autoList by rememberSaveable { mutableStateOf(true) }
     var asking by rememberSaveable { mutableStateOf(false) }
+    // Contributions come with a later step: the real app has none yet.
+    val donations = if (live == null) SettingsDonations else 0
+
+    val permLines: List<SettingsPermLine> = if (live == null) {
+        // The real app opens the phone's settings for this permission. Here it switches the sample.
+        SettingsPerms.map { perm ->
+            SettingsPermLine(perm.name, on = permsOn and (1 shl perm.bit) != 0, needed = perm.needed) { permsOn = permsOn xor (1 shl perm.bit) }
+        }
+    } else {
+        // "Off" is orange only for what the person's choices read (as on home): nobody is pressed to allow
+        // what they do not use.
+        val needs = settings?.let { Needs.of(it) }
+        listOfNotNull(
+            if (Edition.readsTexts) {
+                SettingsPermLine(R.string.perm_texts, on = allowed.texts, needed = needs?.texts == true) {
+                    // Android's own question; it is taken away where it was given, on the phone's page for this app.
+                    if (!allowed.texts) askTexts() else Permissions.open(context, Permissions.appDetailsIntent(context))
+                }
+            } else {
+                null
+            },
+            SettingsPermLine(R.string.perm_apps, on = allowed.apps, needed = needs?.apps == true) {
+                Permissions.open(context, Permissions.notificationAccessIntent())
+            },
+            SettingsPermLine(R.string.perm_quiet, on = allowed.quiet, needed = false) {
+                if (!allowed.quiet && !Permissions.mayNotify(context)) {
+                    askQuiet()
+                } else {
+                    Permissions.open(context, Permissions.notificationSettingsIntent(context))
+                }
+            },
+            SettingsPermLine(R.string.perm_battery, on = allowed.battery, needed = false) {
+                Permissions.open(context, Permissions.batteryIntent(context))
+            },
+        )
+    }
 
     // "Delete everything" asks once, at the bottom of the screen.
     val confirm: (@Composable ColumnScope.() -> Unit)? = if (asking) {
@@ -134,7 +211,10 @@ fun SettingsScreen() {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Txt(t(R.string.settings_reset_ask), style = ts(15, 600, 1.5))
-                Txt(count(R.plurals.settings_reset_public, SettingsDonations), style = Type.note, color = Pick.colors.sub)
+                // Only said when something was contributed.
+                if (donations > 0) {
+                    Txt(count(R.plurals.settings_reset_public, donations), style = Type.note, color = Pick.colors.sub)
+                }
             }
             TwoButtons {
                 HalfButton(text = t(R.string.common_cancel), onClick = { asking = false })
@@ -142,8 +222,17 @@ fun SettingsScreen() {
                     text = t(R.string.common_delete_all),
                     // The theme and the language are settings too: the app follows the phone again.
                     onClick = {
-                        nav.restart(Route.Main())
-                        world.reset()
+                        if (live == null) {
+                            nav.restart(Route.Main())
+                            world.reset()
+                        } else {
+                            // Everything is deleted first, so that no screen shows what is about to go.
+                            live.scope.launch {
+                                live.wipe()
+                                nav.restart(Route.Main())
+                                world.reset()
+                            }
+                        }
                     },
                     tone = Tone.Orange,
                 )
@@ -166,7 +255,15 @@ fun SettingsScreen() {
             Segmented(
                 options = SettingsDayChoices.map { count(R.plurals.settings_days_one, it, "days" to it) } + t(R.string.settings_days_keep),
                 selected = days,
-                onSelect = { days = it },
+                onSelect = { chosen ->
+                    if (live == null) {
+                        actedDays = chosen
+                    } else {
+                        pressedDays = chosen
+                        val kept = SettingsDayChoices.getOrNull(chosen)
+                        live.change { it.copy(keep = it.keep.copy(days = kept)) }
+                    }
+                },
             )
             val kept = SettingsDayChoices.getOrNull(days)
             val howLong = if (kept == null) t(R.string.common_days_keep) else count(R.plurals.common_days_left, kept, "days" to kept)
@@ -201,10 +298,10 @@ fun SettingsScreen() {
             // phone, that is the language on screen; after another one was chosen, the phone has to be asked.
             val context = LocalContext.current
             val phoneLanguage = if (chosenLanguage == null) locale else remember(chosenLanguage) { Prefs.phoneLanguage(context) }
-            val offCount = SettingsPerms.count { permsOn and (1 shl it.bit) == 0 }
-            val neededOff = SettingsPerms.any { it.needed && permsOn and (1 shl it.bit) == 0 }
+            val offCount = permLines.count { !it.on }
+            val neededOff = permLines.any { it.needed && !it.on }
             val permsValue = if (offCount == 0) t(R.string.settings_perms_ok) else t(R.string.settings_perms_off, "n" to offCount)
-            val mine = t(R.string.common_count, "n" to SettingsDonations)
+            val mine = t(R.string.common_count, "n" to donations)
             val places = count(R.plurals.settings_connections_n, SettingsPlaces)
             val exportWhy = t(R.string.settings_export_why)
             // Next to the two texts a row keeps 12 of room and its arrow.
@@ -264,14 +361,8 @@ fun SettingsScreen() {
                 )
                 if (permsOpen) {
                     SettingsFold {
-                        SettingsPerms.forEach { perm ->
-                            SettingsPermRow(
-                                name = t(perm.name),
-                                on = permsOn and (1 shl perm.bit) != 0,
-                                needed = perm.needed,
-                                // The real app opens the phone's settings for this permission. Here it switches the sample.
-                                onClick = { permsOn = permsOn xor (1 shl perm.bit) },
-                            )
+                        permLines.forEach { perm ->
+                            SettingsPermRow(name = t(perm.name), on = perm.on, needed = perm.needed, onClick = perm.onClick)
                         }
                     }
                 }

@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
 import io.github.pickrelay.fake.Samples
+import io.github.pickrelay.send.Fail
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.Divider
 import io.github.pickrelay.ui.kit.Expander
@@ -76,13 +77,6 @@ private const val PreviewAmount = "73,000원"
 private const val PreviewName = "홍길동"
 private const val PreviewBank = "농협은행"
 
-/** What the server of the sample said when it refused. Shown as it came, never translated. */
-private const val RefusedCode = 401
-private const val RefusedWords = "invalid signature"
-
-/** How long the app waits for an answer, in seconds. */
-private const val WaitSeconds = 10
-
 /** A value that is kept but never shown. */
 private const val Hidden = "••••"
 
@@ -97,32 +91,73 @@ internal fun DestinationAlert(text: String) {
     )
 }
 
+/**
+ * The title of a failure: the same words on this screen, on home while the server takes nothing (45) and in the
+ * history (screen texts §3-5).
+ *
+ * [Fail.SECRET] and [Fail.HEADER] have no words of their own yet: they say what must be entered again.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun failTitle(fail: Fail, code: Int?): String = when (fail) {
+    Fail.FORMAT, Fail.ADDRESS -> t(R.string.fail_address)
+    Fail.OFFLINE -> t(R.string.fail_offline)
+    Fail.PORTAL -> t(R.string.fail_portal)
+    Fail.SILENT -> t(R.string.fail_silent)
+    Fail.CLOSED -> t(R.string.fail_closed)
+    Fail.HOME -> t(R.string.fail_home)
+    Fail.SECURE -> t(R.string.fail_secure)
+    Fail.REFUSED -> t(R.string.fail_refused)
+    Fail.PATH -> t(R.string.fail_path)
+    Fail.SERVER -> t(R.string.fail_server)
+    Fail.MOVED -> t(R.string.fail_moved)
+    Fail.SHEET -> t(R.string.fail_sheet)
+    Fail.OTHER -> t(R.string.fail_other, "code" to (code ?: 0).toString())
+    Fail.SECRET -> t(R.string.key_need)
+    Fail.HEADER -> t(R.string.head_need)
+}
+
 /** The orange box that says why the test did not arrive and what to do about it. */
 @Composable
 internal fun DestinationFailure(failure: TestFailure, state: DestinationState) {
-    val title = t(
-        when (failure) {
-            TestFailure.Address -> R.string.fail_address
-            TestFailure.Silent -> R.string.fail_silent
-            TestFailure.Refused -> R.string.fail_refused
-        },
-    )
-    val fix = when (failure) {
-        TestFailure.Address -> t(R.string.fail_address_fix)
-        TestFailure.Silent -> t(R.string.fail_silent_fix, "sec" to WaitSeconds)
-        TestFailure.Refused ->
+    val title = failTitle(failure.fail, failure.code)
+    val fix = when (failure.fail) {
+        Fail.FORMAT, Fail.ADDRESS -> t(R.string.fail_address_fix)
+        Fail.OFFLINE -> t(R.string.fail_offline_fix)
+        Fail.PORTAL -> t(R.string.fail_portal_fix)
+        Fail.SILENT -> t(R.string.fail_silent_fix, "sec" to (failure.waitedSec ?: 0))
+        Fail.CLOSED -> t(R.string.fail_closed_fix)
+        Fail.HOME -> t(R.string.fail_home_fix)
+        Fail.SECURE -> t(R.string.fail_secure_fix)
+        Fail.REFUSED ->
             if (state.key.isNotEmpty()) t(R.string.fail_refused_key, "key" to state.keyTail) else t(R.string.fail_refused_no_key)
+        Fail.PATH -> t(R.string.fail_path_fix)
+        Fail.SERVER -> t(R.string.fail_server_fix)
+        Fail.MOVED -> t(R.string.fail_moved_fix)
+        Fail.SHEET -> t(R.string.fail_sheet_fix)
+        Fail.OTHER -> t(R.string.fail_other_fix)
+        // Their parts are open below, with the same words under the field.
+        Fail.SECRET, Fail.HEADER -> null
     }
-    val facts = when (failure) {
-        TestFailure.Address -> emptyList()
-        TestFailure.Silent -> listOf(
+    // What the server wrote is shown as it came, never translated.
+    val said = failure.said?.let { t(R.string.fail_fact_said) to it }
+    val facts = when (failure.fail) {
+        Fail.SILENT -> listOf(
             t(R.string.fail_fact_phone) to t(R.string.fail_fact_phone_ok),
             t(R.string.fail_fact_reply) to t(R.string.fail_fact_none),
         )
-        TestFailure.Refused -> listOf(
-            t(R.string.fail_fact_reply) to t(R.string.fail_fact_refused, "code" to RefusedCode.toString()),
-            t(R.string.fail_fact_said) to RefusedWords,
+        Fail.REFUSED -> listOfNotNull(
+            failure.code?.let { t(R.string.fail_fact_reply) to t(R.string.fail_fact_refused, "code" to it.toString()) },
+            said,
         )
+        Fail.PATH, Fail.SERVER, Fail.OTHER -> listOfNotNull(said)
+        else -> emptyList()
+    }
+    // What is shown large: the name that cannot be found, or the address the server said to send to instead.
+    val large = when (failure.fail) {
+        Fail.FORMAT, Fail.ADDRESS -> state.host
+        Fail.MOVED -> failure.movedTo
+        else -> null
     }
     ToneBox(
         tone = BoxTone.Orange,
@@ -130,14 +165,34 @@ internal fun DestinationFailure(failure: TestFailure, state: DestinationState) {
         gap = 8.dp,
     ) {
         Txt(title, style = ts(18, 700, 1.4), color = Pick.colors.orangeDeep)
-        if (failure == TestFailure.Address) Txt(state.host, style = ts(26, 700, 1.3, -0.01))
-        Txt(fix, style = ts(15, 400, 1.55), color = Pick.colors.orangeSub)
+        if (large != null) Txt(large, style = ts(26, 700, 1.3, -0.01))
+        if (fix != null) Txt(fix, style = ts(15, 400, 1.55), color = Pick.colors.orangeSub)
+        // The address is changed only when the person says so.
+        if (failure.fail == Fail.MOVED && failure.movedTo != null) {
+            OutlineButton(text = t(R.string.fail_moved_use), onClick = { state.useMoved() }, background = Pick.colors.bg)
+        }
         if (facts.isNotEmpty()) {
             // 4 more above the line, 1 for the line itself and 10 under it.
             Box(Modifier.padding(top = 4.dp).topLine(Pick.colors.orangeLine).padding(top = 11.dp)) {
                 FactRows(facts, labelColor = Pick.colors.orangeSub)
             }
         }
+    }
+}
+
+/**
+ * The server took the test, and the one signed with a wrong key too: it does not check the key, so anyone who knows
+ * the address can send to it (design §14). Told the way a failure is, but the person can go on.
+ */
+@Composable
+internal fun DestinationUnchecked() {
+    ToneBox(
+        tone = BoxTone.Orange,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+        gap = 8.dp,
+    ) {
+        Txt(t(R.string.fail_unchecked), style = ts(18, 700, 1.4), color = Pick.colors.orangeDeep)
+        Txt(t(R.string.fail_unchecked_fix), style = ts(15, 400, 1.55), color = Pick.colors.orangeSub)
     }
 }
 

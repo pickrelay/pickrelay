@@ -3,15 +3,37 @@ package io.github.pickrelay.ui.screens
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import io.github.pickrelay.app.DestinationStart
+import io.github.pickrelay.app.Live
 import io.github.pickrelay.fake.Samples
+import io.github.pickrelay.relay.Header as SentHeader
+import io.github.pickrelay.send.Fail
 import io.github.pickrelay.send.Hosts
+import io.github.pickrelay.send.LastFail
+import io.github.pickrelay.send.Signing
+import io.github.pickrelay.send.Tested
+import io.github.pickrelay.send.Webhook
 
-/** Why a test did not arrive. The design draws these three; the other reasons get their screens with the engine. */
-internal enum class TestFailure { Address, Silent, Refused }
+/**
+ * Why a test did not arrive, with what the server answered: one of the reasons of send/Webhook, each with its own
+ * words (screen texts §3-5). The design draws three of them (36 · 37 · 38); the others look the same.
+ *
+ * @param code the server's answer; null when there was none
+ * @param said the start of what the server wrote in its answer, shown as it came
+ * @param waitedSec how long the app waited for an answer
+ * @param movedTo the address the server said to send to instead
+ */
+internal data class TestFailure(
+    val fail: Fail,
+    val code: Int? = null,
+    val said: String? = null,
+    val waitedSec: Int? = null,
+    val movedTo: String? = null,
+)
 
 /** What is wrong with the address before anything is sent. */
 internal enum class AddressProblem { Empty, Format }
@@ -24,32 +46,52 @@ internal data class SavedDestination(val url: String, val key: String, val heade
 
 /**
  * Everything the person does on the destination screen: the address, the secret key, the headers and the test.
- * The test is acted out here — nothing is sent while the app has no engine — in the order the design gives:
- * "sending" for a moment, then success, or "can't find that address" for the mistyped sample address.
+ *
+ * On a stage (the gallery, the pictures and the tests of the screens) it starts with the samples of the design and
+ * the test is acted out, in the order the design gives: "sending" for a moment, then success ([finishTest]), or
+ * "can't find that address" for the mistyped sample address. In the real app ([real]) it starts empty, takes the
+ * saved server ([load]) and the answer of a real test ([finish]), and makes real keys.
  *
  * @param edit true when the screen is opened from Home to change a destination that is in use (44)
+ * @param start the look of the design the stage opens in; the real app has no use for it
  */
 @Stable
-internal class DestinationState(val edit: Boolean, start: DestinationStart = DestinationStart.Plain) {
-    var url by mutableStateOf(if (start == DestinationStart.WrongAddress) MistypedUrl else Samples.DESTINATION_URL)
+internal class DestinationState(val edit: Boolean, start: DestinationStart = DestinationStart.Plain, val real: Boolean = false) {
+    var url by mutableStateOf(
+        when {
+            real -> ""
+            start == DestinationStart.WrongAddress -> MistypedUrl
+            else -> Samples.DESTINATION_URL
+        },
+    )
 
     /** 0 nothing sent yet, 1 sending, 2 the server got it. */
     var phase by mutableIntStateOf(0)
     var failure by mutableStateOf(
-        when (start) {
-            DestinationStart.WrongAddress -> TestFailure.Address
-            DestinationStart.NoAnswer -> TestFailure.Silent
-            DestinationStart.Refused -> TestFailure.Refused
+        when {
+            real -> null
+            start == DestinationStart.WrongAddress -> TestFailure(Fail.ADDRESS)
+            start == DestinationStart.NoAnswer -> TestFailure(Fail.SILENT, waitedSec = SampleWaitSeconds)
+            start == DestinationStart.Refused -> TestFailure(Fail.REFUSED, code = SampleRefusedCode, said = SampleRefusedWords)
             else -> null
         },
     )
     var problem by mutableStateOf<AddressProblem?>(null)
 
+    /** How long the server took to answer the test that went through, in milliseconds. */
+    var tookMs by mutableLongStateOf(SampleTookMs)
+
+    /**
+     * What the test that went through told about the key: true when the server refused the same test signed with a
+     * wrong key, false when it took that one too, null when it told nothing (there is no key).
+     */
+    var keyChecked by mutableStateOf<Boolean?>(null)
+
     var guideOpen by mutableStateOf(false)
-    var keyOpen by mutableStateOf(edit || start == DestinationStart.KeyOpen)
+    var keyOpen by mutableStateOf(!real && (edit || start == DestinationStart.KeyOpen))
     var headersOpen by mutableStateOf(false)
 
-    var key by mutableStateOf(if (edit || start == DestinationStart.Refused) Samples.SECRET_KEY else "")
+    var key by mutableStateOf(if (!real && (edit || start == DestinationStart.Refused)) Samples.SECRET_KEY else "")
 
     /** The key in use was made here, not pasted. */
     var made by mutableStateOf(false)
@@ -69,7 +111,20 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
     var saved by mutableStateOf(false)
     private var was by mutableStateOf(SavedDestination(url, key, headers))
 
-    val changed: Boolean get() = edit && SavedDestination(url.trim(), key, headers) != was
+    /** The real app: the saved server was put into the fields ([load]). Nothing to wait for on a stage. */
+    var loaded by mutableStateOf(!real)
+        private set
+
+    /** The real app: whether a server is saved, and when it last got something (null when never, or not tested). */
+    var hasServer by mutableStateOf(!real)
+        private set
+    var lastOkAt by mutableStateOf<Long?>(null)
+        private set
+
+    val changed: Boolean get() = edit && loaded && SavedDestination(url.trim(), key, headers) != was
+
+    /** The server took the test, and also the one signed with a wrong key: it does not check the key. */
+    val unchecked: Boolean get() = phase == 2 && keyChecked == false
     val keyTail: String get() = tailOf(key)
     val swapped: Boolean get() = key.isNotEmpty() && oldKey.isNotEmpty()
     val wiped: Boolean get() = key.isEmpty() && oldKey.isNotEmpty()
@@ -87,9 +142,40 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
     private fun clean() {
         phase = 0
         failure = null
+        keyChecked = null
         copied = false
         needKey = false
         saved = false
+    }
+
+    /**
+     * The real app: puts the saved server into the fields, once, before the person changes anything.
+     *
+     * @param server the saved server; null when there is none
+     * @param failing why nothing reaches it just now, shown the way a failed test is (design §36); null when it works
+     * @param lastOkAt when it last got something
+     */
+    fun load(server: Live.Server?, failing: LastFail?, lastOkAt: Long?) {
+        if (loaded) return
+        if (server != null) {
+            url = server.url
+            key = server.key
+            headers = server.headers
+            // A key or a header that can no longer be read on this phone must be entered again: its part opens.
+            if (server.keyLost) {
+                keyOpen = true
+                needKey = true
+            }
+            if (server.headersLost) {
+                headersOpen = true
+                needHeader = true
+            }
+            if (edit && failing != null) failure = TestFailure(failing.fail, failing.code, failing.said, failing.waitedSec, failing.movedTo)
+        }
+        hasServer = server != null
+        this.lastOkAt = lastOkAt
+        was = SavedDestination(url.trim(), key, headers)
+        loaded = true
     }
 
     fun typeUrl(value: String) {
@@ -116,7 +202,11 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
     fun makeKey() {
         val previous = key
         clean()
-        key = if (previous == Samples.SECRET_KEY) Samples.SECOND_SECRET_KEY else Samples.SECRET_KEY
+        key = when {
+            real -> Signing.newKey()
+            previous == Samples.SECRET_KEY -> Samples.SECOND_SECRET_KEY
+            else -> Samples.SECRET_KEY
+        }
         made = true
         draft = ""
         oldKey = previous
@@ -141,7 +231,8 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
     fun putHeader() {
         val name = headerName.trim()
         val value = headerValue.trim()
-        if (name.isEmpty() || value.isEmpty()) {
+        // Both are needed, and a name or a value that HTTP cannot carry would make every send fail.
+        if (name.isEmpty() || value.isEmpty() || !sendable(name, value)) {
             needHeader = true
             return
         }
@@ -179,19 +270,53 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
         phase = 1
     }
 
-    /** The answer to the test that [test] started. */
+    /** On a stage: the acted answer to the test that [test] started. */
     fun finishTest() {
         if (phase != 1) return
         if (url.contains(MistypedName)) {
             phase = 0
-            failure = TestFailure.Address
+            failure = TestFailure(Fail.ADDRESS)
         } else {
-            phase = 2
-            failure = null
-            keyOpen = false
-            guideOpen = false
-            headersOpen = false
+            arrived(SampleTookMs, if (key.isNotEmpty()) true else null)
         }
+    }
+
+    /** The real app: the answer to the test that [test] started. */
+    fun finish(result: Tested) {
+        if (phase != 1) return
+        when (result) {
+            is Tested.Ok -> arrived(result.tookMs, result.checksKey)
+            is Tested.Failed -> {
+                phase = 0
+                val why = result.why
+                when (why.fail) {
+                    // Not an address after all: said under the address, as before a test.
+                    Fail.FORMAT -> problem = AddressProblem.Format
+                    // A header that cannot be sent: said where the headers are entered.
+                    Fail.HEADER -> {
+                        headersOpen = true
+                        needHeader = true
+                    }
+                    else -> failure = TestFailure(why.fail, why.code, why.said, why.waitedSec, why.movedTo)
+                }
+            }
+        }
+    }
+
+    private fun arrived(took: Long, checked: Boolean?) {
+        phase = 2
+        failure = null
+        tookMs = took
+        keyChecked = checked
+        keyOpen = false
+        guideOpen = false
+        headersOpen = false
+    }
+
+    /** The server said to send to another address ([TestFailure.movedTo]): the person takes it. */
+    fun useMoved() {
+        val to = failure?.movedTo ?: return
+        typeUrl(to)
     }
 
     fun save() {
@@ -199,6 +324,7 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
         problem = null
         saved = true
         was = SavedDestination(url.trim(), key, headers)
+        hasServer = url.isNotBlank()
         oldKey = ""
         keyOpen = false
         headersOpen = false
@@ -208,6 +334,16 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
         /** The sample address with two letters swapped: the test cannot find it. */
         private const val MistypedName = "exmaple"
         private const val MistypedUrl = "https://exmaple.com/hook"
+
+        /** The samples of the design: how long the acted test takes, and what the failures it draws tell. */
+        private const val SampleTookMs = 300L
+        private const val SampleWaitSeconds = 10
+        private const val SampleRefusedCode = 401
+        private const val SampleRefusedWords = "invalid signature"
+
+        /** Whether HTTP can carry a header with this name and value (send/Webhook). */
+        private fun sendable(name: String, value: String): Boolean =
+            Webhook.headers("0", 0L, null, listOf(SentHeader(name, value))) != null
 
         private val Scheme = Regex("^[a-z][a-z0-9+.-]*://", RegexOption.IGNORE_CASE)
         private val Origin = Regex("^https?://[^\\s/]+$")
@@ -220,45 +356,88 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
         /** The end of a key, enough to tell two keys apart without showing either. */
         fun tailOf(key: String): String = if (key.length > 7) key.takeLast(4) else key.takeLast(1)
 
-        // The key here is a sample. The real key will be kept encrypted and will not be put into saved state.
-        val Saver: Saver<DestinationState, Any> = Saver(
+        /**
+         * How the screen comes back after the phone was turned, or from under another screen.
+         *
+         * On a stage everything is saved: the key there is a sample. In the real app ([memory] given) the key, the
+         * values of the headers and what is typed into their fields never go into saved state: they stay in the app's
+         * memory ([Live.memory]). When Android ended the app meanwhile they are gone, and the screen takes the saved
+         * server again.
+         */
+        fun saver(memory: MutableMap<String, Any>?): Saver<DestinationState, Any> = Saver(
             save = { s ->
-                arrayListOf<Any>(
-                    s.edit, s.url, s.phase, s.failure?.ordinal ?: -1, s.problem?.ordinal ?: -1,
+                val real = memory != null
+                if (real) {
+                    memory[slot(s.edit)] = Secrets(
+                        s.key, s.oldKey, s.draft, s.headers.map { it.second }, s.headerValue, s.was.key, s.was.headers.map { it.second },
+                    )
+                }
+                fun secret(value: String) = if (real) "" else value
+                fun flat(headers: List<Header>) = ArrayList(headers.flatMap { listOf(it.first, secret(it.second)) })
+                val f = s.failure
+                arrayListOf<Any?>(
+                    s.edit, s.url, s.phase, f?.fail?.ordinal ?: -1, s.problem?.ordinal ?: -1,
                     s.guideOpen, s.keyOpen, s.headersOpen,
-                    s.key, s.made, s.keyShown, s.copied, s.draft, s.needKey, s.oldKey,
-                    ArrayList(s.headers.flatMap { listOf(it.first, it.second) }), s.headerName, s.headerValue, s.needHeader,
-                    s.saved, s.was.url, s.was.key, ArrayList(s.was.headers.flatMap { listOf(it.first, it.second) }),
+                    secret(s.key), s.made, s.keyShown, s.copied, secret(s.draft), s.needKey, secret(s.oldKey),
+                    flat(s.headers), s.headerName, secret(s.headerValue), s.needHeader,
+                    s.saved, s.was.url, secret(s.was.key), flat(s.was.headers),
+                    f?.code, f?.said, f?.waitedSec, f?.movedTo, s.tookMs, s.keyChecked,
+                    real, s.loaded, s.hasServer, s.lastOkAt,
                 )
             },
             restore = { saved ->
                 val v = saved as List<*>
-                DestinationState(edit = v[0] as Boolean).apply {
+                val real = v[29] as Boolean
+                val edit = v[0] as Boolean
+                val secrets = if (real) memory?.get(slot(edit)) as? Secrets else null
+                DestinationState(edit = edit, real = real).apply {
+                    // The real app without its secrets (Android ended the app meanwhile) starts from the saved server.
+                    if (real && secrets == null) return@apply
                     url = v[1] as String
                     // A test that was running when the screen went away did not finish.
                     phase = (v[2] as Int).let { if (it == 1) 0 else it }
-                    failure = TestFailure.entries.getOrNull(v[3] as Int)
+                    failure = Fail.entries.getOrNull(v[3] as Int)?.let { TestFailure(it, v[23] as Int?, v[24] as String?, v[25] as Int?, v[26] as String?) }
                     problem = AddressProblem.entries.getOrNull(v[4] as Int)
                     guideOpen = v[5] as Boolean
                     keyOpen = v[6] as Boolean
                     headersOpen = v[7] as Boolean
-                    key = v[8] as String
+                    key = secrets?.key ?: v[8] as String
                     made = v[9] as Boolean
                     keyShown = v[10] as Boolean
                     copied = v[11] as Boolean
-                    draft = v[12] as String
+                    draft = secrets?.draft ?: v[12] as String
                     needKey = v[13] as Boolean
-                    oldKey = v[14] as String
-                    headers = pairs(v[15])
+                    oldKey = secrets?.oldKey ?: v[14] as String
+                    headers = pairs(v[15], secrets?.headerValues)
                     headerName = v[16] as String
-                    headerValue = v[17] as String
+                    headerValue = secrets?.headerValue ?: v[17] as String
                     needHeader = v[18] as Boolean
                     this.saved = v[19] as Boolean
-                    was = SavedDestination(v[20] as String, v[21] as String, pairs(v[22]))
+                    was = SavedDestination(v[20] as String, secrets?.wasKey ?: v[21] as String, pairs(v[22], secrets?.wasHeaderValues))
+                    tookMs = v[27] as Long
+                    keyChecked = v[28] as Boolean?
+                    loaded = v[30] as Boolean
+                    hasServer = v[31] as Boolean
+                    lastOkAt = v[32] as Long?
                 }
             },
         )
 
-        private fun pairs(flat: Any?): List<Header> = (flat as List<*>).chunked(2).map { (it[0] as String) to (it[1] as String) }
+        /** What the real app keeps in memory instead of saved state. */
+        private class Secrets(
+            val key: String,
+            val oldKey: String,
+            val draft: String,
+            val headerValues: List<String>,
+            val headerValue: String,
+            val wasKey: String,
+            val wasHeaderValues: List<String>,
+        )
+
+        private fun slot(edit: Boolean) = if (edit) "destination-edit" else "destination"
+
+        /** The headers from their saved names, with the [values] kept in memory when there are any. */
+        private fun pairs(flat: Any?, values: List<String>? = null): List<Header> =
+            (flat as List<*>).chunked(2).mapIndexed { i, it -> (it[0] as String) to (values?.getOrNull(i) ?: it[1] as String) }
     }
 }
