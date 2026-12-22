@@ -263,6 +263,24 @@ tasks.register<SealRecipeListTask>("sealRecipeList") {
     signedFile.set(layout.buildDirectory.file("recipe-list/signed/v1/list.json"))
 }
 
+// 서버 쪽 해석기(parsers/js · parsers/python)는 같은 목록 파일을 꾸러미 안에 넣어 둔다.
+// recipes/ 를 고친 뒤 이 작업으로 다시 넣는다. 넣어 둔 것이 recipes/ 와 다르면 해석기의 시험이 걸린다(parsers/README.md).
+tasks.register("parserRecipeLists") {
+    group = "recipes"
+    description = "Copies the recipe list made from recipes/ into the parsers for servers (parsers/js, parsers/python)."
+    val built = recipeListToSign.flatMap { it.assetsDir.file("recipes/list.json") }
+    val copies = listOf(
+        rootProject.layout.projectDirectory.file("parsers/js/recipe-list.json"),
+        rootProject.layout.projectDirectory.file("parsers/python/src/pickrelay_parser/recipe-list.json"),
+    )
+    inputs.file(built)
+    outputs.files(copies)
+    doLast {
+        val bytes = built.get().asFile.readBytes()
+        copies.forEach { it.asFile.writeBytes(bytes) }
+    }
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

@@ -1,0 +1,709 @@
+{"schema":1,"version":1,"published":"2026-12-22","recipes":[
+{
+  "schema": 1,
+  "id": "kr.bank.transactions",
+  "version": 1,
+  "name": {
+    "ko": "은행 거래내역 저장",
+    "en": "Bank transactions"
+  },
+  "description": {
+    "ko": "입금·출금 문자와 은행 앱 알림을 보내요. 은행마다 다른 글을 같은 모양으로 정리해요.",
+    "en": "Sends texts and app notifications about money in and out, sorted into one format for every bank."
+  },
+  "descriptionApps": {
+    "ko": "은행 앱의 입금·출금 알림을 보내요. 은행마다 다른 글을 같은 모양으로 정리해요.",
+    "en": "Sends bank app notifications about money in and out, sorted into one format for every bank."
+  },
+  "country": [
+    "KR"
+  ],
+  "category": "transactions",
+  "readiness": "parsed",
+  "institutions": [
+    {
+      "id": "nh",
+      "name": {
+        "ko": "농협은행",
+        "en": "NH Bank"
+      }
+    },
+    {
+      "id": "nh-local",
+      "name": {
+        "ko": "지역 농·축협",
+        "en": "NH local co-ops"
+      },
+      "sameAs": "nh"
+    },
+    {
+      "id": "kb",
+      "name": {
+        "ko": "KB국민은행",
+        "en": "KB Kookmin Bank"
+      }
+    },
+    {
+      "id": "woori",
+      "name": {
+        "ko": "우리은행",
+        "en": "Woori Bank"
+      }
+    },
+    {
+      "id": "ibk",
+      "name": {
+        "ko": "IBK기업은행",
+        "en": "IBK"
+      }
+    }
+  ],
+  "sources": {
+    "sms": [
+      {
+        "from": "15882100",
+        "senderMatch": "exact",
+        "label": "농협",
+        "basis": "device",
+        "institution": "nh",
+        "readiness": "parsed",
+        "filter": {
+          "include": [
+            "입금",
+            "출금"
+          ]
+        }
+      },
+      {
+        "from": "15882100",
+        "senderMatch": "exact",
+        "label": "농협",
+        "basis": "device",
+        "institution": "nh-local",
+        "readiness": "parsed",
+        "filter": {
+          "include": [
+            "입금",
+            "출금"
+          ]
+        }
+      },
+      {
+        "from": "15889999",
+        "senderMatch": "exact",
+        "label": "KB국민은행",
+        "basis": "public",
+        "institution": "kb",
+        "readiness": "parsed",
+        "filter": {
+          "include": [
+            "입금",
+            "출금"
+          ]
+        }
+      },
+      {
+        "from": "16449999",
+        "senderMatch": "exact",
+        "label": "KB국민은행",
+        "basis": "device",
+        "institution": "kb",
+        "readiness": "parsed",
+        "filter": {
+          "include": [
+            "입금",
+            "출금"
+          ]
+        }
+      },
+      {
+        "from": "15885000",
+        "senderMatch": "exact",
+        "label": "우리은행",
+        "basis": "device",
+        "institution": "woori",
+        "readiness": "parsed",
+        "filter": {
+          "include": [
+            "입금",
+            "출금"
+          ]
+        }
+      },
+      {
+        "from": "15662566",
+        "senderMatch": "exact",
+        "label": "IBK기업은행",
+        "basis": "device",
+        "institution": "ibk",
+        "readiness": "parsed",
+        "filter": {
+          "include": [
+            "입금",
+            "출금"
+          ]
+        }
+      }
+    ],
+    "push": [
+      {
+        "app": "nh.smart.banking",
+        "label": "NH스마트뱅킹",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null,
+        "institution": "nh",
+        "readiness": "raw"
+      },
+      {
+        "app": "com.nonghyup.nhallonebank",
+        "label": "NH올원뱅크",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null,
+        "institution": "nh",
+        "readiness": "raw"
+      },
+      {
+        "app": "nh.smart.nhcok",
+        "label": "NH콕뱅크",
+        "title": null,
+        "basis": "device",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null,
+        "institution": "nh-local",
+        "readiness": "parsed",
+        "filter": {
+          "include": [
+            "입금",
+            "출금"
+          ]
+        }
+      },
+      {
+        "app": "com.kbstar.kbbank",
+        "label": "KB스타뱅킹",
+        "title": null,
+        "basis": "device",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null,
+        "institution": "kb",
+        "readiness": "parsed",
+        "filter": {
+          "include": [
+            "입금",
+            "출금"
+          ]
+        }
+      },
+      {
+        "app": "com.wooribank.smart.npib",
+        "label": "우리WON뱅킹",
+        "title": null,
+        "basis": "device",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null,
+        "institution": "woori",
+        "readiness": "parsed",
+        "filter": {
+          "include": [
+            "입금",
+            "출금"
+          ]
+        }
+      },
+      {
+        "app": "com.ibk.android.ionebank",
+        "label": "i-ONE Bank",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null,
+        "institution": "ibk",
+        "readiness": "raw"
+      }
+    ]
+  },
+  "parse": [
+    {
+      "id": "nh-2",
+      "version": 1,
+      "institution": "nh",
+      "via": [
+        "sms",
+        "push"
+      ],
+      "pattern": "^(?:\\[Web발신\\] ?)?(?:NH)?농협(?:은행)? 입금 ?((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,13}))원 ([0-9]{1,2})/([0-9]{1,2}) ([0-9]{1,2}):([0-9]{2}) ([0-9*]{1,20}(?:-[0-9*]{1,20}){0,4}) (.{1,40}?)(?: 잔액 ?(-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,14})|[0-9,]{0,20}\\*[0-9,*]{0,20})원?)?$",
+      "fields": {
+        "amount": 1,
+        "month": 2,
+        "day": 3,
+        "hour": 4,
+        "minute": 5,
+        "accountMask": 6,
+        "counterparty": 7,
+        "balance": 8
+      },
+      "set": {
+        "direction": "in",
+        "currency": "KRW"
+      },
+      "reject": [
+        "출금",
+        "취소",
+        "정정",
+        "예정"
+      ],
+      "rejectIn": {
+        "counterparty": [
+          "잔액"
+        ]
+      },
+      "readiness": "parsed",
+      "pii": {
+        "counterparty": "name",
+        "accountMask": "account"
+      },
+      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했다(2026-12-20)",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "kb-2",
+      "version": 1,
+      "institution": "kb",
+      "via": [
+        "sms"
+      ],
+      "pattern": "^(?:\\[Web발신\\] ?)?\\[KB\\] ?([0-9]{1,2})/([0-9]{1,2}) ([0-9]{1,2}):([0-9]{2}) ([0-9*]{1,20}(?:-[0-9*]{1,20}){0,4}) (.{1,40}?) 입금 ?((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,13}))원?(?: 잔액 ?(-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,14})|[0-9,]{0,20}\\*[0-9,*]{0,20})원?)?$",
+      "fields": {
+        "month": 1,
+        "day": 2,
+        "hour": 3,
+        "minute": 4,
+        "accountMask": 5,
+        "counterparty": 6,
+        "amount": 7,
+        "balance": 8
+      },
+      "set": {
+        "direction": "in",
+        "currency": "KRW"
+      },
+      "reject": [
+        "출금",
+        "취소",
+        "정정",
+        "예정"
+      ],
+      "rejectIn": {
+        "counterparty": [
+          "잔액"
+        ]
+      },
+      "readiness": "parsed",
+      "pii": {
+        "counterparty": "name",
+        "accountMask": "account"
+      },
+      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했다(2026-12-20)",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "kb-1",
+      "version": 1,
+      "institution": "kb",
+      "via": [
+        "sms"
+      ],
+      "pattern": "^(?:\\[Web발신\\] ?)?\\[KB\\] ?([0-9]{1,2})/([0-9]{1,2}) ([0-9]{1,2}):([0-9]{2}) ([0-9*]{1,20}(?:-[0-9*]{1,20}){0,4}) (.{1,40}?) ((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,13}))원? ?입금(?: 잔액 ?(-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,14})|[0-9,]{0,20}\\*[0-9,*]{0,20})원?)?$",
+      "fields": {
+        "month": 1,
+        "day": 2,
+        "hour": 3,
+        "minute": 4,
+        "accountMask": 5,
+        "counterparty": 6,
+        "amount": 7,
+        "balance": 8
+      },
+      "set": {
+        "direction": "in",
+        "currency": "KRW"
+      },
+      "reject": [
+        "출금",
+        "취소",
+        "정정",
+        "예정"
+      ],
+      "rejectIn": {
+        "counterparty": [
+          "잔액"
+        ]
+      },
+      "readiness": "draft",
+      "pii": {
+        "counterparty": "name",
+        "accountMask": "account"
+      },
+      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했다(2026-12-20). KB국민은행이 공개한 예시 글로 만들었고 실제 문자로는 확인하지 못했다",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "kb-3",
+      "version": 1,
+      "institution": "kb",
+      "via": [
+        "push"
+      ],
+      "pattern": "^.{1,30}?님 ([0-9]{1,2})/([0-9]{1,2}) ([0-9]{1,2}):([0-9]{2}) ([0-9*]{1,20}(?:-[0-9*]{1,20}){0,4}) (.{1,40}?) (?:[^ ]{0,10})입금 ?((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,13}))원?(?: 잔액 ?(-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,14})|[0-9,]{0,20}\\*[0-9,*]{0,20})원?)?$",
+      "fields": {
+        "month": 1,
+        "day": 2,
+        "hour": 3,
+        "minute": 4,
+        "accountMask": 5,
+        "counterparty": 6,
+        "amount": 7,
+        "balance": 8
+      },
+      "set": {
+        "direction": "in",
+        "currency": "KRW"
+      },
+      "reject": [
+        "출금",
+        "취소",
+        "정정",
+        "예정"
+      ],
+      "rejectIn": {
+        "counterparty": [
+          "잔액"
+        ]
+      },
+      "readiness": "parsed",
+      "pii": {
+        "counterparty": "name",
+        "accountMask": "account"
+      },
+      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했다(2026-12-20)",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "woori-3",
+      "version": 1,
+      "institution": "woori",
+      "via": [
+        "sms"
+      ],
+      "pattern": "^(?:\\[Web발신\\] ?)?우리(?:은행)? ([0-9]{1,2})/([0-9]{1,2}) ([0-9]{1,2}):([0-9]{2}) ([0-9*]{1,20}(?:-[0-9*]{1,20}){0,4}) 입금 ?((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,13}))원 (.{1,40}?)(?: 잔액 ?(-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,14})|[0-9,]{0,20}\\*[0-9,*]{0,20})원?)?$",
+      "fields": {
+        "month": 1,
+        "day": 2,
+        "hour": 3,
+        "minute": 4,
+        "accountMask": 5,
+        "amount": 6,
+        "counterparty": 7,
+        "balance": 8
+      },
+      "set": {
+        "direction": "in",
+        "currency": "KRW"
+      },
+      "reject": [
+        "출금",
+        "취소",
+        "정정",
+        "예정"
+      ],
+      "rejectIn": {
+        "counterparty": [
+          "잔액"
+        ]
+      },
+      "readiness": "parsed",
+      "pii": {
+        "counterparty": "name",
+        "accountMask": "account"
+      },
+      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했다(2026-12-20)",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "woori-2",
+      "version": 1,
+      "institution": "woori",
+      "via": [
+        "push"
+      ],
+      "pattern": "^\\[입금\\] (.{1,40}?) ((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,13}))원 ([0-9*]{1,20}(?:-[0-9*]{1,20}){0,4}) ?계좌 ([0-9]{1,2})/([0-9]{1,2}) ([0-9]{1,2}):([0-9]{2})(?::[0-9]{2})?$",
+      "fields": {
+        "counterparty": 1,
+        "amount": 2,
+        "accountMask": 3,
+        "month": 4,
+        "day": 5,
+        "hour": 6,
+        "minute": 7
+      },
+      "set": {
+        "direction": "in",
+        "currency": "KRW"
+      },
+      "reject": [
+        "출금",
+        "취소",
+        "정정",
+        "예정"
+      ],
+      "rejectIn": {
+        "counterparty": [
+          "잔액"
+        ]
+      },
+      "readiness": "parsed",
+      "pii": {
+        "counterparty": "name",
+        "accountMask": "account"
+      },
+      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했다(2026-12-20)",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "ibk-2",
+      "version": 1,
+      "institution": "ibk",
+      "via": [
+        "sms"
+      ],
+      "pattern": "^(?:\\[Web발신\\] ?)?(?:\\[IBK\\] ?)?([0-9]{4})/([0-9]{1,2})/([0-9]{1,2}) ([0-9]{1,2}):([0-9]{2}) 입금 ?((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,13}))원? 잔액 ?(-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,14})|[0-9,]{0,20}\\*[0-9,*]{0,20})원? (.{1,40}?) ([0-9*]{1,20}(?:-[0-9*]{1,20}){0,4}) (?:IBK)?기업(?:은행)?$",
+      "fields": {
+        "year": 1,
+        "month": 2,
+        "day": 3,
+        "hour": 4,
+        "minute": 5,
+        "amount": 6,
+        "balance": 7,
+        "counterparty": 8,
+        "accountMask": 9
+      },
+      "set": {
+        "direction": "in",
+        "currency": "KRW"
+      },
+      "reject": [
+        "출금",
+        "취소",
+        "정정",
+        "예정"
+      ],
+      "rejectIn": {
+        "counterparty": [
+          "잔액"
+        ]
+      },
+      "readiness": "parsed",
+      "pii": {
+        "counterparty": "name",
+        "accountMask": "account"
+      },
+      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했다(2026-12-20)",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "ibk-1",
+      "version": 1,
+      "institution": "ibk",
+      "via": [
+        "sms"
+      ],
+      "pattern": "^(?:\\[Web발신\\] ?)?(?:\\[IBK\\] ?)?([0-9]{4})/([0-9]{1,2})/([0-9]{1,2}) ([0-9]{1,2}):([0-9]{2}) 입금 ?((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,13}))원? (.{1,40}?) ([0-9*]{1,20}(?:-[0-9*]{1,20}){0,4}) (?:IBK)?기업(?:은행)?$",
+      "fields": {
+        "year": 1,
+        "month": 2,
+        "day": 3,
+        "hour": 4,
+        "minute": 5,
+        "amount": 6,
+        "counterparty": 7,
+        "accountMask": 8
+      },
+      "set": {
+        "direction": "in",
+        "currency": "KRW"
+      },
+      "reject": [
+        "출금",
+        "취소",
+        "정정",
+        "예정"
+      ],
+      "rejectIn": {
+        "counterparty": [
+          "잔액"
+        ]
+      },
+      "readiness": "draft",
+      "pii": {
+        "counterparty": "name",
+        "accountMask": "account"
+      },
+      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했다(2026-12-20). 예시 글의 모양으로 만들었고 실제 문자로는 확인하지 못했다",
+      "license": "Apache-2.0"
+    }
+  ],
+  "numberFormat": {
+    "group": ",",
+    "decimal": null
+  },
+  "timeZone": "Asia/Seoul",
+  "output": "transaction.v1"
+},
+{
+  "schema": 1,
+  "id": "kr.card.payments",
+  "version": 1,
+  "name": {
+    "ko": "카드 결제 내역",
+    "en": "Card payments"
+  },
+  "description": {
+    "ko": "카드사 앱의 결제 알림을 받은 글 그대로 보내요.",
+    "en": "Sends payment notifications from your card’s app just as they arrive."
+  },
+  "country": [
+    "KR"
+  ],
+  "category": "payments",
+  "readiness": "raw",
+  "sources": {
+    "push": [
+      {
+        "app": "com.shcard.smartpay",
+        "label": "신한 SOL페이",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      },
+      {
+        "app": "com.kbcard.cxh.appcard",
+        "label": "KB Pay",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      },
+      {
+        "app": "com.hyundaicard.appcard",
+        "label": "현대카드",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      },
+      {
+        "app": "com.lcacApp",
+        "label": "디지로카",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      },
+      {
+        "app": "com.hanaskcard.paycla",
+        "label": "하나Pay",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      },
+      {
+        "app": "com.wooricard.smartapp",
+        "label": "우리WON카드",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      },
+      {
+        "app": "kvp.jjy.MispAndroid320",
+        "label": "페이북",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      },
+      {
+        "app": "nh.smart.nhallonepay",
+        "label": "NH pay",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      },
+      {
+        "app": "com.ibk.cdp",
+        "label": "IBK 카드",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      }
+    ]
+  },
+  "parse": [],
+  "output": "raw.v1"
+},
+{
+  "schema": 1,
+  "id": "global.messenger.chat",
+  "version": 1,
+  "name": {
+    "ko": "메신저 알림",
+    "en": "Messenger notifications"
+  },
+  "description": {
+    "ko": "메신저 앱에서 고른 대화방의 알림을 보내요. 어느 나라에서나 써요.",
+    "en": "Sends notifications from the chats you choose in messenger apps. Works in every country."
+  },
+  "country": [],
+  "category": "messages",
+  "readiness": "raw",
+  "sources": {
+    "push": [
+      {
+        "app": "com.kakao.talk",
+        "label": "카카오톡",
+        "title": null,
+        "basis": "play",
+        "signingCertSha256": null,
+        "until": null,
+        "replacedBy": null
+      }
+    ]
+  },
+  "parse": [],
+  "output": "raw.v1"
+}
+]}

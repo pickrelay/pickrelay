@@ -101,6 +101,8 @@ class ListSignatureTest {
         assertEquals(2, good.version)
         assertEquals("2026-12-22", good.published.toString())
         assertEquals(listOf("kr.bank.transactions"), good.recipes.map { Recipes.idOf(it) })
+        assertNotNull("the first day there is", parsed("""{"schema":1,"version":4,"published":"0001-01-01","recipes":[]}"""))
+        assertNotNull("a day of a leap year", parsed("""{"schema":1,"version":4,"published":"2028-02-29","recipes":[]}"""))
         assertNotNull("a field a later app reads is left alone", parsed("""{"schema":1,"version":4,"published":"2026-12-22","recipes":[],"app":{"latest":"1.2.0"}}"""))
         assertEquals("an entry that is no recipe at all is dropped", 0, parsed("""{"schema":1,"version":4,"published":"2026-12-22","recipes":["kr/bank",7,{"id":"kr.bank.x"},{"schema":1}]}""")!!.recipes.size)
         assertEquals("a recipe of a shape this app cannot read stays in the list", 1, parsed("""{"schema":1,"version":4,"published":"2026-12-22","recipes":[{"schema":9,"id":"kr.bank.x"}]}""")!!.recipes.size)
@@ -111,6 +113,11 @@ class ListSignatureTest {
             """{"schema":1,"version":4.5,"published":"2026-12-22","recipes":[]}""",
             """{"schema":1,"version":4,"published":"22 December","recipes":[]}""",
             """{"schema":1,"version":4,"published":"2026-02-30","recipes":[]}""",
+            """{"schema":1,"version":4,"published":"0000-01-01","recipes":[]}""",
+            """{"schema":1,"version":4,"published":"-2026-12-22","recipes":[]}""",
+            """{"schema":1,"version":4,"published":"+12026-12-22","recipes":[]}""",
+            """{"schema":1,"version":4,"published":"2026-12-22T00:00:00","recipes":[]}""",
+            """{"schema":1,"version":4,"published":20261222,"recipes":[]}""",
             """{"schema":1,"version":4,"recipes":[]}""",
             """{"schema":1,"version":4,"published":"2026-12-22"}""",
             """{"schema":1,"version":4,"published":"2026-12-22","recipes":{}}""",

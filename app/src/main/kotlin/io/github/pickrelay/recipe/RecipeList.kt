@@ -3,7 +3,6 @@ package io.github.pickrelay.recipe
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
@@ -21,6 +20,8 @@ class RecipeList(val version: Int, val published: LocalDate, val recipes: List<J
         /** The list shape this app reads. A list with another number is served at another address. */
         const val SCHEMA = 1
 
+        private val DAY = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
         /**
          * The list in [bytes], or null when it is not a list of this shape. Fields this app does not know are left
          * alone. An entry of `recipes` that is not even an object with an id is dropped: nothing can be said about it.
@@ -31,12 +32,13 @@ class RecipeList(val version: Int, val published: LocalDate, val recipes: List<J
             } catch (e: IllegalArgumentException) {
                 null
             } ?: return null
-            fun number(key: String): Int? = (root[key] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+            fun number(key: String): Int? = Recipes.whole(root[key])
             if (number("schema") != SCHEMA) return null
             val version = number("version")?.takeIf { it >= 1 } ?: return null
-            val published = (root["published"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.let {
+            // A day of the years 0001 to 9999, written 2026-12-22 and no other way: every engine reads the same days.
+            val published = (root["published"] as? JsonPrimitive)?.takeIf { it.isString && DAY.matches(it.content) }?.content?.let {
                 try {
-                    LocalDate.parse(it)
+                    LocalDate.parse(it).takeIf { day -> day.year >= 1 }
                 } catch (e: DateTimeParseException) {
                     null
                 }

@@ -130,10 +130,10 @@ public final class RecipeListFile {
         return new Built(out.toString(), version, published, recipes.size());
     }
 
+    /** A day of the years 0001 to 9999: the days every engine that reads the list takes. */
     private static boolean isDay(String text) {
         try {
-            LocalDate.parse(text);
-            return true;
+            return LocalDate.parse(text).getYear() >= 1;
         } catch (DateTimeParseException e) {
             return false;
         }

@@ -3,7 +3,6 @@ package io.github.pickrelay.recipe
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
 import java.math.BigInteger
 import java.security.GeneralSecurityException
 import java.security.KeyFactory
@@ -52,7 +51,7 @@ object ListSignature {
             // A SerializationException is one too: the file is no JSON.
             null
         } ?: return null
-        val schema = (wrapping["schema"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+        val schema = Recipes.whole(wrapping["schema"])
         val list = (wrapping["list"] as? JsonPrimitive)?.takeIf { it.isString }?.content
         val signatures = wrapping["signatures"] as? JsonArray
         if (schema != SCHEMA || list == null || signatures == null) return null
@@ -80,7 +79,7 @@ object ListSignature {
 
     /** The key of [line], or null when the line is no P-256 key. */
     private fun publicKey(line: String): PublicKey? = try {
-        val key = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(Base64.getDecoder().decode(line.trim())))
+        val key = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(Base64.getDecoder().decode(RecipeText.trimBlank(line))))
         key.takeIf { it is ECPublicKey && (it.params.curve.field as? ECFieldFp)?.p == P256_PRIME }
     } catch (e: GeneralSecurityException) {
         null

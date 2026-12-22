@@ -29,7 +29,8 @@ X-PickRelay-Signature: v1=9ff6f6390b604f3731787b3cea2ff281d2d47c07759e98c41cd954
 | `X-PickRelay-Signature` | `v1=` + 서명(소문자 16진수 64글자) | 비밀 열쇠를 넣었을 때만 |
 | 이용자가 넣은 헤더 | 화면 3의 '헤더'에 넣은 이름과 값 그대로 | 넣었을 때만 |
 
-- 본문은 UTF-8 JSON이다. 앞에 BOM을 붙이지 않는다.
+- 본문은 UTF-8 JSON이다. 앞에 BOM을 붙이지 않는다. 폰의 글에 드물게 있는 **반쪽 글자**(한 쌍이어야 할 UTF-16 조각의 한쪽)는
+  UTF-8로 적을 수 없어 물음표(`?`)로 나간다 — 레시피도 그렇게 읽는다([`recipe/reading.md`](recipe/reading.md) §1).
 - **같은 알림을 다시 보낼 때** 본문의 `eventId`는 그대로이고, 시각과 서명은 그때마다 새로 만든다.
 - 시험 보내기로 보낸 것은 본문에 `"test": true`가 있다. 헤더와 서명은 진짜와 똑같이 붙는다.
 - **이용자가 넣은 헤더와 이름이 겹칠 때**(제안 — 3단계에서 화면과 함께 확인): 이름은 대소문자를 가리지 않고 견준다.
@@ -132,7 +133,8 @@ https://script.google.com/macros/s/…/exec?pickrelay_ts=1797639247&pickrelay_si
   `script.googleusercontent.com`일 때만 **본문 없이 `GET`으로 한 번** 따라간다.
   그 주소로는 본문도, 서명도, 이용자가 넣은 헤더도 보내지 않는다.
 
-Apps Script(아직 실제 시트에서 돌려 보지 않은 예시다 — 구글 시트로 받는 틀을 만드는 단계에서 확인한다):
+Apps Script — 서명 확인만 떼어 적은 것이다. 시트에 붙여 넣어 쓰는 전체 코드는 [`receivers/google-sheets/`](../receivers/google-sheets/)에 있다.
+그 코드는 이 글의 시험 값으로 확인하지만 구글 시트를 흉내 낸 대역 위에서이고, **실제 시트에서는 아직 돌려 보지 않았다**:
 
 ```js
 function isFromMyPhone(e, key) {

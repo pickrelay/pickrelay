@@ -116,6 +116,8 @@ public class RecipeListFileTest {
         refused("\"published\"");
         write("list.json", good.replace("2026-12-22", "22 December"));
         refused("\"published\"");
+        write("list.json", good.replace("2026-12-22", "0000-01-01"));
+        refused("\"published\"");
         write("list.json", good.replace("[\"kr/bank\"]", "[\"kr/bank\",\"kr/bank\"]"));
         refused("twice");
         write("list.json", good.replace("[\"kr/bank\"]", "[\"../outside\"]"));

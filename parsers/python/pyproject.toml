@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pickrelay-parser"
+version = "0.1.0"
+description = "Reads the texts and app notifications the PickRelay app passes on, with the same recipes as the app: the original text in, transaction.v1 out, or unparsed."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+keywords = ["pickrelay", "sms", "notification", "bank", "transaction", "parser", "webhook"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+]
+# The time zone rules, for computers that have none of their own (Windows, small container images).
+# Where the system has them, Python uses the system's.
+dependencies = ["tzdata"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pickrelay_parser = ["recipe-list.json", "py.typed"]

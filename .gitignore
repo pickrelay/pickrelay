@@ -37,6 +37,8 @@ __pycache__/
 *.pyc
 .venv/
 dist/
+*.egg-info/
+pickrelay-parser-*.tgz
 
 # 운영체제 · 개인 설정
 .DS_Store

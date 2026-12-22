@@ -5,8 +5,8 @@ import com.google.re2j.PatternSyntaxException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
 import java.time.DateTimeException
 import java.time.ZoneId
 
@@ -53,12 +53,26 @@ object Recipes {
     private val FIELD = Regex("[a-z][A-Za-z0-9]*")
     private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
 
+    /**
+     * UTC, or a name of the time zone database that starts with a continent or an ocean. The other names of the
+     * database (EST, ROK, Etc/GMT+9, US/…) are not known to every engine that reads recipes, so recipes do not use them.
+     */
+    private val ZONE = Regex("UTC|(Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)(/[A-Za-z0-9_+-]+){1,2}")
+    private val WHOLE = Regex("0|[1-9][0-9]{0,9}")
+
     internal val json = Json { ignoreUnknownKeys = true }
 
     private fun fieldName(name: String): Boolean = FIELD.matches(name) && name !in RESERVED
 
+    /**
+     * The whole number [element] is, when it is written with digits only: not `"1"`, not `1.0`, not `1e0`. Recipes
+     * and lists write their numbers so (contracts/recipe/reading.md §1), and every engine reads them the same.
+     */
+    fun whole(element: JsonElement?): Int? =
+        (element as? JsonPrimitive)?.takeIf { !it.isString && WHOLE.matches(it.content) }?.content?.toIntOrNull()
+
     /** The `schema` number of a recipe in a list; null when it has none. */
-    fun schemaOf(element: JsonElement): Int? = ((element as? JsonObject)?.get("schema") as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+    fun schemaOf(element: JsonElement): Int? = whole((element as? JsonObject)?.get("schema"))
 
     /** The `id` of a recipe in a list, whatever its schema; null when it has none. */
     fun idOf(element: JsonElement): String? =
@@ -69,7 +83,7 @@ object Recipes {
      * not take, or something that does not hang together. Such a recipe is skipped; nothing of it is used.
      */
     fun load(element: JsonElement): LoadedRecipe? {
-        if (element !is JsonObject || schemaOf(element) != SCHEMA) return null
+        if (element !is JsonObject || schemaOf(element) != SCHEMA || !wholeNumbers(element) || !wellFormedTexts(element)) return null
         val recipe = try {
             json.decodeFromJsonElement(Recipe.serializer(), element)
         } catch (e: IllegalArgumentException) {
@@ -88,9 +102,43 @@ object Recipes {
         }
     }
 
+    /** Whether the numbers of [recipe] are written as whole numbers: its version, and the version and groups of its rules. */
+    private fun wholeNumbers(recipe: JsonObject): Boolean {
+        if (whole(recipe["version"]) == null) return false
+        for (rule in recipe["parse"] as? JsonArray ?: return true) {
+            if (rule !is JsonObject) continue
+            if (whole(rule["version"]) == null) return false
+            val fields = rule["fields"] as? JsonObject ?: continue
+            if (fields.values.any { whole(it) == null }) return false
+        }
+        return true
+    }
+
+    /**
+     * Whether no name and no text anywhere in [recipe] holds half of a UTF-16 pair without its other half
+     * (contracts/recipe/reading.md §1). A file can only spell one as an escape, and what it would mean is not the
+     * same in every language, so such a recipe is not read.
+     */
+    private fun wellFormedTexts(recipe: JsonObject): Boolean {
+        val left = ArrayDeque<JsonElement>().apply { add(recipe) }
+        while (left.isNotEmpty()) {
+            when (val element = left.removeLast()) {
+                is JsonObject -> for ((name, value) in element) {
+                    if (RecipeText.wellFormed(name) != name) return false
+                    left.add(value)
+                }
+                is JsonArray -> left.addAll(element)
+                is JsonPrimitive -> if (RecipeText.wellFormed(element.content) != element.content) return false
+            }
+        }
+        return true
+    }
+
+    private fun named(text: String?): Boolean = text != null && !RecipeText.isAllBlank(text)
+
     private fun check(r: Recipe, json: JsonObject): LoadedRecipe {
         require(ID.matches(r.id) && r.version >= 1)
-        require(!r.name["en"].isNullOrBlank())
+        require(named(r.name["en"]))
         require(r.country.all { it.length == 2 && it.all { c -> c in 'A'..'Z' } })
         require(r.sources.sms.isNotEmpty() || r.sources.push.isNotEmpty())
         // Only raw and transactions are read so far; how a message.v1 is made is not written down yet.
@@ -108,17 +156,19 @@ object Recipes {
         val rows = r.institutions.associateBy { it.id }
         require(rows.size == r.institutions.size && rows.keys.all { ROW.matches(it) })
         for (row in r.institutions) {
-            require(!row.name["en"].isNullOrBlank())
+            require(named(row.name["en"]))
             row.sameAs?.let { other -> require(other != row.id && rows[other]?.sameAs == null && other in rows) }
         }
         fun rowOk(row: String?) = if (rows.isEmpty()) row == null || ROW.matches(row) else row != null && row in rows
         for (s in r.sources.sms) {
             // How a signature in front of the text names its sender (prefixTag) is not written down yet.
-            require(s.from.isNotBlank() && s.label.isNotBlank() && s.senderMatch != SenderMatch.PREFIX_TAG && rowOk(s.institution))
+            require(named(s.from) && named(s.label) && s.senderMatch != SenderMatch.PREFIX_TAG && rowOk(s.institution))
         }
-        for (s in r.sources.push) require(PACKAGE.matches(s.app) && s.label.isNotBlank() && rowOk(s.institution))
+        for (s in r.sources.push) require(PACKAGE.matches(s.app) && named(s.label) && rowOk(s.institution))
 
         val zone = r.timeZone?.let {
+            // Only as the database spells it: this device may know other names too (JST, an offset such as UTC+9).
+            require(ZONE.matches(it) && it in ZoneId.getAvailableZoneIds())
             try {
                 ZoneId.of(it)
             } catch (e: DateTimeException) {
@@ -128,7 +178,7 @@ object Recipes {
         val ids = HashSet<String>()
         val rules = r.parse.map { rule ->
             require(ids.add(rule.id) && rule.version >= 1 && rule.via.isNotEmpty() && rule.readiness != Readiness.RAW)
-            require(rule.institution == null || rows.isEmpty() || rule.institution in rows)
+            require(rule.institution == null || if (rows.isEmpty()) ROW.matches(rule.institution) else rule.institution in rows)
             val pattern = RuleRegex.compile(rule.pattern)
             require(rule.fields.isNotEmpty())
             for ((name, group) in rule.fields) require(fieldName(name) && name !in FIXED && group in 1..pattern.groupCount())

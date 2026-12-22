@@ -30,6 +30,44 @@ object RecipeText {
         return out.toString()
     }
 
+    /**
+     * [text] with every half of a UTF-16 pair that has no other half made a `?` (contracts/recipe/reading.md §1).
+     * That is how such a text leaves the phone: written as UTF-8, a half without its pair becomes `?`. Reading it
+     * the same way here keeps what the app reads and what a server reads from the event the same.
+     */
+    fun wellFormed(text: String): String {
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            if (c.isHighSurrogate() && i + 1 < text.length && text[i + 1].isLowSurrogate()) i += 2 else if (c.isSurrogate()) break else i++
+        }
+        if (i == text.length) return text
+        val out = StringBuilder(text.length).append(text, 0, i)
+        while (i < text.length) {
+            val c = text[i]
+            if (c.isHighSurrogate() && i + 1 < text.length && text[i + 1].isLowSurrogate()) {
+                out.append(c).append(text[i + 1])
+                i += 2
+            } else {
+                out.append(if (c.isSurrogate()) '?' else c)
+                i++
+            }
+        }
+        return out.toString()
+    }
+
+    /** [text] without the blank characters at its ends: the same list as [flatten], not the language's own. */
+    fun trimBlank(text: String): String {
+        var start = 0
+        var end = text.length
+        while (start < end && isBlank(text[start])) start++
+        while (end > start && isBlank(text[end - 1])) end--
+        return text.substring(start, end)
+    }
+
+    /** Whether [text] is empty or holds blank characters only. */
+    fun isAllBlank(text: String): Boolean = text.all(::isBlank)
+
     private fun isZeroWidth(c: Char): Boolean = c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\uFEFF'
 
     private fun isBlank(c: Char): Boolean =

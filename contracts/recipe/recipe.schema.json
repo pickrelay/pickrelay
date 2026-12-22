@@ -147,9 +147,9 @@
       }
     },
     "timeZone": {
-      "description": "The time zone the texts write their times in, as an IANA name: Asia/Seoul. Needed when a rule reads a time (month, day, hour, minute): a text says no zone and often no year.",
+      "description": "The time zone the texts write their times in: UTC, or a name of the IANA time zone database that starts with a continent or an ocean, spelled as it is there: Asia/Seoul. Needed when a rule reads a time (month, day, hour, minute): a text says no zone and often no year.",
       "type": "string",
-      "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+){0,2}$",
+      "pattern": "^(UTC|(Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)(/[A-Za-z0-9_+-]+){1,2})$",
       "$ref": "#/$defs/oneLine"
     },
     "output": {

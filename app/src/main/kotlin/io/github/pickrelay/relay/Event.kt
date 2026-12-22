@@ -1,5 +1,6 @@
 package io.github.pickrelay.relay
 
+import io.github.pickrelay.recipe.RecipeText
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -82,8 +83,12 @@ object Events {
     fun byRecipe(eventId: String, recipe: RecipeRef, parsed: JsonObject?, raw: Raw, original: Boolean): Event =
         Event(eventId = eventId, test = false, recipe = recipe, parsed = parsed, raw = if (parsed == null || original) raw else null)
 
-    /** The bytes that are sent and signed: UTF-8 JSON on one line, without a byte order mark. */
-    fun encode(event: Event): ByteArray = json.encodeToString(Event.serializer(), event).encodeToByteArray()
+    /**
+     * The bytes that are sent and signed: UTF-8 JSON on one line, without a byte order mark. Half of a UTF-16 pair
+     * without its other half cannot be written in UTF-8: it goes as `?`, the way a recipe reads it
+     * (contracts/recipe/reading.md §1).
+     */
+    fun encode(event: Event): ByteArray = RecipeText.wellFormed(json.encodeToString(Event.serializer(), event)).encodeToByteArray()
 
     /** The moment in the phone's time zone with its offset, to the second: 2026-12-19T09:14:07+09:00. */
     fun time(ms: Long, zone: ZoneId): String = Instant.ofEpochMilli(ms).truncatedTo(ChronoUnit.SECONDS).atZone(zone).format(TIME)

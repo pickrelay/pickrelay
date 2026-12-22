@@ -55,14 +55,28 @@ object RecipeReader {
      * A text fits a source with the same sender ([Senders.same]); a notification one with the same app and, when the
      * source names a title, the same title.
      */
-    fun sources(recipe: Recipe, m: Incoming, within: (RecipeSource) -> Boolean = { true }): List<RecipeSource> = when (m.via) {
-        Channel.SMS -> m.from?.let { from -> recipe.sources.sms.filter { Senders.same(from, it.from) && within(it) } }.orEmpty()
-        Channel.PUSH -> recipe.sources.push.filter { it.app == m.app && (it.title == null || it.title == m.title) && within(it) }
+    fun sources(recipe: Recipe, m: Incoming, within: (RecipeSource) -> Boolean = { true }): List<RecipeSource> = wellFormed(m).let { w ->
+        when (w.via) {
+            Channel.SMS -> w.from?.let { from -> recipe.sources.sms.filter { Senders.same(from, it.from) && within(it) } }.orEmpty()
+            Channel.PUSH -> recipe.sources.push.filter { it.app == w.app && (it.title == null || it.title == w.title) && within(it) }
+        }
+    }
+
+    /**
+     * [m] as it is read: a half of a UTF-16 pair without its other half, in the sender, the title or the text, is
+     * read as `?` (contracts/recipe/reading.md §1). The same [m] when it has none, which is nearly always.
+     */
+    private fun wellFormed(m: Incoming): Incoming {
+        val from = m.from?.let(RecipeText::wellFormed)
+        val title = m.title?.let(RecipeText::wellFormed)
+        val text = m.text?.let(RecipeText::wellFormed)
+        return if (from === m.from && title === m.title && text === m.text) m else m.copy(from = from, title = title, text = text)
     }
 
     /** Whether the filter of [source] wants [m]: its words are looked for in the title and the text made one line. */
-    fun wants(source: RecipeSource, m: Incoming): Boolean {
+    fun wants(source: RecipeSource, incoming: Incoming): Boolean {
         val filter = source.filter ?: return true
+        val m = wellFormed(incoming)
         val head = if (m.via == Channel.PUSH && !m.title.isNullOrEmpty()) m.title + "\n" else ""
         val hay = RecipeText.flatten(head + m.text.orEmpty())
         if (filter.include != null && filter.include.none { it in hay }) return false
@@ -71,7 +85,8 @@ object RecipeReader {
     }
 
     /** What [recipe] makes of [m], looking only at the sources [within] the person's choice. */
-    fun read(recipe: LoadedRecipe, m: Incoming, within: (RecipeSource) -> Boolean = { true }): Reading {
+    fun read(recipe: LoadedRecipe, incoming: Incoming, within: (RecipeSource) -> Boolean = { true }): Reading {
+        val m = wellFormed(incoming)
         val fitting = sources(recipe.recipe, m, within)
         if (fitting.isEmpty()) return Reading.None
         val wanted = fitting.filter { wants(it, m) }
@@ -215,6 +230,8 @@ object RecipeReader {
         val second = if ("second" in read) int("second") ?: return null else 0
         if (month !in 1..12 || day !in 1..31 || hour !in 0..23 || minute !in 0..59 || second !in 0..59) return null
         fun at(year: Int): Moment? {
+            // Only this century: outside it the engines no longer agree on the rules of a zone or on how a year is written.
+            if (year !in FIRST_YEAR..LAST_YEAR) return null
             val local = try {
                 LocalDateTime.of(year, month, day, hour, minute, second)
             } catch (e: DateTimeException) {
@@ -229,9 +246,11 @@ object RecipeReader {
             val year = int("year") ?: return null
             return at(if (year < 100) year + 2000 else year)
         }
-        val now = Instant.ofEpochMilli(receivedAt).atZone(zone).year
-        val best = listOf(now - 1, now, now + 1).mapNotNull { at(it) }.minByOrNull { abs(it.ms - receivedAt) } ?: return null
-        return best.takeIf { abs(it.ms - receivedAt) <= MAX_YEAR_GAP_MS }
+        // The receipt counts to the second, as an event carries it: a server reading the event finds the same year.
+        val received = Math.floorDiv(receivedAt, 1000L) * 1000L
+        val now = Instant.ofEpochSecond(received / 1000L).atZone(zone).year
+        val best = listOf(now - 1, now, now + 1).mapNotNull { at(it) }.minByOrNull { abs(it.ms - received) } ?: return null
+        return best.takeIf { abs(it.ms - received) <= MAX_YEAR_GAP_MS }
     }
 
     private fun sha256Hex(text: String): String =
@@ -242,6 +261,10 @@ object RecipeReader {
     private val DECIMAL = Regex("[0-9]+(\\.[0-9]+)?")
     private const val MAX_NUMBER = 30
     private const val KEY_LENGTH = 32
+
+    /** The years a text can tell (contracts/recipe/reading.md §6). */
+    private const val FIRST_YEAR = 2000
+    private const val LAST_YEAR = 2099
 
     /** A text without a year is never read as further from its receipt than this (a 29 February of another year). */
     private const val MAX_YEAR_GAP_MS = 183L * 24 * 60 * 60 * 1000

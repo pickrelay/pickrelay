@@ -52,10 +52,42 @@ signed="$out/signed/v1/list.json"
 # 전에 만든 서명과 파일은 먼저 지운다: 중간에 멈추면 올릴 파일이 남아 있지 않아야 한다.
 rm -rf "$signatures" "$out/signed"
 
+# 서버 쪽 해석기(parsers/)도 같은 목록을 같은 결과로 읽어야 한다. 그 시험에 node 와 python3 가 쓰인다.
+for tool in node python3; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "$tool 이(가) 없습니다. 서버 쪽 해석기(parsers/)의 시험을 돌리는 데 필요합니다. 서명은 하지 않았습니다." >&2
+    exit 1
+  fi
+done
+
 echo "1/3 레시피를 검사하고 목록 파일을 만듭니다…"
 if ! ./gradlew --quiet :contracts:test :build-logic:test :app:testDirectDefaultDebugUnitTest --tests 'io.github.pickrelay.recipe.*' :app:recipeList; then
   echo >&2
   echo "검사에서 걸렸습니다. 위에 나온 까닭을 고친 뒤 다시 실행해 주세요. 서명은 하지 않았습니다." >&2
+  exit 1
+fi
+
+# 해석기에 넣어 둔 목록이 방금 만든 것과 같아야 한다: 폰과 서버가 같은 레시피로 읽는다.
+for copy in parsers/js/recipe-list.json parsers/python/src/pickrelay_parser/recipe-list.json; do
+  if ! cmp -s "$list" "$root/$copy"; then
+    echo >&2
+    echo "$copy 이(가) recipes/ 와 다릅니다." >&2
+    echo "./gradlew :app:parserRecipeLists 를 실행하고, 바뀐 파일을 커밋한 뒤 다시 실행해 주세요. 서명은 하지 않았습니다." >&2
+    exit 1
+  fi
+done
+
+echo "    서버 쪽 해석기(JS · Python)도 같은 결과로 읽는지 봅니다…"
+if ! (cd "$root/parsers/js" && node --test) > "$out/parser-js.log" 2>&1; then
+  tail -n 60 "$out/parser-js.log" >&2
+  echo >&2
+  echo "JS 해석기의 시험에서 걸렸습니다(전체 기록: $out/parser-js.log). 서명은 하지 않았습니다." >&2
+  exit 1
+fi
+if ! (cd "$root/parsers/python" && python3 -m unittest discover -s tests) > "$out/parser-python.log" 2>&1; then
+  tail -n 60 "$out/parser-python.log" >&2
+  echo >&2
+  echo "Python 해석기의 시험에서 걸렸습니다(전체 기록: $out/parser-python.log). 서명은 하지 않았습니다." >&2
   exit 1
 fi
 

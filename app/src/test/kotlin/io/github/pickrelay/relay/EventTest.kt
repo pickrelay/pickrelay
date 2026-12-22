@@ -3,8 +3,11 @@ package io.github.pickrelay.relay
 import io.github.pickrelay.send.Signing
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -52,6 +55,30 @@ class EventTest {
         val json = Events.encode(e).decodeToString()
         assertEquals(true, json.contains(""""from":null"""))
         assertEquals(true, json.contains(""""text":"농협 입금 \"5만원\"\n끝""""))
+    }
+
+    /**
+     * Half of a UTF-16 pair without its other half cannot be written in UTF-8. It goes as a question mark, which is
+     * also how a recipe reads it (contracts/recipe/reading.md §1): what the server gets is what the phone read.
+     */
+    @Test
+    fun halfACharacterGoesAsAQuestionMark() {
+        val broken = Events.app("01JF8M300000000000000TEST1", "com.example.bank", "알림\ude42", "입금 \ud83d 1,000원 \ud83d\ude42 끝\ud83d", 0, false, seoul)
+        val mended = Events.app("01JF8M300000000000000TEST1", "com.example.bank", "알림?", "입금 ? 1,000원 \ud83d\ude42 끝?", 0, false, seoul)
+        val body = Events.encode(broken)
+        assertArrayEquals(Events.encode(mended), body)
+        // The bytes are UTF-8 that reads back without a loss.
+        val text = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(body)).toString()
+        assertEquals(true, text.contains(""""title":"알림?""""))
+        assertEquals(true, text.contains("\"text\":\"입금 ? 1,000원 \ud83d\ude42 끝?\""))
+
+        val parsed = buildJsonObject {
+            put("type", "transaction.v1")
+            put("counterparty", "홍\ud83d길동")
+        }
+        val sent = Events.encode(Events.byRecipe("01JF8M300000000000000TEST1", RecipeRef("kr.bank.transactions", 1), parsed, Events.rawText("1588\ude42", "x", 0, seoul), original = true))
+        assertEquals(true, sent.decodeToString().contains(""""counterparty":"홍?길동""""))
+        assertEquals(true, sent.decodeToString().contains(""""from":"1588?""""))
     }
 
     private val details = buildJsonObject {

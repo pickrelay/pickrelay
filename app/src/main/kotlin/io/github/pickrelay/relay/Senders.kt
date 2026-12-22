@@ -1,5 +1,7 @@
 package io.github.pickrelay.relay
 
+import io.github.pickrelay.recipe.RecipeText
+
 /**
  * Telling whether two senders of texts are the same one. Phones write the same number in different ways:
  * `010-1234-5678`, `01012345678`, `+82 10-1234-5678`. Senders with letters (`EXAMPLESHOP`, `VM-EXBANK-S`) are names.
@@ -45,17 +47,22 @@ object Senders {
     private class Sender(val key: String, val number: Boolean, val international: Boolean)
 
     private fun read(address: String): Sender {
-        val t = address.trim()
-        if (t.any { it.isLetter() }) {
+        // Character by character (code point), as contracts/recipe/reading.md §3 says: a letter or a digit outside
+        // the first 65,536 characters is one character, not two halves.
+        val t = RecipeText.trimBlank(address)
+        if (t.codePoints().anyMatch { Character.isLetter(it) }) {
             val header = DLT_HEADER.matchEntire(t)?.groupValues?.get(1)
             return Sender((header ?: t).lowercase(), number = false, international = false)
         }
         // Digits of any script count. Spaces, dashes, dots, brackets and other marks do not.
         val digits = StringBuilder()
         var plus = false
-        for (c in t) {
-            val d = c.digitToIntOrNull()
-            if (d != null) digits.append('0' + d) else if (c == '+' && digits.isEmpty()) plus = true
+        var i = 0
+        while (i < t.length) {
+            val c = t.codePointAt(i)
+            i += Character.charCount(c)
+            val d = Character.digit(c, 10)
+            if (d >= 0) digits.append('0' + d) else if (c == '+'.code && digits.isEmpty()) plus = true
         }
         if (!plus && digits.startsWith("00")) return Sender(digits.substring(2), number = true, international = true)
         return Sender(digits.toString(), number = true, international = plus)

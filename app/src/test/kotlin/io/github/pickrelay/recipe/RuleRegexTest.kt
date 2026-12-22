@@ -1,6 +1,5 @@
 package io.github.pickrelay.recipe
 
-import com.google.re2j.PatternSyntaxException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -70,7 +69,7 @@ class RuleRegexTest {
     /** Patterns that make a backtracking engine run for ages still finish at once (`(.*a){20}` takes java.util.regex tens of seconds). */
     @Test
     fun catastrophicPatternsStayFast() {
-        for (p in listOf("(.*a){20}", "(a+)+b", "(a|aa)+c", "(a*)*d", "(.{1,40}?){20}z")) {
+        for (p in listOf("(.*a){20}", "(a+)+b", "(a|aa)+c", "(?:a{1,40}){40}b", "(.{1,40}?){20}z")) {
             val pat = RuleRegex.compile(p)
             val start = System.nanoTime()
             RuleRegex.matchEntire(pat, "a".repeat(RecipeText.MAX_LENGTH - 1) + "!")
@@ -80,10 +79,15 @@ class RuleRegexTest {
         }
     }
 
+    /**
+     * What RE2 does not have, and what RE2 has but recipes may not use (contracts/recipe/reading.md §5-1): the
+     * parsers for servers do not know it, so the app does not take it either. The whole list of what is taken and
+     * what is refused is in contracts/recipe/regex-vectors.json ([SharedVectorsTest]).
+     */
     @Test
     fun unsupportedPatternsAreRejected() {
-        for (p in listOf("(?=a)b", "(?<!x)a", "(a)\\1", "a{1001}", "(")) {
-            assertThrows(p, PatternSyntaxException::class.java) { RuleRegex.compile(p) }
+        for (p in listOf("(?=a)b", "(?<!x)a", "(a)\\1", "a{1001}", "(", "(a*)*d", "(?i)a", "(?P<n>a)", "\\pL", "[[:alpha:]]", "\\x41", "a{0}", "\\bword", "a**")) {
+            assertThrows(p, IllegalArgumentException::class.java) { RuleRegex.compile(p) }
         }
         assertThrows(IllegalArgumentException::class.java) { RuleRegex.compile("a".repeat(RuleRegex.MAX_PATTERN + 1)) }
         // Short patterns that grow huge when expanded: RuleRegex refuses them by their cost, before RE2/J compiles
@@ -107,6 +111,7 @@ class RuleRegexTest {
         val rnd = Random(7)
         val parts = listOf("a", "[0-9*]", "\\(", "(b|c)", "(?:d{3}e)", ".", "[^\\]x]")
         var biggest = 0
+        var compiled = 0
         repeat(3000) {
             var p = ""
             repeat(rnd.nextInt(1, 5)) {
@@ -115,12 +120,19 @@ class RuleRegexTest {
             }
             val c = RuleRegex.cost(p)
             if (c <= RuleRegex.MAX_COST) {
-                val size = RuleRegex.compile(p).programSize()
+                // Some of these repeat what can be empty, such as (?:a*)*: recipes may not, and compile says so.
+                val size = try {
+                    RuleRegex.compile(p).programSize()
+                } catch (e: IllegalArgumentException) {
+                    return@repeat
+                }
+                compiled++
                 biggest = maxOf(biggest, size)
                 assertTrue("$p cost=$c size=$size", size <= c * 4 + 40)
             }
         }
-        println("RuleRegexTest biggest=$biggest")
+        println("RuleRegexTest biggest=$biggest compiled=$compiled")
+        assertTrue("only $compiled patterns were compiled", compiled > 1000)
     }
 
     private companion object {

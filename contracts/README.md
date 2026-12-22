@@ -8,7 +8,8 @@
 | [`event/`](event/) | 앱이 서버로 보내는 JSON 한 건 | 받는 서버 |
 | [`signing.md`](signing.md) · [`signing/`](signing/) | 보낼 때 붙는 헤더와 서명 계산법 | 받는 서버 |
 | [`recipe/`](recipe/) | 레시피 파일 | 레시피를 만드는 사람, 해석기 |
-| [`recipe/reading.md`](recipe/reading.md) | 레시피로 글을 읽는 차례 — 글 다듬기 · 번호 견주기 · 칸 · 같은 거래 열쇠 | 해석기를 만드는 사람 |
+| [`recipe/reading.md`](recipe/reading.md) | 레시피로 글을 읽는 차례 — 글 다듬기 · 번호 견주기 · 쓸 수 있는 정규식 · 칸 · 같은 거래 열쇠 | 해석기를 만드는 사람 |
+| [`recipe/regex-vectors.json`](recipe/regex-vectors.json) · [`recipe/reading-vectors.json`](recipe/reading-vectors.json) | 읽는 차례의 조각마다 "이것이면 이 답" — 앱과 서버 쪽 해석기가 모두 이 파일로 시험한다 | 해석기를 만드는 사람 |
 | [`recipe-tests/`](recipe-tests/) | 레시피 옆의 시험 글 파일(`tests.json`) — "이 글이면 이 결과" | 레시피를 만드는 사람, 해석기 |
 | [`list.md`](list.md) · [`list/`](list/) | 레시피 목록 파일 · 관리자 키 확인(서명) · 앱이 받는 법 | 전용 앱을 만드는 사람, 목록을 똑같이 두려는 사람 |
 | [`brand/`](brand/) | `brands/<이름>/brand.json` | 전용 앱을 만드는 사람 |
@@ -26,9 +27,11 @@
    그때까지는 바뀔 수 있고, 바꿀 때는 바뀐 점을 적어 알린다.
 4. **검사가 지킨다.** `./gradlew :contracts:test`가 맞는 예시는 통과하고 틀린 예시는 적어 둔 까닭으로 걸리는지,
    저장소의 `brands/*/brand.json`과 `recipes/`의 레시피 · 시험 글이 약속에 맞는지, 레시피의 정규식이 RE2로 읽히는지,
-   규칙마다 읽는 시험 글이 있는지, 서명 시험 값(보낼 때의 서명 · 목록의 서명)이 계산과 같은지 본다.
-   시험 글을 레시피대로 실제로 읽어 보는 일은 앱의 시험(`./gradlew :app:testDirectDefaultDebugUnitTest --tests 'io.github.pickrelay.recipe.*'`)이 한다.
-   목록에 서명하는 명령도 이 시험을 먼저 돌린다([list.md](list.md) §5).
+   규칙마다 읽는 시험 글이 있는지, 서명 시험 값(보낼 때의 서명 · 목록의 서명)이 계산과 같은지,
+   `recipe/regex-vectors.json`에 적은 답이 RE2(RE2/J)가 내는 답과 같은지 본다.
+   시험 글을 레시피대로 실제로 읽어 보는 일은 엔진마다의 시험이 한다 — 앱(`./gradlew :app:testDirectDefaultDebugUnitTest --tests 'io.github.pickrelay.recipe.*'`)과
+   서버 쪽 해석기([`../parsers/`](../parsers/)의 `node --test` · `python3 -m unittest`). 셋 다 같은 시험 글과 같은 벡터 파일을 읽는다([recipe/reading.md](recipe/reading.md) §10).
+   목록에 서명하는 명령도 이 시험들을 먼저 돌린다([list.md](list.md) §5).
    정규식(`pattern`)은 JSON Schema가 정한 대로 ECMAScript 방식으로 읽는다 — `$`는 글의 맨 끝에서만 맞는다.
 
 ## 받는 서버가 알아 둘 것 (`event/`)
@@ -57,8 +60,8 @@
 - **보낼 곳을 적을 수 없다.** 약속에 없는 칸이 있으면 틀린 파일이다 — 레시피 목록이 뚫려도 남의 서버로 가지 않게 하려는 것이다.
 - **파일 하나에 레시피 하나가 다 들어 있다.** 저장소(`recipes/`)에서도 레시피 하나가 파일 하나다(2026-12-22, `docs/구상.md` §4-8).
   앱이 받는 목록에는 이 파일이 통째로 차례대로 들어간다([list.md](list.md) §2).
-- **설명만 있고 코드는 없다.** 정규식은 RE2 문법만 쓰고, 그룹은 이름이 아니라 번호로 가리킨다.
-  스키마는 흔한 실수만 걸러 준다. 진짜 검사는 시험이 정규식을 RE2로 읽어 보는 것이다.
+- **설명만 있고 코드는 없다.** 정규식은 RE2 문법 가운데 [`recipe/reading.md`](recipe/reading.md) §5-1에 적은 것만 쓰고, 그룹은 이름이 아니라 번호로 가리킨다.
+  스키마는 흔한 실수만 걸러 준다. 진짜 검사는 엔진이 정규식을 읽어 보는 것이다 — 벗어난 규칙이 있는 레시피는 엔진이 통째로 건너뛴다.
 - 번호와 앱 이름마다 **어디서 알았는지**(`basis`)를 적는다. 짐작한 것은 넣지 않는다.
 - 규칙마다 **잡으면 안 되는 글**(`reject`)과 **출처 · 라이선스**를 적는다. 라이선스는 목록에 있는 것만 받는다
   (Apache-2.0 · MIT · BSD · ISC · 0BSD · CC0-1.0 · Unlicense). GPL · AGPL이나 라이선스가 없는 규칙은 받지 않는다.
