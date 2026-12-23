@@ -1,0 +1,14 @@
+# 줄 끝 — 어느 컴퓨터에서 받아도 글 파일의 바이트가 같게 한다.
+#
+# 윈도우의 git은 저장소를 받을 때 줄 끝을 CRLF로 바꿀 수 있다. 그러면 같은 소스인데도 파일이 달라져서
+# 레시피 목록의 서명 확인 · 라이선스 글의 지문 · '같은 소스로 만들면 같은 앱'이 깨진다.
+* text=auto eol=lf
+
+# 받은 그대로 둔다 — 줄 끝이 CRLF인 채로 온 파일.
+gradlew.bat -text
+third_party/ibm-plex/LICENSE.txt -text
+
+# 글이 아닌 파일.
+*.ttf binary
+*.png binary
+*.jar binary
