@@ -35,21 +35,39 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # 내려받은 것만 다음 검사에서 다시 쓴다 — 라이브러리 · Gradle 배포판 · 로보렉트릭이 시험 때 스스로 받는 안드로이드 파일.
+      # 만든 것과 시험 결과는 넣지 않는다: 검사는 매번 처음부터 만들고 시험한다.
+      # 내려받는 곳(Maven Central)은 요청이 많으면 거절한다(429). 받을 것이 많을수록 검사가 바깥 사정으로 걸린다(2026-12-23에 한 번 걸렸다).
+      # 저장은 통과한 검사의 끝에서만 되고, 같은 이름으로는 다시 저장되지 않는다(이 도구가 그렇게 한다). 그래서 받다 만 것이 남지 않는다.
+      # 이름은 받을 것을 정하는 파일들로 짓는다. 그 파일이 바뀌면 앞의 이름으로 저장된 것에서 시작해 달라진 것만 받고(restore-keys),
+      # 통과하면 새 이름으로 저장한다. 그렇게 옛 파일이 따라와 쌓이면 이름의 v1을 올린다 — 빈 데서 다시 시작한다.
+      # 로보렉트릭은 시험이 청하는 안드로이드 판마다 파일 하나를 받는다. 지금은 robolectric.properties의 한 판뿐이다(시험이 지킨다).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: downloads-v1-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: downloads-v1-${{ runner.os }}-
       # Gradle을 준비하고, 저장소에 든 gradle-wrapper.jar가 Gradle이 낸 진짜 파일인지도 확인한다.
-      # 받아 둔 것을 다음 검사에서 다시 쓰는 일(캐시)은 소스가 공개된 쪽(basic)으로 한다. 적지 않으면 켜지는 쪽(enhanced)은
-      # 소스가 공개되지 않은 부품이고 Gradle사의 이용 조건이 따로 붙는다(그 도구의 DISTRIBUTION.md — 2026-12-23에 읽음).
+      # 이 도구의 캐시는 쓰지 않는다 — 위의 단계가 맡는다고 알려 준다(external). 적지 않으면 켜지는 쪽(enhanced)은 소스가 공개되지 않은
+      # 부품이고 Gradle사의 이용 조건이 따로 붙는다(그 도구의 DISTRIBUTION.md — 2026-12-23에 읽음). 공개된 쪽(basic)은 만든 것까지 통째로
+      # 저장하고, 실패한 검사가 받다 만 것도 저장한다(같은 날 겪음).
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          cache-provider: basic
+          cache-provider: external
       # 두 판의 시험 · 약속의 예시 · 빌드 도구의 시험을 돌리고, 두 판의 앱을 만든다.
       # 플레이판에 문자 권한이 없는지도 이 안에서 본다(app/build.gradle.kts의 VerifyManifestTask).
+      # --no-daemon: Gradle이 일을 마치면 바로 꺼진다. 받아 둔 것은 Gradle이 꺼진 뒤에 저장되어야 하는데,
+      # 위의 도구는 자기 캐시를 쓸 때만 Gradle을 꺼 준다(그 도구의 글 'Stopping the Gradle daemon').
       - name: Tests and both editions
         run: >-
           ./gradlew
           testDirectDefaultDebugUnitTest testPlayDefaultDebugUnitTest
           :contracts:test :build-logic:test
           :app:assembleDirectDefaultDebug :app:assemblePlayDefaultDebug
-          --console=plain --continue
+          --console=plain --continue --no-daemon
 
   javascript:
     name: Parser, relay, tools (Node.js ${{ matrix.node }})

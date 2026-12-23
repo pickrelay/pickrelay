@@ -193,11 +193,19 @@ test('the checks only read: they run the code of a pull request without a right 
   const checkouts = [...code.matchAll(/uses: actions\/checkout@[0-9a-f]{40}[^\n]*\n {8}with:\n {10}persist-credentials: false\n/g)].length
   assert.equal(checkouts, [...code.matchAll(/uses: actions\/checkout@/g)].length)
   assert.equal(checkouts, 3)
-  // Nothing a stranger can write (a title, a branch name) is put into a command line.
+  // Nothing a stranger can write (a title, a branch name) is put into a command line: every ${{ }} is one of these.
+  // The longer ones pick the computer of a job by its version of Python and name the kept downloads after the build
+  // files. All of it is written in this file.
+  const allowed = /^ (matrix\.(node|python)( != '18')?|matrix\.python == '3\.9' && 'ubuntu-24\.04' \|\| 'ubuntu-latest'|github\.ref|runner\.os|hashFiles\('[A-Za-z0-9_.*\/-]+'(, '[A-Za-z0-9_.*\/-]+')*\)) $/
+  let expressions = 0
   for (const line of lines(text)) {
-    // The one longer expression picks the computer of a job by its version of Python: both are written in this file.
-    if (/\$\{\{/.test(line)) assert.match(line, /\$\{\{ (matrix\.(node|python)( != '18')?|matrix\.python == '3\.9' && 'ubuntu-24\.04' \|\| 'ubuntu-latest'|github\.ref) \}\}/, line.trim())
+    for (const [, inside] of line.matchAll(/\$\{\{(.*?)\}\}/g)) {
+      expressions++
+      assert.match(inside, allowed, line.trim())
+    }
+    assert.equal([...line.matchAll(/\$\{\{/g)].length, [...line.matchAll(/\$\{\{(.*?)\}\}/g)].length, line.trim())
   }
+  assert.ok(expressions >= 10, 'the expressions of the file were looked at')
   // What a person runs by hand is what runs here (docs/이어서-개발하기.md §1).
   for (const task of ['testDirectDefaultDebugUnitTest', 'testPlayDefaultDebugUnitTest', ':contracts:test', ':build-logic:test', ':app:assembleDirectDefaultDebug', ':app:assemblePlayDefaultDebug']) {
     assert.ok(code.includes(task), task)
@@ -226,13 +234,56 @@ test('the checks try the versions the packages say they run on', () => {
   assert.ok(needs.length > 0 && code.includes(`run: python -m pip install ${needs.join(' ')}\n`), 'what the Python package depends on is there when its tests run')
 })
 
-test('the checks run no closed code of others: the cache of the Gradle action is the open one', () => {
+test('what a check keeps for the next one: only downloads, kept by open code, and only after a job that passed', () => {
   const code = lines(readFileSync(new URL('checks.yml', WORKFLOWS), 'utf8')).join('\n')
-  // Left unsaid, the action uses a cache whose source is not published and that comes under terms of its own
-  // (DISTRIBUTION.md of gradle/actions, read 2026-12-23). "basic" is the one under the MIT licence of the action.
-  const steps = [...code.matchAll(/uses: gradle\/actions\/setup-gradle@[0-9a-f]{40}[^\n]*\n( {8}with:\n {10}cache-provider: basic\n)?/g)]
-  assert.equal(steps.length, 1)
-  assert.ok(steps[0][1], 'cache-provider: basic')
+  // The Gradle action keeps nothing: it is told that another step does ("external", which loads no cache of its own).
+  // Left unsaid, it uses a cache whose source is not published and that comes under terms of its own (DISTRIBUTION.md
+  // of gradle/actions, read 2026-12-23); its open one ("basic") keeps what was built as well, and saves what a failed
+  // job had fetched so far under a name that is never written twice (seen 2026-12-23).
+  const gradle = [...code.matchAll(/uses: gradle\/actions\/setup-gradle@[0-9a-f]{40}[^\n]*\n( {8}with:\n {10}cache-provider: external\n)?/g)]
+  assert.equal(gradle.length, 1)
+  assert.ok(gradle[0][1], 'cache-provider: external')
+  assert.ok(!code.includes('cache-disabled'), 'one line says who keeps the downloads')
+  // That action stops Gradle before it saves, but only when it saves itself. Here Gradle stops by itself, so the
+  // files it downloaded are whole on the disk when the step below keeps them.
+  const command = code.match(/run: >-\n {10}\.\/gradlew\n((?: {10}[^\n]+\n)+)/)
+  assert.ok(command && /(^|\s)--no-daemon(\s|$)/.test(command[1]), 'Gradle has stopped before its downloads are kept')
+  // GitHub's own cache action (MIT) saves at the end of a job only when the job passed, and never under a name that
+  // is there already. What it keeps is what was downloaded: libraries, the Gradle distribution, and the Android jar
+  // Robolectric fetches by itself when the tests run. Nothing that was built and no result of a test: the build
+  // cache of Gradle (caches/build-cache-1) is not among the paths.
+  const cache = [...code.matchAll(/uses: actions\/cache@[0-9a-f]{40}[^\n]*\n {8}with:\n {10}path: \|\n((?: {12}[^\n]+\n)+) {10}key: ([^\n]+)\n {10}restore-keys: ([^\n]+)\n/g)]
+  assert.equal(cache.length, 1)
+  assert.equal([...code.matchAll(/uses: actions\/cache[@\/]/g)].length, 1, 'one step keeps things, and it is this one')
+  const [, paths, key, before] = cache[0]
+  assert.deepEqual(paths.trim().split(/\n\s*/), ['~/.gradle/caches/modules-2', '~/.gradle/wrapper', '~/.m2/repository/org/robolectric'])
+  // The name changes when a file changes that says what is downloaded; the job then starts from an earlier name.
+  const named = [...key.matchAll(/'([^']+)'/g)].map((m) => m[1])
+  assert.deepEqual(named, ['**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'app/src/test/resources/robolectric.properties'])
+  for (const file of named) {
+    // A file that was moved would drop out of the name without a word.
+    if (!file.includes('*')) assert.ok(existsSync(new URL(`../../${file}`, import.meta.url)), `${file} is there`)
+  }
+  assert.ok(key.startsWith(before) && key.length > before.length, 'the job starts from the downloads of an earlier name')
+  assert.ok(!code.includes('save-always'), 'nothing is saved by a job that failed')
+  // Robolectric fetches one Android jar for each version a test asks for, and a name that is there already is not
+  // written again: a version asked for only in a test would be downloaded by every check. So there is one version,
+  // the one of the file that is part of the name.
+  const version = read('../../app/src/test/resources/robolectric.properties').match(/^sdk=(\d+)$/m)[1]
+  const tests = new URL('../../app/src/', import.meta.url)
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(new URL(`${entry.name}/`, dir)) : [new URL(entry.name, dir)]))
+  let asked = 0
+  for (const folder of readdirSync(tests).filter((name) => name.startsWith('test'))) {
+    for (const file of walk(new URL(`${folder}/`, tests)).filter((url) => url.pathname.endsWith('.kt'))) {
+      for (const [, inside] of readFileSync(file, 'utf8').matchAll(/@Config\(([^)]*)\)/g)) {
+        for (const [, word, value] of inside.matchAll(/\b(sdk|minSdk|maxSdk)\s*=\s*(\[[^\]]*\]|[\w.]+)/g)) {
+          asked++
+          assert.equal(`${word} = ${value.replace(/\s/g, '')}`, `sdk = [${version}]`, `${decodeURIComponent(file.pathname.split('/app/src/')[1])}: another version of Android is one more download for every check (checks.yml)`)
+        }
+      }
+    }
+  }
+  assert.ok(asked > 0, 'the tests were read')
 })
 
 /** The top of an issue form: its keys that stand at the start of a line. */
