@@ -53,6 +53,7 @@ PickRelay 앱이 보낸 문자 · 앱 알림을 **서버에서 다시 읽는** �
 ```
 
 - 시험은 저장소 안에서 돈다 — `recipes/`와 `contracts/`의 파일을 읽는다. 인터넷에 나가지 않고, 따로 받는 것도 없다.
+  하나만 다르다: 시간대 자료에 옛 이름(`Asia/Calcutta` 같은)이 없는 컴퓨터(새 우분투)에서는 Python 시험 앞에 `python3 -m pip install tzdata`를 한 번 한다 — Python 꾸러미가 함께 까는 그 자료다.
 - 꾸러미 안의 목록이 `recipes/`와 다르면 시험이 걸리고, 첫 줄의 명령을 알려 준다. 다시 만든 두 파일도 함께 커밋한다.
 - **읽는 법을 바꿀 때는 세 엔진을 함께 바꾼다.** 먼저 `contracts/recipe/reading.md`와 벡터 파일에 적고, 세 엔진의 시험이 모두 통과하게 한다.
   앱의 엔진은 `app/src/main/kotlin/io/github/pickrelay/recipe/`에 있다.

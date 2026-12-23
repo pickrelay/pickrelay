@@ -195,7 +195,8 @@ test('the checks only read: they run the code of a pull request without a right 
   assert.equal(checkouts, 3)
   // Nothing a stranger can write (a title, a branch name) is put into a command line.
   for (const line of lines(text)) {
-    if (/\$\{\{/.test(line)) assert.match(line, /\$\{\{ (matrix\.(node|python)( != '18')?|github\.ref) \}\}/, line.trim())
+    // The one longer expression picks the computer of a job by its version of Python: both are written in this file.
+    if (/\$\{\{/.test(line)) assert.match(line, /\$\{\{ (matrix\.(node|python)( != '18')?|matrix\.python == '3\.9' && 'ubuntu-24\.04' \|\| 'ubuntu-latest'|github\.ref) \}\}/, line.trim())
   }
   // What a person runs by hand is what runs here (docs/이어서-개발하기.md §1).
   for (const task of ['testDirectDefaultDebugUnitTest', 'testPlayDefaultDebugUnitTest', ':contracts:test', ':build-logic:test', ':app:assembleDirectDefaultDebug', ':app:assemblePlayDefaultDebug']) {
@@ -219,6 +220,19 @@ test('the checks try the versions the packages say they run on', () => {
   assert.equal([...code.matchAll(/if: \$\{\{ matrix\.node != '18' \}\}/g)].length, 3)
   const python = read('../../parsers/python/pyproject.toml').match(/^requires-python = ">=(\d+\.\d+)"$/m)[1]
   assert.equal(list('python')[0], python, 'the oldest Python the parser names is tried')
+  // The tests read src/ without installing the package, so what the package would bring along is installed by name.
+  // Without it a new Ubuntu lacks the names an older time zone database had (Asia/Calcutta): seen on the first run.
+  const needs = JSON.parse(read('../../parsers/python/pyproject.toml').match(/^dependencies = (\[[^\]]*\])$/m)[1])
+  assert.ok(needs.length > 0 && code.includes(`run: python -m pip install ${needs.join(' ')}\n`), 'what the Python package depends on is there when its tests run')
+})
+
+test('the checks run no closed code of others: the cache of the Gradle action is the open one', () => {
+  const code = lines(readFileSync(new URL('checks.yml', WORKFLOWS), 'utf8')).join('\n')
+  // Left unsaid, the action uses a cache whose source is not published and that comes under terms of its own
+  // (DISTRIBUTION.md of gradle/actions, read 2026-12-23). "basic" is the one under the MIT licence of the action.
+  const steps = [...code.matchAll(/uses: gradle\/actions\/setup-gradle@[0-9a-f]{40}[^\n]*\n( {8}with:\n {10}cache-provider: basic\n)?/g)]
+  assert.equal(steps.length, 1)
+  assert.ok(steps[0][1], 'cache-provider: basic')
 })
 
 /** The top of an issue form: its keys that stand at the start of a line. */

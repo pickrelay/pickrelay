@@ -111,6 +111,9 @@ python3 -m unittest discover -s tests
 
 저장소 안에서만 돈다 — `recipes/`와 `contracts/`의 파일을 읽는다. 깔지 않고 `src/`의 코드를 바로 읽는다.
 
+깔지 않고 돌리므로 꾸러미와 함께 깔리는 `tzdata`가 따라오지 않는다. 시간대 자료에 옛 이름(`Asia/Calcutta` 같은)이 없는 컴퓨터에서는 — 새 우분투가 그렇다 —
+시험 하나가 걸리므로 먼저 `python3 -m pip install tzdata`로 그 자료를 깐다. GitHub의 검사도 그렇게 한다.
+
 ## 라이선스
 
 코드는 Apache-2.0(`LICENSE`). 꾸러미에 든 레시피 목록(`recipe-list.json`)은 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)이다(`LICENSE-CC0`) —

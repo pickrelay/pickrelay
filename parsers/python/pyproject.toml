@@ -18,8 +18,9 @@ classifiers = [
     "Operating System :: OS Independent",
     "Typing :: Typed",
 ]
-# The time zone rules, for computers that have none of their own (Windows, small container images).
-# Where the system has them, Python uses the system's.
+# The time zone rules, for computers that have none of their own (Windows, small container images), and the older
+# names of zones (Asia/Calcutta) for those whose own database no longer has them (Ubuntu 26.04, seen 2026-12-23).
+# Where the system has a name, Python uses the system's.
 dependencies = ["tzdata"]
 
 [tool.setuptools.packages.find]

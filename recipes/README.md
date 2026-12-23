@@ -63,7 +63,8 @@ recipes/
    (cd parsers/python && python3 -m unittest discover -s tests)
    ```
 
-   Node.js(18 이상)와 Python(3.9 이상)이 있어야 한다. 따로 받는 꾸러미는 없다.
+   Node.js(18 이상)와 Python(3.9 이상)이 있어야 한다. 따로 받는 꾸러미는 없다
+   (시간대 자료에 옛 이름이 없는 새 우분투에서만 Python 시험 앞에 `python3 -m pip install tzdata`를 한다 — [`parsers/python/README.md`](../parsers/python/README.md)의 '시험').
 
 6. 현황표를 다시 만든다. 읽는 곳이나 규칙이 바뀌면 표도 바뀐다 — 다시 만들지 않으면 둘째 줄의 시험이 걸린다.
 
