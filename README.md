@@ -5,11 +5,12 @@ Forward only the SMS and app notifications you choose, to the server you choose.
 
 - 상태: 2026-12-19 시작 — 계획과 화면을 모두 정했고(2026-12-20), 코드는 읽기 · 보내기 · 레시피 · 서버 쪽(해석기 · 구글 시트 받는 쪽) · 모양 기부까지 만들었다(2026-12-23). 실제 폰과 실제 서비스(구글 시트 · GitHub · 익명 중계)에서 확인하기 전이고, 아직 내놓은 앱은 없다.
 - 내놓을 곳: GitHub · F-Droid(문자 + 앱 알림) · 구글 플레이(앱 알림만).
-- 라이선스: 코드는 Apache-2.0([LICENSE](LICENSE) · [NOTICE](NOTICE)).
+- 라이선스: 코드는 Apache-2.0([LICENSE](LICENSE) · [NOTICE](NOTICE)). 레시피 자료([recipes/](recipes/README.md#라이선스))는 CC0 1.0 — 누구나 조건 없이 쓸 수 있다.
 - **처음 오셨다면**: [docs/이어서-개발하기.md](docs/이어서-개발하기.md) — 지금 상태 · 읽는 순서 · 정해진 것 · 작업 순서
 - 구상·설계(원본): [docs/구상.md](docs/구상.md)
 - 화면: [docs/화면-설계.md](docs/화면-설계.md) · 화면에 쓰는 글: [docs/화면-글.md](docs/화면-글.md)
 - 받는 서버를 만든다면: 보내는 모양과 서명 [contracts/](contracts/) · 받은 글을 다시 읽는 해석기(JavaScript · Python) [parsers/](parsers/) · 구글 시트로 받기 [receivers/google-sheets/](receivers/google-sheets/)
 - 어느 은행 · 앱을 어디까지 읽나: [현황표](recipes/STATUS.md) · 레시피를 고치거나 더하려면 [recipes/](recipes/README.md)
 - 모양 기부: 폰에서 나가는 글의 약속 [contracts/contribution.md](contracts/contribution.md) · GitHub 계정 없이 올리는 길(익명 중계) [relay/](relay/README.md)
+- 보안 문제를 찾았다면: [SECURITY.md](SECURITY.md) — 누구나 보는 이슈 말고 따로 알리는 길
 - 나라별 레시피 조사: [docs/reports/나라별 문자 알림 레시피 조사.md](docs/reports/나라별%20문자%20알림%20레시피%20조사.md)
