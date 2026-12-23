@@ -9,6 +9,7 @@ recipes/
   kr/bank/tests.json     그 레시피의 시험 글 — "이 글이 오면 이렇게 읽는다"
   …
   STATUS.md              현황표 — 어느 곳을 어디까지 읽는지. 도구가 만든다(손으로 고치지 않는다)
+  LICENSE                이 폴더의 라이선스 — CC0 1.0의 글 전체(고치지 않는다)
 ```
 
 - 레시피 파일의 모양: [`contracts/recipe/`](../contracts/recipe/) · 글을 읽는 법: [`contracts/recipe/reading.md`](../contracts/recipe/reading.md)
@@ -17,6 +18,23 @@ recipes/
 - 같은 레시피를 서버에서 읽는 해석기(JavaScript · Python): [`parsers/`](../parsers/)
 - 지금 어느 은행 · 앱을 어디까지 읽는지: [현황표](STATUS.md)
 - 기부로 올라오는 글의 모양과 규칙: [`contracts/contribution.md`](../contracts/contribution.md)
+
+## 라이선스
+
+이 폴더(`recipes/`)에 든 것 — 번호 · 앱 이름 · 글을 읽는 규칙 · 시험 글 · 현황표 — 과 이 폴더로 만든 목록 파일은
+**[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)** 으로 내놓는다(2026-12-23 관리자 결정). 코드의 라이선스(Apache-2.0)와 다르다.
+
+- **누구나 어떤 목적으로든 쓸 수 있다.** 허락을 받지 않아도 되고 출처를 밝히지 않아도 된다 — 저작권과 그에 딸린 권리를 법이 허락하는 데까지 내려놓는다는 뜻이다.
+- 규칙(`parse`의 한 줄)마다 라이선스를 적는 칸(`license`)이 있다. 이 프로젝트에서 새로 쓴 규칙은 `CC0-1.0`이다.
+  **다른 공개 프로젝트에서 가져온 규칙만** 그 프로젝트의 라이선스를 그대로 적고, 그 규칙은 그 라이선스를 따른다. 지금은 그런 규칙이 없다.
+- **이 폴더를 고치는 PR을 보내면, 보낸 것을 같은 CC0로 내놓는 데 동의하는 것이다.**
+- CC0는 상표와 특허에는 닿지 않는다. 은행 · 앱의 이름은 그 주인의 것이고, 'PickRelay'라는 이름도 따로 지킨다.
+
+> To the extent possible under law, the PickRelay contributors have waived all copyright and related or neighboring rights
+> to the recipe data in this folder and to the recipe list built from it (CC0 1.0 Universal).
+> A rule that names another licence in its `license` field is under that licence instead.
+
+글 전체는 [`LICENSE`](LICENSE)에 있다. Creative Commons가 내놓은 글 그대로이고(2026-12-23에 받음), 낱말 하나 · 줄바꿈 하나도 고치지 않는다 — 시험이 지문으로 지킨다.
 
 ## 레시피를 고치거나 더하려면
 
@@ -66,8 +84,14 @@ recipes/
 - 설명만 있고 코드는 없다. 정규식은 RE2 문법 가운데 **정해 둔 것만** 쓰고([`reading.md`](../contracts/recipe/reading.md) §5-1 — 흔히 쓰는 것은 다 있다),
   그룹은 번호로 가리킨다. 벗어난 정규식이 있으면 검사가 걸리고, 어느 규칙이 왜 안 되는지와 몇 번째 글자쯤인지 알려 준다.
 - 보낸 번호와 앱의 패키지 이름은 **확인한 것만** 넣고, 어디서 알았는지(`basis`)를 적는다. 짐작한 것은 넣지 않는다.
+- 새로 쓴 규칙의 `license`는 `CC0-1.0`으로 적는다(위 '라이선스'). 다른 공개 프로젝트의 규칙을 가져올 때만 그 프로젝트의 라이선스를 적는다.
+  받는 것은 약속에 적힌 것뿐이고([`contracts/README.md`](../contracts/README.md)), 그 라이선스가 남기라고 하는 것(저작권 표시 · 라이선스 글)을
+  목록과 앱 · 꾸러미에 함께 싣는 방법은 처음 가져오는 PR에서 정한다 — CC0가 아닌 규칙이 목록에 들어가면 꾸러미의 시험이 걸려서 알려 준다.
 - GPL · AGPL이나 라이선스가 없는 곳의 규칙은 가져오지 않는다(사실만 참고한다).
 - 레시피가 **더 많은 번호나 앱을 읽게 되는 변경**은 폰에서 저절로 켜지지 않는다. 이용자가 화면에서 하나씩 허락한다.
+- 문자를 `filter`의 낱말로 고르는 레시피는, 어느 낱말이 **입금**이고 어느 낱말이 **출금**인지 `kinds`에 적어 둘 수 있다
+  (`"kinds": { "in": ["입금"], "out": ["출금"] }`). 앱의 '번호 하나에서 고르기' 화면이 그 번호의 문자를 입금 · 출금 · 인증번호 · 그 밖의 문자로
+  나눠 보여 줄 때만 쓴다 — 글을 읽는 일과 서버의 해석기는 이 칸을 보지 않는다. 적지 않은 낱말은 화면에 그 낱말 이름 그대로 한 줄이 된다.
 
 ## 기부로 올라온 모양을 레시피에 넣을 때
 
@@ -166,6 +190,31 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
    **앱이 받아들일 파일일 때만** `app/build/recipe-list/signed/v1/list.json`을 만든다.
    커밋하지 않은 레시피 변경이 있으면 멈춘다 — 서명한 목록은 저장소에 올라간 것과 같아야 한다.
 3. 만들어진 파일을 목록 주소(`brands/default/brand.json`의 `recipes.listUrl`)에 그대로 올리고, USB를 뽑는다.
+
+## 새 버전이 나왔다고 알리기 (관리자만)
+
+직접 설치판(GitHub · F-Droid)은 새 버전이 나온 것을 **레시피 목록에서** 안다 — 앱이 따로 어디에 물어보지 않는다.
+`list.json`의 `releases`에 **앱의 패키지 이름**마다 한 줄을 적는다. 알릴 버전이 없는 동안에는 이 칸을 두지 않는다.
+
+```json
+"releases": {
+  "io.github.pickrelay": {
+    "version": "1.1.0",
+    "code": 2,
+    "notes": { "ko": "보낼 곳이 답하지 않을 때 더 빨리 다시 보내요.", "en": "Retries sooner when your server doesn’t answer." }
+  }
+}
+```
+
+- **새 버전을 실제로 받을 수 있게 된 뒤에 적는다.** 먼저 적으면 아직 받을 수 없는 버전을 알리게 된다.
+  GitHub와 F-Droid는 올라오는 때가 다르다 — F-Droid로 깐 폰은 F-Droid에 올라올 때까지 '받기'를 눌러도 새 버전이 없다.
+- `code`는 그 버전의 버전 코드(`app/build.gradle.kts`의 `versionCode`)다. 폰의 앱은 이 숫자가 자기 것보다 클 때만 알린다.
+  `version`은 화면에 그대로 나오는 버전 이름이다.
+- `notes`는 무엇이 바뀌었는지 **한 줄**이다(언어마다, 200글자까지). 없어도 된다.
+- **받는 곳의 주소는 적지 않는다**(적을 칸도 없다). '받기'는 앱 안에 적어 둔 주소를 연다.
+- 구글 플레이판의 이름은 적지 않는다 — 플레이판은 이 칸을 읽지 않는다(새 버전은 플레이가 알린다).
+- 잘못 적으면 목록을 만드는 도구가 멈추고 어느 줄이 왜 틀렸는지 알려 준다. 고친 것은 **목록을 내놓아야** 폰에 간다(위 '목록 내놓기').
+  자세한 약속은 [`contracts/list.md`](../contracts/list.md) §2-2.
 
 ## 관리자 키
 

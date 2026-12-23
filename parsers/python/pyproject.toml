@@ -8,8 +8,9 @@ version = "0.1.0"
 description = "Reads the texts and app notifications the PickRelay app passes on, with the same recipes as the app: the original text in, transaction.v1 out, or unparsed."
 readme = "README.md"
 requires-python = ">=3.9"
-license = "Apache-2.0"
-license-files = ["LICENSE"]
+# The code is Apache-2.0; the recipe list that comes with the package (recipe-list.json) is CC0-1.0.
+license = "Apache-2.0 AND CC0-1.0"
+license-files = ["LICENSE", "LICENSE-CC0"]
 keywords = ["pickrelay", "sms", "notification", "bank", "transaction", "parser", "webhook"]
 classifiers = [
     "Programming Language :: Python :: 3",

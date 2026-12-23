@@ -25,6 +25,7 @@ import io.github.pickrelay.send.SendWorker
 import io.github.pickrelay.send.Webhook
 import io.github.pickrelay.store.JsonFile
 import io.github.pickrelay.store.RelayDb
+import io.github.pickrelay.update.AboutLinks
 import java.io.File
 
 /**
@@ -48,6 +49,7 @@ class Relay private constructor(
     listFetch: ListFetch?,
     givePlace: GivePlace?,
     giveClient: GiveClient?,
+    aboutLinks: AboutLinks?,
 ) {
     private val dir: File = context.noBackupFilesDir
 
@@ -71,6 +73,9 @@ class Relay private constructor(
     val giveClient: GiveClient by lazy {
         giveClient ?: GiveClient(net = AndroidNetCheck(context), onCall = { host -> ConnectionLog.count(context, placeOf(host)) })
     }
+
+    /** What this build's "about" screen points to outside the app (the brand's brand.json). */
+    val aboutLinks: AboutLinks by lazy { aboutLinks ?: AboutLinks.of(context) }
 
     /** Where this build gets newer recipe lists and whose signature they must carry (the brand's brand.json). */
     val listSource: ListSource by lazy { listSource ?: ListSource.of(context) }
@@ -124,7 +129,7 @@ class Relay private constructor(
         }
 
         fun get(context: Context): Relay = made ?: synchronized(this) {
-            made ?: context.applicationContext.let { app -> Relay(app, KeystoreSecretBox(app.noBackupFilesDir), null, null, null, null) }.also { made = it }
+            made ?: context.applicationContext.let { app -> Relay(app, KeystoreSecretBox(app.noBackupFilesDir), null, null, null, null, null) }.also { made = it }
         }
 
         /**
@@ -133,6 +138,8 @@ class Relay private constructor(
          * Tests never download the real recipe list, whatever address the build names: unless a test gives its own
          * place ([listSource], with a [listFetch] that may ask its local server), there is none. The same holds for
          * contributions: no test ever posts to the real place ([givePlace], with a [giveClient] for its local server).
+         * What the "about" screen points to is the build's own unless a test names other places ([aboutLinks]):
+         * those addresses are only handed to the browser, which a test never has.
          */
         @VisibleForTesting
         internal fun forTests(
@@ -142,9 +149,10 @@ class Relay private constructor(
             listFetch: ListFetch? = null,
             givePlace: GivePlace = GivePlace.NONE,
             giveClient: GiveClient? = null,
+            aboutLinks: AboutLinks? = null,
         ): Relay = synchronized(this) {
             made?.db?.close()
-            Relay(context.applicationContext, box, listSource, listFetch, givePlace, giveClient).also { made = it }
+            Relay(context.applicationContext, box, listSource, listFetch, givePlace, giveClient, aboutLinks).also { made = it }
         }
 
         /** Tests only: forgets the parts made for an earlier test. */

@@ -1,4 +1,6 @@
+import hashlib
 import json
+import re
 import unittest
 
 import repo
@@ -49,6 +51,41 @@ class ListTest(unittest.TestCase):
         self.assertEqual(book.published, info["published"])
         self.assertEqual(len(book.recipes), len(info["recipes"]), "every recipe of the list is one this parser reads")
         self.assertIs(RecipeBook.bundled(), book, "read once")
+
+    def test_the_package_names_both_its_licences_apache_for_the_code_and_cc0_for_the_recipe_list_inside_it(self):
+        # tomllib came with Python 3.11; the package runs from 3.9, so the line is read as text.
+        declared = re.search(r'^license = "([^"]+)"$', repo.text_of("parsers/python/pyproject.toml"), re.MULTILINE)
+        self.assertIsNotNone(declared)
+        self.assertEqual(declared.group(1), "Apache-2.0 AND CC0-1.0")
+        self.assertEqual(repo.json_of("parsers/js/package.json")["license"], "(Apache-2.0 AND CC0-1.0)", "the JavaScript package says the same")
+        # Every rule of the list is CC0-1.0 today (recipes/README.md). A rule taken from another project comes under
+        # the licence of that project: then both packages have to name that licence and carry what it asks for
+        # (a copyright line, the text of the licence). This is where that is noticed.
+        rules = 0
+        listed = json.loads(repo.text_of("parsers/python/src/pickrelay_parser/recipe-list.json"))
+        for recipe in listed["recipes"]:
+            for rule in recipe["parse"]:
+                rules += 1
+                self.assertEqual(rule["license"], "CC0-1.0", recipe["id"] + " / " + rule["id"])
+        self.assertGreaterEqual(rules, 8, "the rules of the bank recipe are in the list")
+
+    def test_the_texts_of_both_licences_come_with_the_package_letter_for_letter(self):
+        # CC0 1.0 Universal as Creative Commons publishes it (creativecommons.org/publicdomain/zero/1.0/legalcode.txt,
+        # taken 2026-12-23). The text of a licence is never edited: not a word, not a line break.
+        cc0 = repo.bytes_of("recipes/LICENSE")
+        self.assertEqual(len(cc0), 7048)
+        self.assertEqual(
+            hashlib.sha256(cc0).hexdigest(),
+            "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+            "recipes/LICENSE is not the text Creative Commons publishes",
+        )
+        self.assertEqual(repo.bytes_of("parsers/python/LICENSE-CC0"), cc0)
+        self.assertEqual(repo.bytes_of("parsers/python/LICENSE"), repo.bytes_of("LICENSE"))
+        self.assertIn(
+            'license-files = ["LICENSE", "LICENSE-CC0"]',
+            repo.text_of("parsers/python/pyproject.toml").splitlines(),
+            "both texts go into the package",
+        )
 
     def test_downloaded_files_are_taken_or_refused_as_the_contract_says(self):
         self.assertGreaterEqual(len(vectors["vectors"]), 17)

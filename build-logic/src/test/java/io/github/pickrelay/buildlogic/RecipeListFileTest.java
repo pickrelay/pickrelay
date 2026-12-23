@@ -119,6 +119,77 @@ public class RecipeListFileTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    public void theNewestVersionOfAnAppGoesInLast() throws IOException {
+        String open = "{\"schema\":1,\"version\":7,\"published\":\"2026-12-22\",\"recipes\":[\"kr/bank\"]";
+        write("kr/bank/recipe.json", recipe("kr.bank.transactions"));
+        String recipesPart = "{\"schema\":1,\"version\":7,\"published\":\"2026-12-22\",\"recipes\":[\n"
+                + recipe("kr.bank.transactions").strip() + "\n]";
+        // No version announced: the list has the bytes it had before there was such a field.
+        write("list.json", open + "}");
+        String without = RecipeListFile.build(recipes);
+        write("list.json", open + ",\"releases\":{}}");
+        assertEquals(without, RecipeListFile.build(recipes));
+        assertEquals(0, RecipeListFile.summary(recipes).releases());
+
+        // The ids in order, the fields in one order, the languages in order, whatever the order in the file.
+        write("list.json", open + ",\"releases\":{"
+                + "\"org.example.other\":{\"code\":40,\"version\":\"4.0\"},"
+                + "\"io.github.pickrelay\":{\"notes\":{\"ko\":\"알림을 \\\"더\\\" 빨리 보내요 \\\\ 끝\",\"en\":\"Sends faster\"},\"version\":\"1.1.0\",\"code\":2}},"
+                + "\"contributions\":{\"131\":{\"state\":\"making\"}}}");
+        String built = RecipeListFile.build(recipes);
+        assertEquals(recipesPart + ",\"contributions\":{\n\"131\":{\"state\":\"making\"}\n}"
+                + ",\"releases\":{\n"
+                + "\"io.github.pickrelay\":{\"version\":\"1.1.0\",\"code\":2,\"notes\":{\"en\":\"Sends faster\","
+                + "\"ko\":\"알림을 \\\"더\\\" 빨리 보내요 \\\\ 끝\"}},\n"
+                + "\"org.example.other\":{\"version\":\"4.0\",\"code\":40}\n"
+                + "}}\n", built);
+        assertEquals(2, RecipeListFile.summary(recipes).releases());
+        // What was written comes back letter for letter.
+        Map<String, Object> list = (Map<String, Object>) new JsonSlurper().parseText(built);
+        Map<String, Object> ours = (Map<String, Object>) ((Map<String, Object>) list.get("releases")).get("io.github.pickrelay");
+        assertEquals("알림을 \"더\" 빨리 보내요 \\ 끝", ((Map<String, Object>) ours.get("notes")).get("ko"));
+        assertEquals(2, ours.get("code"));
+    }
+
+    @Test
+    public void refusesANewestVersionThatAPhoneCouldNotRead() throws IOException {
+        String open = "{\"schema\":1,\"version\":7,\"published\":\"2026-12-22\",\"recipes\":[\"kr/bank\"],\"releases\":";
+        write("kr/bank/recipe.json", recipe("kr.bank.transactions"));
+        write("list.json", open + "[\"1.1.0\"]}");
+        refused("must be an object");
+        write("list.json", open + "{\"pickrelay\":{\"version\":\"1.1.0\",\"code\":2}}}");
+        refused("is not an application id");
+        write("list.json", open + "{\"io.github.pickrelay\":\"1.1.0\"}}");
+        refused("must be an object with");
+        write("list.json", open + "{\"io.github.pickrelay\":{\"version\":\"1.1.0\"}}}");
+        refused(".code must be");
+        write("list.json", open + "{\"io.github.pickrelay\":{\"version\":\"1.1.0\",\"code\":\"2\"}}}");
+        refused(".code must be");
+        write("list.json", open + "{\"io.github.pickrelay\":{\"version\":\"1.1.0\",\"code\":0}}}");
+        refused(".code must be");
+        write("list.json", open + "{\"io.github.pickrelay\":{\"code\":2}}}");
+        refused(".version must be");
+        write("list.json", open + "{\"io.github.pickrelay\":{\"version\":\"1.1.0 <b>\",\"code\":2}}}");
+        refused(".version must be");
+        // Where a new version is fetched from is written in the app, never in the list.
+        write("list.json", open + "{\"io.github.pickrelay\":{\"version\":\"1.1.0\",\"code\":2,\"url\":\"https://example.com/app.apk\"}}}");
+        refused(".url is not a field");
+        write("list.json", open + "{\"io.github.pickrelay\":{\"version\":\"1.1.0\",\"code\":2,\"notes\":\"Sends faster\"}}}");
+        refused(".notes must be an object");
+        write("list.json", open + "{\"io.github.pickrelay\":{\"version\":\"1.1.0\",\"code\":2,\"notes\":{\"Korean\":\"빨라요\"}}}}");
+        refused("is not a language");
+        write("list.json", open + "{\"io.github.pickrelay\":{\"version\":\"1.1.0\",\"code\":2,\"notes\":{\"ko\":\"첫 줄\\n둘째 줄\"}}}}");
+        refused("must be one line");
+        write("list.json", open + "{\"io.github.pickrelay\":{\"version\":\"1.1.0\",\"code\":2,\"notes\":{\"ko\":\" 빨라요\"}}}}");
+        refused("must be one line");
+        write("list.json", open + "{\"io.github.pickrelay\":{\"version\":\"1.1.0\",\"code\":2,\"notes\":{\"ko\":\"" + "가".repeat(201) + "\"}}}}");
+        refused("must be one line");
+        write("list.json", open + "{\"io.github.pickrelay\":{\"version\":\"1.1.0\",\"code\":2,\"notes\":{\"ko\":\"" + "가".repeat(200) + "\"}}}}");
+        RecipeListFile.build(recipes);
+    }
+
+    @Test
     public void refusesAStateOfContributionsThatAPhoneCouldNotRead() throws IOException {
         String open = "{\"schema\":1,\"version\":7,\"published\":\"2026-12-22\",\"recipes\":[\"kr/bank\"],\"contributions\":";
         write("kr/bank/recipe.json", recipe("kr.bank.transactions"));

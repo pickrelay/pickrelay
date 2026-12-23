@@ -63,7 +63,7 @@ fun Screen(route: Route) {
         // The Play edition reads no texts. Nothing in it leads to the two screens about senders, and should
         // one be asked for anyway (a pile of screens restored from the other edition), it shows home instead.
         is Route.Numbers -> if (Edition.readsTexts) NumbersScreen(ask = route.ask) else HomeScreen()
-        Route.NumberDetail -> if (Edition.readsTexts) NumberDetailScreen() else HomeScreen()
+        is Route.NumberDetail -> if (Edition.readsTexts) NumberDetailScreen(sender = route.sender) else HomeScreen()
         is Route.Keep -> KeepScreen(empty = route.empty)
         is Route.AppDetail -> AppDetailScreen(app = route.app)
         Route.Log -> LogScreen()

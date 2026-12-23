@@ -139,7 +139,11 @@ object RecipeChoices {
         if (use.apps.isNotEmpty()) {
             apps = apps.copy(mode = if (apps.mode == Mode.OFF && appsOn) Mode.PICKED else apps.mode, skipped = apps.skipped - use.apps)
         }
-        return settings.copy(recipes = recipes, texts = texts, apps = apps)
+        // Kinds once chosen for a sender that nothing reads any more are forgotten before the recipe reads it: they are
+        // not what the person chooses now. Afterwards, a sender the recipe read before and reads no more takes along
+        // the kinds chosen for it.
+        val clean = tidyKinds(settings.copy(texts = texts))
+        return tidyKinds(clean.copy(recipes = recipes, apps = apps))
     }
 
     /** [settings] without the recipe [id]: only what the recipe brought goes; what was chosen by hand stays. */
@@ -158,7 +162,23 @@ object RecipeChoices {
     private fun tidyTitles(settings: Settings, before: List<RecipeUse>): Settings {
         val left = before.flatMapTo(HashSet()) { it.apps }.filter { app -> settings.recipes.none { app in it.apps } }
         val titles = settings.onlyTitles.filterNot { (app, chosen) -> chosen.isEmpty() && app in left }
-        return if (titles.size == settings.onlyTitles.size) settings else settings.copy(onlyTitles = titles)
+        return tidyKinds(if (titles.size == settings.onlyTitles.size) settings else settings.copy(onlyTitles = titles))
+    }
+
+    /**
+     * The kinds chosen for a sender ([Settings.onlyKinds], screen 14) are kept only while the sender is chosen: by hand,
+     * or by a recipe that reads it. They go with the last recipe that read the sender. Left behind, they would come
+     * back unasked when a recipe reads that sender later, and send other kinds than that recipe looks for.
+     *
+     * Only with texts set to "only chosen": with "all" every sender is read, and while texts are off nothing tells
+     * which senders will be read when they are turned on again.
+     */
+    fun tidyKinds(settings: Settings): Settings {
+        if (settings.onlyKinds.isEmpty() || settings.texts.mode != Mode.PICKED) return settings
+        val kinds = settings.onlyKinds.filterKeys { sender ->
+            Senders.inList(sender, settings.texts.picked) || settings.recipes.any { Senders.inList(sender, it.senders) }
+        }
+        return if (kinds.size == settings.onlyKinds.size) settings else settings.copy(onlyKinds = kinds)
     }
 
     /**
@@ -180,7 +200,7 @@ object RecipeChoices {
             )
             if (settled == use) use else settled
         }
-        return if (recipes == settings.recipes) settings else tidyTitles(settings.copy(recipes = recipes), settings.recipes)
+        return if (recipes == settings.recipes) tidyKinds(settings) else tidyTitles(settings.copy(recipes = recipes), settings.recipes)
     }
 
     /**

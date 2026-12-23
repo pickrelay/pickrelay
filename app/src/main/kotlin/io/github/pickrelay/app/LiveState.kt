@@ -3,6 +3,7 @@ package io.github.pickrelay.app
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
@@ -12,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.pickrelay.core.L
+import io.github.pickrelay.edition.EditionParts
 import io.github.pickrelay.give.GivenList
 import io.github.pickrelay.notify.AppNames
 import io.github.pickrelay.permission.AccessLog
@@ -47,6 +49,21 @@ fun Live.bookNow(): Book? = produceState(relay.recipes.book.value, this) {
     }
     relay.recipes.book.collect { if (it != null) value = it }
 }.value
+
+/**
+ * The newer version of the app to tell the person of (update/Updates), as people read it ("1.1.0"); null when none is
+ * known. Always null in the Play edition, and in a build that names no place to get a version from.
+ */
+@Composable
+fun Live.newerVersionNow(): String? {
+    val context = LocalContext.current
+    val updates = remember(context) { EditionParts.updates(context) }
+    val book = bookNow()
+    if (updates == null || updates.place == null || book == null) return null
+    // Read again when a list came.
+    val came by updates.changes.collectAsState()
+    return remember(updates, book, came) { updates.news(book).newer?.version }
+}
 
 /** What the person contributed ("my contributions"); null for the moment before it was read. */
 @Composable

@@ -14,6 +14,7 @@
 | [`list.md`](list.md) · [`list/`](list/) | 레시피 목록 파일 · 관리자 키 확인(서명) · 앱이 받는 법 | 전용 앱을 만드는 사람, 목록을 똑같이 두려는 사람 |
 | [`brand/`](brand/) | `brands/<이름>/brand.json` | 전용 앱을 만드는 사람 |
 | [`contribution.md`](contribution.md) · [`contribution/`](contribution/) | 모양 기부로 폰에서 나가는 글 · 익명 중계 · 이슈의 모양 · 지워 달라고 하기 | 중계를 돌리는 사람, 전용 앱을 만드는 사람 |
+| [`settings.md`](settings.md) · [`settings/`](settings/) | 폰을 바꿀 때 옮기는 설정 파일('설정 내보내기'가 만들고 '설정 가져오기'가 읽는다) | 파일을 열어 보거나 고치려는 사람, 전용 앱을 만드는 사람 |
 
 폴더마다 `이름.schema.json`(JSON Schema 2020-12), `examples/valid/`(맞는 예시), `examples/invalid/`(틀린 예시)가 있다.
 예시에 나오는 사람 이름 · 금액 · 계좌 번호 · 열쇠는 모두 지어낸 것이다. 실제로 받은 문자는 넣지 않는다.
@@ -22,7 +23,7 @@
 
 ## 지키는 규칙
 
-1. **판 번호를 붙인다.** 파일 안의 `"schema": 1`이 그 번호다.
+1. **판 번호를 붙인다.** 파일 안의 `"schema": 1`이 그 번호다(기부와 설정 파일은 `"type"`의 끝 — `contribution.v1` · `settings.v1`).
 2. **더하기만 한다.** 같은 번호 안에서는 칸을 빼거나 뜻을 바꾸지 않는다. 그런 일은 새 번호로 낸다.
 3. **지금은 0판이다.** 공식 앱과 전용 앱 하나가 이 약속만으로 돌아가는 것을 본 뒤 1.0으로 굳힌다.
    그때까지는 바뀔 수 있고, 바꿀 때는 바뀐 점을 적어 알린다.
@@ -30,6 +31,7 @@
    저장소의 `brands/*/brand.json`과 `recipes/`의 레시피 · 시험 글이 약속에 맞는지, 레시피의 정규식이 RE2로 읽히는지,
    규칙마다 읽는 시험 글이 있는지, 서명 시험 값(보낼 때의 서명 · 목록의 서명)이 계산과 같은지,
    `recipe/regex-vectors.json`에 적은 답이 RE2(RE2/J)가 내는 답과 같은지, 기부의 시험 값(`contribution/vectors.json`)이 스키마와 문서에 맞는지 본다.
+   설정 파일은 앱의 시험이 이어서 본다 — 맞는 예시는 앱이 모두 읽고, 틀린 예시는 앱도 모두 받지 않고, 앱이 쓴 파일이 맞는 예시(`settings/examples/valid/everything.json`)와 글자 하나까지 같은지.
    시험 글을 레시피대로 실제로 읽어 보는 일은 엔진마다의 시험이 한다 — 앱(`./gradlew :app:testDirectDefaultDebugUnitTest --tests 'io.github.pickrelay.recipe.*'`)과
    서버 쪽 해석기([`../parsers/`](../parsers/)의 `node --test` · `python3 -m unittest`). 셋 다 같은 시험 글과 같은 벡터 파일을 읽는다([recipe/reading.md](recipe/reading.md) §10).
    목록에 서명하는 명령도 이 시험들을 먼저 돌린다([list.md](list.md) §5).
@@ -66,11 +68,16 @@
 - 번호와 앱 이름마다 **어디서 알았는지**(`basis`)를 적는다. 짐작한 것은 넣지 않는다.
 - 규칙마다 **잡으면 안 되는 글**(`reject`)과 **출처 · 라이선스**를 적는다. 라이선스는 목록에 있는 것만 받는다
   (Apache-2.0 · MIT · BSD · ISC · 0BSD · CC0-1.0 · Unlicense). GPL · AGPL이나 라이선스가 없는 규칙은 받지 않는다.
+  이 프로젝트에서 새로 쓴 규칙은 `CC0-1.0`이다 — 레시피 자료는 CC0로 내놓는다(2026-12-23, [`recipes/README.md`](../recipes/README.md)의 '라이선스').
+  다른 이름은 다른 공개 프로젝트에서 가져온 규칙에만 적는다.
 - 규칙은 엔진이 스스로 채우는 칸(`type` · `rule` · `ruleVersion` · `confidence` · `dedupeKey` · `extra` · `institution`)을 정할 수 없다.
   기관 이름은 레시피의 줄(`institutions` · `sources`)에서 온다.
 - **글을 읽는 차례는 [`recipe/reading.md`](recipe/reading.md)에 있다.** 앱과 서버의 해석기가 같은 글에서 같은 결과를 내야 한다.
   레시피마다 옆에 시험 글(`tests.json`, 모양은 [`recipe-tests/`](recipe-tests/))을 두고, 지어낸 글만 넣는다.
 - `filter`는 그 레시피에 필요한 글을 고르는 칸이지 앱의 제한이 아니다. 이용자는 화면에서 더 켤 수 있다.
+- `kinds`는 `filter`의 낱말 가운데 어느 것이 **입금**(`in`)이고 어느 것이 **출금**(`out`)인지 적는 칸이다. 없어도 된다.
+  앱의 '번호 하나에서 고르기' 화면만 쓴다 — 그 번호의 문자를 입금 · 출금 · 인증번호 · 그 밖의 문자로 나눠 보여 줄 때 이 낱말로 가른다.
+  **글을 읽는 일은 이 칸을 보지 않는다**([`recipe/reading.md`](recipe/reading.md) §4). 적지 않은 낱말은 그 낱말 이름 그대로 한 줄이 된다.
 - 예시는 모양을 보여 주는 본보기다. 진짜 레시피는 [`../recipes/`](../recipes/)에 있다(고치는 법은 그 폴더의 README).
 
 ## 전용 앱이 알아 둘 것 (`brand/`)
@@ -95,7 +102,8 @@
 - `message.v1`을 만드는 법 — 대화방과 보낸 사람이 알림의 어느 칸에 오는지 실제 폰에서 본 뒤에 정한다. 그때까지 엔진은 `output`이 `raw.v1` · `transaction.v1`인 레시피만 읽는다.
 - `senderMatch`의 `prefixTag`(본문 앞의 【서명】으로 보낸 곳을 아는 것)를 읽는 법 — 그런 줄이 있는 레시피는 지금 엔진이 건너뛴다([recipe/reading.md](recipe/reading.md) §3).
 - 레시피의 기본값(받는 길 · 정리한 내용과 받은 글 가운데 무엇을 보낼지)을 레시피 파일에 적을지. 지금은 앱의 화면이 정한다.
-- 새 버전 알림을 레시피 목록 파일에 싣는 칸([list.md](list.md) §7).
+- 새 버전을 받는 곳마다 따로 적을지(GitHub와 F-Droid는 올라오는 때가 다르다 — [list.md](list.md) §7). 새 버전 줄 자체는 목록 파일에 더했다([list.md](list.md) §2-2).
+- 설정 파일에 암호를 거는 길([settings.md](settings.md) §5).
 - 문자를 기부하는 화면과, 문자의 보낸 번호를 나라마다 어디까지 받을지([contribution.md](contribution.md) §2-1 · §8).
 - 처리방침(화면 51)에 '고른 것과 함께 가는 것'(레시피 이름 · 시각 · 보낸 번호나 앱 이름)을 적을지 — [signing.md](signing.md) §5.
 - `confidence`의 값(`high` · `low`)은 이번에 뜻을 붙인 것이다 — 규칙을 실제 글로 확인했으면 `high`, 초안이면 `low`.

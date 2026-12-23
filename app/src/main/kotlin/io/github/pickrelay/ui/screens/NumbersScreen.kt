@@ -45,6 +45,7 @@ import io.github.pickrelay.relay.Mode
 import io.github.pickrelay.relay.Reading
 import io.github.pickrelay.relay.RecentSender
 import io.github.pickrelay.relay.Senders
+import io.github.pickrelay.relay.TextKinds
 import io.github.pickrelay.ui.permission.rememberPermissionGrantAction
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.ForwardChevron
@@ -155,7 +156,14 @@ fun NumbersScreen(ask: Boolean = false) {
         NumbersAddRow(draft = draft, onDraft = { draft = it }, onAdd = add)
         if (!asking || added.isNotEmpty()) {
             Column {
-                if (!asking) NumbersBankRow(kind = kind, onClick = { nav.go(Route.NumberDetail) })
+                if (!asking) {
+                    NumbersSomeRow(
+                        title = NumbersBankName,
+                        sub = count(R.plurals.senders_row_recipe, NumbersBankTexts, "number" to NumbersBankNumber, "kind" to kind),
+                        groups = listOf(t(R.string.money_in), t(R.string.money_out)),
+                        onClick = { nav.go(Route.NumberDetail()) },
+                    )
+                }
                 added.forEachIndexed { index, number ->
                     // A new sender goes on top, so a row is known by its place counted from the end.
                     key(added.size - index) {
@@ -209,8 +217,12 @@ private const val NumbersLeast = 3
  * that is turned off leaves that sender out.
  *
  * A sender has a name only when a recipe of the recipe list knows whose number it is; contacts are never read. A
- * sender that a recipe in use reads is listed with the others and says so, and its switch takes it out of that
- * recipe (relay/Choices).
+ * sender that a recipe in use reads is listed with the others and says so.
+ *
+ * While texts can be read, pressing a sender opens its texts (screen 14). A sender of whose texts only some kinds are
+ * sent (relay/TextKinds: a recipe that looks for words reads it, or the person chose kinds there) has no switch, as
+ * the design draws it: its row says in blue which kinds go, and they are changed on screen 14. Every other sender has
+ * a switch for all of its texts; turning it off takes the sender out of the recipe that read it (relay/Choices).
  */
 @Composable
 private fun NumbersLive(live: Live) {
@@ -284,6 +296,30 @@ private fun NumbersLive(live: Live) {
         }
     }
 
+    // One row of the list. [texts]: how many texts came in the last 30 days; null when that is not known.
+    val row: @Composable (sender: String, texts: Int?, typedIn: Boolean) -> Unit = row@{ sender, n, typedIn ->
+        val chosenNow = settings ?: return@row
+        val shown = shownNumber(sender)
+        val title = titleOf(sender, shown, typedIn)
+        val sub = subOf(sender, shown, n, typedIn)
+        // The words of a sender's texts are opened there: only while texts can be read.
+        val open = if (asking) null else ({ nav.go(Route.NumberDetail(sender)) })
+        val kinds = remember(chosenNow, book, sender) { TextKinds.known(chosenNow, book, sender) }
+        val now = remember(chosenNow, kinds, sender) { TextKinds.now(chosenNow, kinds, sender) }
+        if (open != null && now.some) {
+            NumbersSomeRow(title = title, sub = sub, groups = kinds.kinds.filter { it in now.kinds }.map { textKindName(it) }, onClick = open)
+        } else {
+            DetailSwitchRow(
+                title = title,
+                sub = sub,
+                checked = Chooser.textChosen(chosenNow, sender),
+                onChange = { on -> live.change { Choices.sender(it, sender, on) } },
+                switchLabel = t(R.string.common_send_label, "name" to title),
+                onOpen = open,
+            )
+        }
+    }
+
     PickScaffold(
         topBar = { TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) },
         bottomBar = {
@@ -307,31 +343,11 @@ private fun NumbersLive(live: Live) {
         if (added.isNotEmpty() || listed.isNotEmpty()) {
             Column {
                 added.forEach { sender ->
-                    key("added", Senders.key(sender)) {
-                        val shown = shownNumber(sender)
-                        val title = titleOf(sender, shown, true)
-                        DetailSwitchRow(
-                            title = title,
-                            // Not on the list of the last 30 days: no text came, when the list could be read.
-                            sub = subOf(sender, shown, if (asking) null else 0, true),
-                            checked = Chooser.textChosen(settings, sender),
-                            onChange = { on -> live.change { Choices.sender(it, sender, on) } },
-                            switchLabel = t(R.string.common_send_label, "name" to title),
-                        )
-                    }
+                    // Not on the list of the last 30 days: no text came, when the list could be read.
+                    key("added", Senders.key(sender)) { row(sender, if (asking) null else 0, true) }
                 }
                 listed.forEach { sender ->
-                    key("recent", Senders.key(sender.sender)) {
-                        val shown = shownNumber(sender.sender)
-                        val title = titleOf(sender.sender, shown, false)
-                        DetailSwitchRow(
-                            title = title,
-                            sub = subOf(sender.sender, shown, sender.texts, false),
-                            checked = Chooser.textChosen(settings, sender.sender),
-                            onChange = { on -> live.change { Choices.sender(it, sender.sender, on) } },
-                            switchLabel = t(R.string.common_send_label, "name" to title),
-                        )
-                    }
+                    key("recent", Senders.key(sender.sender)) { row(sender.sender, sender.texts, false) }
                 }
             }
         }
@@ -401,12 +417,13 @@ private fun NumbersAddRow(draft: String, onDraft: (String) -> Unit, onAdd: () ->
 }
 
 /**
- * The sender the recipe sorts. It has no switch: the row says which kinds of its texts are sent
- * and opens screen 14, where they are chosen.
+ * A sender of whose texts only some kinds are sent: the one the recipe sorts, or one the person chose kinds for. It
+ * has no switch: the row says which kinds of its texts are sent and opens screen 14, where they are chosen.
+ *
+ * @param groups the names of the kinds that are sent
  */
 @Composable
-private fun NumbersBankRow(kind: String, onClick: () -> Unit) {
-    val groups = listOf(t(R.string.money_in), t(R.string.money_out)).joinToString(", ")
+private fun NumbersSomeRow(title: String, sub: String, groups: List<String>, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -419,14 +436,12 @@ private fun NumbersBankRow(kind: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Txt(NumbersBankName, style = ts(17, 600))
-            Txt(
-                count(R.plurals.senders_row_recipe, NumbersBankTexts, "number" to NumbersBankNumber, "kind" to kind),
-                style = ts(14),
-                color = Pick.colors.sub,
-            )
+            Txt(title, style = ts(17, 600))
+            Txt(sub, style = ts(14), color = Pick.colors.sub)
             // Blue: this is what leaves the phone.
-            Txt(t(R.string.senders_some, "groups" to groups), style = ts(14, 600), color = Pick.colors.blue)
+            if (groups.isNotEmpty()) {
+                Txt(t(R.string.senders_some, "groups" to groups.joinToString(", ")), style = ts(14, 600), color = Pick.colors.blue)
+            }
         }
         ForwardChevron()
     }

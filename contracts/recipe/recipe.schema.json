@@ -112,6 +112,20 @@
         }
       }
     },
+    "kinds": {
+      "description": "Which words of the filters of this recipe's senders mean money coming in, and which money going out. Only the app uses it, on the screen where the person chooses kinds of one sender's texts: the texts a filter picks by a word listed here are shown together as money in or as money out, in the app's language; the texts it picks by another word are shown under that word itself. Reading a text (reading.md) does not look at it, so it never changes what a server's parser makes of a text.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "in": {
+          "$ref": "#/$defs/kindWords"
+        },
+        "out": {
+          "$ref": "#/$defs/kindWords"
+        }
+      }
+    },
     "parse": {
       "description": "Rules that take details out of a text. Empty when the recipe only passes the original text on.",
       "type": "array",
@@ -535,6 +549,16 @@
         ]
       },
       "$ref": "#/$defs/oneLine"
+    },
+    "kindWords": {
+      "description": "Words as the filters of the senders write them. A word stands under one kind only.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
     },
     "oneLine": {
       "description": "No line break anywhere. Some regular-expression engines let \"$\" match just before a line break at the end of a text; this closes that gap for every engine.",

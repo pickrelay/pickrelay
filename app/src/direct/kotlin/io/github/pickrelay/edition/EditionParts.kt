@@ -14,8 +14,12 @@ import io.github.pickrelay.core.L
 import io.github.pickrelay.relay.Mode
 import io.github.pickrelay.relay.RecentSender
 import io.github.pickrelay.relay.RecentSenders
+import io.github.pickrelay.relay.SenderText
 import io.github.pickrelay.sms.AndroidSmsStore
+import io.github.pickrelay.sms.SenderTexts
 import io.github.pickrelay.sms.TextSyncWorker
+import io.github.pickrelay.update.DirectUpdates
+import io.github.pickrelay.update.Updates
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +37,15 @@ import java.util.concurrent.atomic.AtomicBoolean
  * The Play edition has an object with the same name and the same functions in src/play.
  */
 object EditionParts {
+    /**
+     * What this edition knows and does about newer versions of itself (update/Updates): it tells of one on the About
+     * screen and says where to get it.
+     */
+    fun updates(context: Context): Updates? = DirectUpdates(context)
+
+    /** The daily download brought a recipe list signed by the maintainer: it also says what the newest version is. */
+    fun listCame(context: Context, at: Long) = DirectUpdates.listCame(context, at)
+
     /** The permissions texts need, to ask Android for: reading the message store, and being told of new SMS and MMS. */
     val textPermissions: List<String> =
         listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.RECEIVE_MMS)
@@ -144,11 +157,19 @@ object EditionParts {
         return RecentSenders.group(texts)
     }
 
+    /**
+     * The texts that came from [sender] since [sinceMs], the newest first, with their words: for the screen that lists
+     * one sender's texts by kind (14), when the person opens that sender (sms/SenderTexts). Only the texts of this
+     * sender are opened. Empty while texts cannot be read. Asks the phone's message store: call it off the main thread.
+     */
+    fun textsOf(context: Context, sender: String, sinceMs: Long): List<SenderText> =
+        SenderTexts.of(AndroidSmsStore(context.applicationContext), sender, sinceMs)
+
     private const val TAG = "EditionParts"
 
     /** The most texts [recentSenders] looks at: the newest ones. */
-    private const val RECENT_SMS = 3000
-    private const val RECENT_MMS = 300
+    private const val RECENT_SMS = SenderTexts.SMS
+    private const val RECENT_MMS = SenderTexts.MMS
 
     /** How long [follow] waits before it tries the settings again, the first time and at most. */
     private const val RETRY_FIRST_MS = 60_000L

@@ -30,6 +30,16 @@ class ContributionState(val stage: Stage, val recipe: String?, val app: String?,
 }
 
 /**
+ * The newest version of an app, as the maintainer wrote it into the list (contracts/list.md §2-2). The list never
+ * says where to get it: that address is written in the app (the brand's brand.json).
+ *
+ * @param version the version as people read it ("1.1.0")
+ * @param code its version code: the app tells of a new version when this is higher than its own
+ * @param notes one line about what changed, by language; may be empty
+ */
+class Release(val version: String, val code: Int, val notes: Map<String, String> = emptyMap())
+
+/**
  * A recipe list as its file holds it (contracts/list.md §2): the one built into the app, or one that was downloaded
  * and passed [ListSignature]. The recipes are kept as written; which of them this app can read is found out when they
  * are loaded ([RecipeBook]), so that a later version of the app can read more of the same list.
@@ -38,12 +48,14 @@ class ContributionState(val stage: Stage, val recipe: String?, val app: String?,
  * @param published the day the maintainer checked it
  * @param recipes every recipe of the list in the order of the screens, also those this app cannot read
  * @param contributions how far contributed formats got, by the number of their issue (contracts/list.md §2-1)
+ * @param releases the newest version of the apps that read this list, by application id (contracts/list.md §2-2)
  */
 class RecipeList(
     val version: Int,
     val published: LocalDate,
     val recipes: List<JsonObject>,
     val contributions: Map<Int, ContributionState> = emptyMap(),
+    val releases: Map<String, Release> = emptyMap(),
 ) {
     companion object {
         /** The list shape this app reads. A list with another number is served at another address. */
@@ -75,7 +87,7 @@ class RecipeList(
             val recipes = (root["recipes"] as? JsonArray ?: return null).mapNotNull { entry ->
                 (entry as? JsonObject)?.takeIf { Recipes.idOf(it) != null && Recipes.schemaOf(it) != null }
             }
-            return RecipeList(version, published, recipes, contributions(root["contributions"]))
+            return RecipeList(version, published, recipes, contributions(root["contributions"]), releases(root["releases"]))
         }
 
         private val ISSUE = Regex("[1-9][0-9]{0,9}")
@@ -95,5 +107,35 @@ class RecipeList(
             }
             return out
         }
+
+        private val VERSION_NAME = Regex("[0-9A-Za-z][0-9A-Za-z.+-]{0,31}")
+
+        /** No line about what changed is longer on the screen, counted in characters as the person reads them. */
+        private const val MAX_NOTE = 200
+
+        /**
+         * What the list tells about new versions. An entry this app cannot read is left out: then the app knows of no
+         * newer version. Of an entry only the version, its code and the lines about it are read; anything else in it
+         * (an address, say) is not looked at.
+         */
+        private fun releases(element: kotlinx.serialization.json.JsonElement?): Map<String, Release> {
+            val out = LinkedHashMap<String, Release>()
+            for ((id, value) in (element as? JsonObject).orEmpty()) {
+                val entry = value as? JsonObject ?: continue
+                val version = (entry["version"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf(VERSION_NAME::matches) ?: continue
+                val code = Recipes.whole(entry["code"])?.takeIf { it >= 1 } ?: continue
+                val notes = LinkedHashMap<String, String>()
+                for ((language, line) in (entry["notes"] as? JsonObject).orEmpty()) {
+                    val text = (line as? JsonPrimitive)?.takeIf { it.isString }?.content ?: continue
+                    if (oneLine(text)) notes[language] = text
+                }
+                out[id] = Release(version, code, notes)
+            }
+            return out
+        }
+
+        /** One line to show as it is: not blank, not long, and nothing in it that breaks the line or hides. */
+        private fun oneLine(text: String): Boolean = text.isNotBlank() && text.codePointCount(0, text.length) <= MAX_NOTE &&
+            text.codePoints().noneMatch { Character.isISOControl(it) || it == 0x2028 || it == 0x2029 }
     }
 }

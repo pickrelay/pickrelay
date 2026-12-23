@@ -1107,6 +1107,16 @@ class SendEngineTest {
         runBlocking { settings.update { Settings(destination = Destination(server.url("/hook").toString(), headers = header)) } }
         assertEquals(RoundEnd(0, 0, null), round())
         assertEquals(Fail.SECRET, state().last?.fail)
+        // And one that never was on this phone: the settings came from a file made without it (move/Mover).
+        runBlocking { status.update { SendStatus() } }
+        runBlocking { settings.update { Settings(destination = Destination(server.url("/hook").toString(), key = Destination.MISSING)) } }
+        assertEquals(RoundEnd(0, 0, null), round())
+        assertEquals(Fail.SECRET, state().last?.fail)
+        runBlocking { status.update { SendStatus() } }
+        val missing = listOf(Header("Authorization", Destination.MISSING))
+        runBlocking { settings.update { Settings(destination = Destination(server.url("/hook").toString(), headers = missing)) } }
+        assertEquals(RoundEnd(0, 0, null), round())
+        assertEquals(Fail.SECRET, state().last?.fail)
         assertEquals(0, server.requestCount)
         assertEquals(listOf(0L to 0), rows().map { it.nextAt to it.attempts })
     }

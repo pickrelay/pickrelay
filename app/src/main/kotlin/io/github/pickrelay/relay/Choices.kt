@@ -1,5 +1,7 @@
 package io.github.pickrelay.relay
 
+import io.github.pickrelay.recipe.Book
+
 /**
  * Changing what the person chose, one sender or one app at a time, for the screens with a "send" switch on every
  * line. What a switch shows is always what [Chooser] decides, so the two cannot disagree.
@@ -15,11 +17,49 @@ object Choices {
     /**
      * Texts from [sender] are sent, or not. Turning one on while texts are off turns them on as "only chosen": the
      * person just chose one. A sender is stored once, however it is written ([Senders.same]).
+     *
+     * The switch is about the whole sender: kinds chosen for it before ([Settings.onlyKinds]) are forgotten, so "on"
+     * never means less than the line says.
      */
     fun sender(settings: Settings, sender: String, send: Boolean): Settings {
-        val t = settings.texts
         val name = sender.trim()
         if (name.isEmpty()) return settings
+        return switched(settings, name, send).withKinds(name, null)
+    }
+
+    /**
+     * Which texts of [sender] are sent (screen 14): all of them ([kinds] null), none of them (empty), or only these
+     * kinds ([TextKinds]).
+     *
+     * - All: the sender is chosen by hand, whatever a recipe wants of it.
+     * - None: as the switch of its line turned off ([sender]); a recipe that read it remembers the no.
+     * - Some: the sender is chosen (a recipe that read it reads it again, else it is chosen by hand), and the kinds are
+     *   kept for it. When they are the very kinds the recipes in use want, nothing is kept: the sender is left to its
+     *   recipe again, exactly as before the person changed a switch.
+     */
+    fun senderKinds(settings: Settings, book: Book?, sender: String, kinds: Set<String>?): Settings {
+        val name = sender.trim()
+        if (name.isEmpty()) return settings
+        if (kinds != null && kinds.isEmpty()) return sender(settings, name, send = false)
+        val chosen = if (Chooser.textChosen(settings, name)) settings else switched(settings, name, send = true)
+        val t = chosen.texts
+        if (kinds == null) {
+            val byHand = if (t.mode == Mode.PICKED && !Senders.inList(name, t.picked)) chosen.copy(texts = t.copy(picked = t.picked + name)) else chosen
+            return byHand.withKinds(name, null)
+        }
+        if (t.mode == Mode.PICKED) {
+            val known = TextKinds.known(chosen, book, name)
+            if (known.inUse && !known.wantsAll && kinds == known.wanted) {
+                val picked = t.picked.filterNotTo(LinkedHashSet()) { Senders.same(it, name) }
+                return (if (picked.size == t.picked.size) chosen else chosen.copy(texts = t.copy(picked = picked))).withKinds(name, null)
+            }
+        }
+        return chosen.withKinds(name, kinds)
+    }
+
+    /** [sender] for a name that is trimmed and not empty, without a look at the kinds chosen for it. */
+    private fun switched(settings: Settings, name: String, send: Boolean): Settings {
+        val t = settings.texts
         val without = { list: Set<String> -> list.filterNotTo(LinkedHashSet()) { Senders.same(it, name) } }
         val with = { list: Set<String> -> if (Senders.inList(name, list)) list else list + name }
         if (t.mode == Mode.ALL) {
@@ -76,6 +116,14 @@ object Choices {
  * @param lastAt when the newest came
  */
 data class RecentSender(val sender: String, val texts: Int, val lastAt: Long)
+
+/**
+ * One text of the sender the person opened (screen 14), with its words. It is read from the phone's message store when
+ * that screen is shown, and kept nowhere.
+ *
+ * @param at when it came
+ */
+data class SenderText(val at: Long, val body: String)
 
 object RecentSenders {
     /**

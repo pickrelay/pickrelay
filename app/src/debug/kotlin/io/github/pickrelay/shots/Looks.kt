@@ -30,7 +30,7 @@ object Looks {
             Look("11-HomeProblem", Route.Home(HomeState.PermissionOff)),
             Look("12-Log", Route.Log),
             Look("13-Donate", Route.Donate()),
-            Look("14-NumberDetail", Route.NumberDetail),
+            Look("14-NumberDetail", Route.NumberDetail()),
             Look("15-MyDonations", Route.MyDonations),
             Look("16-HomeUpdate", Route.Home(HomeState.RecipeAsks)),
             Look("17-RecipeUpdate", Route.RecipeUpdate),
@@ -101,4 +101,4 @@ object Looks {
 
 /** The screens that only the edition that reads texts has: the senders, and one sender. */
 val Route.isAboutTexts: Boolean
-    get() = this is Route.Numbers || this == Route.NumberDetail
+    get() = this is Route.Numbers || this is Route.NumberDetail

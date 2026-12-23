@@ -1,0 +1,94 @@
+{
+  "type": "settings.v1",
+  "made": "2026-12-23T09:12:00Z",
+  "app": {
+    "id": "io.github.pickrelay",
+    "version": "0.1.0",
+    "edition": "direct"
+  },
+  "options": {
+    "keep": true,
+    "keepDays": 7,
+    "listAuto": true,
+    "somethingNew": true
+  },
+  "choices": {
+    "texts": {
+      "mode": "picked",
+      "picked": [
+        "15885000"
+      ],
+      "skipped": []
+    },
+    "apps": {
+      "mode": "picked",
+      "picked": [
+        "com.wooricard.smartapp"
+      ],
+      "skipped": []
+    }
+  },
+  "recipes": [
+    {
+      "id": "kr.bank.transactions",
+      "rows": [
+        "nh",
+        "kb"
+      ],
+      "way": "both",
+      "senders": [
+        "15882100",
+        "15889999",
+        "16449999"
+      ],
+      "apps": [
+        "nh.smart.banking",
+        "com.kbstar.kbbank"
+      ],
+      "declined": {
+        "senders": [],
+        "apps": [
+          "com.nonghyup.nhallonebank"
+        ]
+      },
+      "details": true,
+      "original": true,
+      "once": true,
+      "somethingNew": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "global.messenger.chat",
+      "rows": null,
+      "way": "apps",
+      "senders": [],
+      "apps": [
+        "com.kakao.talk"
+      ],
+      "declined": {
+        "senders": [],
+        "apps": []
+      },
+      "details": true,
+      "original": true,
+      "once": true
+    }
+  ],
+  "onlyTitles": {
+    "com.kakao.talk": [
+      "가족"
+    ]
+  },
+  "destination": {
+    "url": "https://hooks.example.com/pickrelay",
+    "signed": true,
+    "headers": [
+      "Authorization",
+      "X-Shop"
+    ]
+  },
+  "madeOn": "a phone"
+}

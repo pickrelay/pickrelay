@@ -43,6 +43,7 @@ import io.github.pickrelay.ui.kit.Txt
 import io.github.pickrelay.ui.kit.bottomLine
 import io.github.pickrelay.ui.kit.count
 import io.github.pickrelay.ui.kit.mustStack
+import io.github.pickrelay.ui.kit.pressable
 import io.github.pickrelay.ui.kit.richCount
 import io.github.pickrelay.ui.kit.scaled
 import io.github.pickrelay.ui.kit.t
@@ -240,6 +241,8 @@ private fun Modifier.detailSwitchSlot(): Modifier = layout { measurable, constra
  * The list of senders (screen 7) uses it too.
  *
  * @param switchLabel what the switch turns on — read aloud, not shown
+ * @param onOpen pressing the words opens something (the sender's texts, from the list of senders); the switch stays
+ *   a switch
  */
 @Composable
 internal fun DetailSwitchRow(
@@ -250,6 +253,7 @@ internal fun DetailSwitchRow(
     switchLabel: String,
     modifier: Modifier = Modifier,
     subColor: Color = Pick.colors.sub,
+    onOpen: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -261,7 +265,10 @@ internal fun DetailSwitchRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            modifier = Modifier.weight(1f).then(if (onOpen != null) Modifier.pressable(onClick = onOpen) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Txt(title, style = ts(17, 600))
             if (sub != null) Txt(sub, style = ts(14), color = subColor)
         }

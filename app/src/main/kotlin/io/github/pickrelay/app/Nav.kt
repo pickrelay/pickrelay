@@ -29,7 +29,8 @@ sealed interface Route : Serializable {
     data class Home(val state: HomeState = HomeState.Normal, val recipes: Int = 1) : Route
     data object Pick : Route
     data class Numbers(val ask: Boolean = false) : Route
-    data object NumberDetail : Route
+    /** @param sender the sender whose texts are chosen in the real app, as the phone wrote it; null on a stage, which shows the design's sample */
+    data class NumberDetail(val sender: String? = null) : Route
     data class Keep(val empty: Boolean = false) : Route
     /** @param app the package name of the app in the real app; null on a stage, which shows the design's sample */
     data class AppDetail(val app: String? = null) : Route

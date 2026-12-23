@@ -1,0 +1,71 @@
+{
+  "type": "settings.v1",
+  "made": "2026-12-23T09:12:00Z",
+  "app": {
+    "id": "io.github.pickrelay.play",
+    "version": "0.1.0",
+    "edition": "play"
+  },
+  "options": {
+    "keep": true,
+    "keepDays": 30,
+    "listAuto": true
+  },
+  "choices": {
+    "texts": {
+      "mode": "off",
+      "picked": [],
+      "skipped": []
+    },
+    "apps": {
+      "mode": "picked",
+      "picked": [
+        "com.wooricard.smartapp"
+      ],
+      "skipped": []
+    }
+  },
+  "recipes": [
+    {
+      "id": "kr.bank.transactions",
+      "rows": null,
+      "way": "apps",
+      "senders": [],
+      "apps": [
+        "nh.smart.banking",
+        "com.kbstar.kbbank"
+      ],
+      "declined": {
+        "senders": [],
+        "apps": []
+      },
+      "details": true,
+      "original": true,
+      "once": true
+    },
+    {
+      "id": "global.messenger.chat",
+      "rows": null,
+      "way": "apps",
+      "senders": [],
+      "apps": [
+        "com.kakao.talk"
+      ],
+      "declined": {
+        "senders": [],
+        "apps": []
+      },
+      "details": true,
+      "original": true,
+      "once": true
+    }
+  ],
+  "onlyTitles": {
+    "com.kakao.talk": []
+  },
+  "destination": {
+    "url": "http://192.168.0.20:8080/hook",
+    "signed": false,
+    "headers": []
+  }
+}

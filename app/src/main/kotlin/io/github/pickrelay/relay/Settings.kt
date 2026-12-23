@@ -28,7 +28,25 @@ data class Settings(
      * messenger whose chats are still to be chosen).
      */
     val onlyTitles: Map<String, Set<String>> = emptyMap(),
-)
+    /**
+     * "Send only these texts" of one sender (screen 14): for a sender, the kinds of its texts that are sent
+     * ([TextKinds]). A sender that is not named here sends what the way it was chosen says: every text when the person
+     * chose it by hand or sends all texts, and what the recipe wants when only a recipe reads it. A sender is named
+     * once, however it is written ([kindsOf]).
+     */
+    val onlyKinds: Map<String, Set<String>> = emptyMap(),
+) {
+    /** The kinds chosen for [sender] ([onlyKinds]); null when the person chose none for it. */
+    fun kindsOf(sender: String): Set<String>? =
+        if (onlyKinds.isEmpty()) null else onlyKinds.entries.firstOrNull { Senders.same(sender, it.key) }?.value
+
+    /** These settings with [kinds] chosen for [sender], or with no kinds chosen for it (null). */
+    fun withKinds(sender: String, kinds: Set<String>?): Settings {
+        val others = onlyKinds.filterKeys { !Senders.same(sender, it) }
+        val next = if (kinds == null) others else others + (sender to kinds)
+        return if (next == onlyKinds) this else copy(onlyKinds = next)
+    }
+}
 
 /** Off, only the picked ones, or all of them but the skipped ones. */
 @Serializable
@@ -123,7 +141,16 @@ data class Destination(
     val url: String,
     val key: String? = null,
     val headers: List<Header> = emptyList(),
-)
+) {
+    companion object {
+        /**
+         * In the place of a wrapped key or header value: one belongs here, but it is not on this phone, because the
+         * settings came from a file made without it (screens 20 · 21, move/Mover). It reads like a secret that can no
+         * longer be unwrapped: nothing is sent until the person enters it again, and "send to" opens that part.
+         */
+        const val MISSING = ""
+    }
+}
 
 @Serializable
 data class Header(val name: String, val value: String)

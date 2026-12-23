@@ -1,0 +1,28 @@
+{
+  "type": "settings.v1",
+  "made": "2026-12-23T09:12:00Z",
+  "app": {
+    "id": "io.github.pickrelay",
+    "version": "0.1.0",
+    "edition": "direct"
+  },
+  "options": {
+    "keep": false,
+    "keepDays": null,
+    "listAuto": false
+  },
+  "choices": {
+    "texts": {
+      "mode": "all",
+      "picked": [],
+      "skipped": [
+        "15662566"
+      ]
+    },
+    "apps": {
+      "mode": "off",
+      "picked": [],
+      "skipped": []
+    }
+  }
+}

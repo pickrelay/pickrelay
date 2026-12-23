@@ -3,6 +3,7 @@ import com.android.build.api.variant.HostTestBuilder
 import io.github.pickrelay.buildlogic.Brand
 import io.github.pickrelay.buildlogic.BuildRecipeListTask
 import io.github.pickrelay.buildlogic.CopyLicenseTextsTask
+import io.github.pickrelay.buildlogic.LicenseList
 import io.github.pickrelay.buildlogic.GenerateBrandResourcesTask
 import io.github.pickrelay.buildlogic.GenerateScreenTextsTask
 import io.github.pickrelay.buildlogic.SealRecipeListTask
@@ -89,6 +90,13 @@ android {
         release {
             // 줄이기 · 서명은 앱을 내놓는 단계에서 정한다. 서명 키는 저장소 밖에 둔다.
             isMinifyEnabled = false
+            // 어느 커밋으로 만들었는지 적는 파일(META-INF/version-control-info.textproto)을 앱에 넣지 않는다.
+            // 그 파일은 소스를 어떻게 받았는지에 따라 달라진다 — git으로 받으면 커밋 번호가, 압축 파일이나
+            // 작업 사본(worktree)에서 만들면 '찾지 못함'이 적힌다(2026-12-23 확인). 같은 소스로 만든 앱은
+            // 글자 하나까지 같아야 하므로 뺀다(docs/구상.md §8). 어느 커밋인지는 릴리스의 태그가 말한다.
+            vcsInfo {
+                include = false
+            }
         }
     }
 
@@ -218,10 +226,13 @@ androidComponents {
 
         // 정보 화면(50)이 보여 주는 라이선스 전문과, 앱에 함께 들어가는 남의 것의 고지(NOTICE). 저장소에 있는 파일을 그대로 넣는다.
         // re2j는 jar에 라이선스 파일이 없고, 공개 접미사 목록은 OkHttp가 넣는다(고지 글은 CopyLicenseTextsTask에 있다).
+        // 라이선스 목록(licenses/list.json)은 이 판에 실제로 들어가는 라이브러리에서 모은다(화면-설계 §57).
+        // 목록이 모르는 라이브러리가 들어오면 빌드가 멈춘다 — build-logic의 LicenseList에 줄을 더한다.
         val licenseTexts = tasks.register<CopyLicenseTextsTask>("copy${taskSuffix}LicenseTexts") {
             apacheLicense.set(rootProject.layout.projectDirectory.file("LICENSE"))
             fontLicense.set(rootProject.layout.projectDirectory.file("third_party/ibm-plex/LICENSE.txt"))
             re2jLicense.set(rootProject.layout.projectDirectory.file("third_party/re2j/LICENSE"))
+            modules.set(variant.runtimeConfiguration.incoming.resolutionResult.rootComponent.map { LicenseList.modulesOf(it) })
         }
         variant.sources.assets?.addGeneratedSourceDirectory(licenseTexts, CopyLicenseTextsTask::getAssetsDir)
 

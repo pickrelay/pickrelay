@@ -149,10 +149,12 @@ private fun MainView(
     val list = recipes.of(country)
     // A list without any recipe (the app always has some) leaves only the way to choose by hand.
     val chosen = list.firstOrNull { it.key == chosenName } ?: list.firstOrNull()
+    // On a new phone: the person chooses the file made on the old one, and screen 21 shows it.
+    val importSettings = rememberImportAction()
 
     PickScaffold(
         topColor = Pick.colors.box,
-        topBar = { MainHero(simCountry = home, onImport = { nav.go(Route.Import) }) },
+        topBar = { MainHero(simCountry = home, onImport = importSettings) },
         bodyPadding = PaddingValues(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 16.dp),
         bodyGap = 18.dp,
         bottomGap = 4.dp,

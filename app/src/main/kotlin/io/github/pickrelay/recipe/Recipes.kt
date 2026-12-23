@@ -17,12 +17,16 @@ class LoadedRule internal constructor(val rule: Rule, internal val pattern: Patt
  * A recipe this app can read, ready to read with.
  *
  * @param json the recipe as it stands in the list, kept so that it can be stored again unchanged
+ * @param kindOfWord which words of the filters of its senders mean money coming in ([Recipes.KIND_IN]) and which money
+ *   going out ([Recipes.KIND_OUT]): the recipe's `kinds`. Reading a text never looks at it; the screen that lists one
+ *   sender's texts by kind does (relay/TextKinds)
  */
 class LoadedRecipe internal constructor(
     val recipe: Recipe,
     val json: JsonObject,
     internal val rules: List<LoadedRule>,
     internal val zone: ZoneId?,
+    val kindOfWord: Map<String, String> = emptyMap(),
 ) {
     val id: String get() = recipe.id
 
@@ -35,6 +39,11 @@ object Recipes {
     const val SCHEMA = 1
     const val TRANSACTION = "transaction.v1"
     const val RAW = "raw.v1"
+
+    /** The kinds a recipe can name words for (`kinds`): money coming in, and money going out. */
+    const val KIND_IN = "in"
+    const val KIND_OUT = "out"
+    private val KINDS = listOf(KIND_IN, KIND_OUT)
 
     /** Fields a rule can never set: the app fills them in, and the institution comes from the rows of the recipe. */
     private val RESERVED = setOf("type", "rule", "ruleVersion", "confidence", "dedupeKey", "extra", "institution")
@@ -192,6 +201,23 @@ object Recipes {
             }
             LoadedRule(rule, pattern, r.institutionCode(rule.institution))
         }
-        return LoadedRecipe(r, json, rules, zone)
+        return LoadedRecipe(r, json, rules, zone, kinds(json))
+    }
+
+    /**
+     * The `kinds` of a recipe: for a word, the kind it stands under. Only the screens use it, so it is read as far as
+     * it can be and never makes a recipe unreadable: the parsers for servers skip the field, and all engines must
+     * agree on which recipes can be read. A word under both kinds counts as the first.
+     */
+    private fun kinds(recipe: JsonObject): Map<String, String> {
+        val kinds = recipe["kinds"] as? JsonObject ?: return emptyMap()
+        val out = LinkedHashMap<String, String>()
+        for (kind in KINDS) {
+            for (word in kinds[kind] as? JsonArray ?: continue) {
+                val text = (word as? JsonPrimitive)?.takeIf { it.isString }?.content ?: continue
+                if (text.isNotEmpty()) out.putIfAbsent(text, kind)
+            }
+        }
+        return out
     }
 }

@@ -12,6 +12,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
+import io.github.pickrelay.recipe.Recipes
 import io.github.pickrelay.ui.kit.PickScaffold
 import io.github.pickrelay.ui.kit.TopBar
 import io.github.pickrelay.ui.kit.Txt
@@ -20,6 +22,9 @@ import io.github.pickrelay.ui.kit.t
 import io.github.pickrelay.ui.theme.Pick
 import io.github.pickrelay.ui.theme.Type
 import io.github.pickrelay.ui.theme.ts
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.IOException
 
 private const val LicenseApacheAsset = "licenses/apache-2.0.txt"
@@ -35,13 +40,30 @@ private const val LicenseOflAsset = "licenses/ofl-1.1.txt"
  */
 internal data class LicenseEntry(val name: String?, val id: String, val title: String, val asset: String)
 
-/** The four the design shows, in its order. The real list will be gathered when the app is built. */
+/** The four the design shows, in its order. The real app shows what it is made of ([realLicenses]). */
 internal val LicenseEntries = listOf(
     LicenseEntry(null, "Apache-2.0", "Apache License 2.0", LicenseApacheAsset),
     LicenseEntry("IBM Plex Sans", "OFL-1.1", "SIL Open Font License 1.1", LicenseOflAsset),
     LicenseEntry("Kotlin", "Apache-2.0", "Apache License 2.0", LicenseApacheAsset),
     LicenseEntry("AndroidX", "Apache-2.0", "Apache License 2.0", LicenseApacheAsset),
 )
+
+private const val LicenseListAsset = "licenses/list.json"
+
+/**
+ * What this very build of the app is made of, and under which licences: the list the build gathered from the
+ * libraries it holds (build-logic LicenseList), the app itself first. Empty when the list cannot be read.
+ */
+internal fun realLicenses(context: Context): List<LicenseEntry> = try {
+    val list = Recipes.json.parseToJsonElement(readLicense(context, LicenseListAsset)) as? JsonArray
+    list.orEmpty().mapNotNull { entry ->
+        val fields = entry as? JsonObject ?: return@mapNotNull null
+        fun text(name: String): String? = (fields[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        LicenseEntry(text("name"), text("id") ?: return@mapNotNull null, text("title") ?: return@mapNotNull null, text("text") ?: return@mapNotNull null)
+    }
+} catch (e: IllegalArgumentException) {
+    emptyList()
+}
 
 private val LicenseTextStyle = ts(13, 400, 1.5)
 
@@ -55,13 +77,14 @@ private const val LicenseFullLine = 56
  * The whole text of one open-source licence, opened from the list on screen 50. The licences ask that their
  * text comes with the app, so it is read from the app itself and needs no internet.
  *
- * @param index which entry of [LicenseEntries]
+ * @param index which entry of the list: of [LicenseEntries] on a stage, of [realLicenses] in the real app
  */
 @Composable
 fun LicenseScreen(index: Int) {
     val nav = LocalNav.current
     val context = LocalContext.current
-    val entry = LicenseEntries.getOrNull(index)
+    val real = LocalWorld.current.live != null
+    val entry = remember(context, real, index) { (if (real) realLicenses(context) else LicenseEntries).getOrNull(index) }
     val paragraphs = remember(context, entry) {
         if (entry == null) emptyList<String>() else licenseParagraphs(readLicense(context, entry.asset))
     }

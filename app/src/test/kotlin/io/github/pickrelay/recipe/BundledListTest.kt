@@ -48,6 +48,8 @@ class BundledListTest {
         // How far contributions got travels with the list: what recipes/list.json tells, and nothing while it tells nothing.
         val told = (source["contributions"] as? JsonObject)?.keys.orEmpty().map { it.toInt() }.toSet()
         assertEquals(told, book.contributions.keys)
+        // So does what it tells about new versions (contracts/list.md §2-2).
+        assertEquals((source["releases"] as? JsonObject)?.keys.orEmpty(), book.releases.keys)
         // Every folder with a recipe is on the list: a recipe that is only in the repository would never reach a phone.
         assertEquals(RepoFiles.recipeFolders.map { it.relativeTo(File(RepoFiles.root, "recipes")).invariantSeparatorsPath }.toSet(), folders.toSet())
     }

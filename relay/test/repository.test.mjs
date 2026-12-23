@@ -12,6 +12,7 @@ import { LABELS, REMOVE_LABEL } from '../src/relay.mjs'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const WORKFLOW = '../../.github/workflows/label-contributions.yml'
+const WORKFLOWS = new URL('../../.github/workflows/', import.meta.url)
 const FORMS = new URL('../../.github/ISSUE_TEMPLATE/', import.meta.url)
 
 /** The script of the workflow's one step: the lines under `run: |`, without their indent. */
@@ -143,6 +144,81 @@ test('the workflow may write to issues and nothing else, and takes the words of 
   ])
   assert.ok(script().includes(`'${MARKER}'`), 'it looks for the first line the app and the relay write')
   assert.ok(script().includes(JSON.stringify({ labels: [LABELS[0]] })))
+})
+
+/** Every workflow of the repository: its file name and its text. */
+function workflows() {
+  return readdirSync(WORKFLOWS)
+    .filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'))
+    .sort()
+    .map((name) => ({ name, text: readFileSync(new URL(name, WORKFLOWS), 'utf8') }))
+}
+
+/** The lines of a workflow that are not a comment, each without what follows a " #". */
+const lines = (text) => text.split('\n').filter((line) => !/^\s*#/.test(line))
+
+test('every workflow says what it may do, and none runs with more than the event of a stranger should get', () => {
+  const found = workflows()
+  assert.deepEqual(found.map((w) => w.name), ['checks.yml', 'label-contributions.yml'], 'a new workflow is looked at here first')
+  for (const { name, text } of found) {
+    const code = lines(text).join('\n')
+    // Without this line a workflow gets whatever the repository's settings give.
+    assert.match(code, /^permissions:\n( {2}[a-z-]+: (read|write)\n)+/m, `${name} names its permissions at the top`)
+    // These two run with the repository's own rights on code or words a stranger sent.
+    assert.ok(!code.includes('pull_request_target') && !code.includes('workflow_run'), name)
+    assert.ok(!/\bsecrets\./.test(code), `${name} is handed no secret`)
+  }
+})
+
+test('code of others is used only by the number of its commit, never by a name that can be moved', () => {
+  let used = 0
+  for (const { name, text } of workflows()) {
+    for (const line of lines(text)) {
+      if (!/^\s*(- )?uses:/.test(line)) continue
+      used++
+      // A tag such as v7 can be pointed at other code later; a commit cannot. The tag stays beside it for people.
+      assert.match(line, /^\s*(- )?uses: [A-Za-z0-9_.-]+\/[A-Za-z0-9_.\/-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, `${name}: ${line.trim()}`)
+    }
+  }
+  assert.ok(used >= 5, 'the checks use actions')
+})
+
+test('the checks only read: they run the code of a pull request without a right to write and without the token', () => {
+  const text = readFileSync(new URL('checks.yml', WORKFLOWS), 'utf8')
+  const code = lines(text).join('\n')
+  assert.match(code, /^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n/m)
+  assert.match(code, /^permissions:\n {2}contents: read\n\n/m)
+  assert.equal([...code.matchAll(/permissions:/g)].length, 1, 'no job asks for more')
+  // The token GitHub hands to a checkout is not left in the folder the tests run in.
+  const checkouts = [...code.matchAll(/uses: actions\/checkout@[0-9a-f]{40}[^\n]*\n {8}with:\n {10}persist-credentials: false\n/g)].length
+  assert.equal(checkouts, [...code.matchAll(/uses: actions\/checkout@/g)].length)
+  assert.equal(checkouts, 3)
+  // Nothing a stranger can write (a title, a branch name) is put into a command line.
+  for (const line of lines(text)) {
+    if (/\$\{\{/.test(line)) assert.match(line, /\$\{\{ (matrix\.(node|python)( != '18')?|github\.ref) \}\}/, line.trim())
+  }
+  // What a person runs by hand is what runs here (docs/이어서-개발하기.md §1).
+  for (const task of ['testDirectDefaultDebugUnitTest', 'testPlayDefaultDebugUnitTest', ':contracts:test', ':build-logic:test', ':app:assembleDirectDefaultDebug', ':app:assemblePlayDefaultDebug']) {
+    assert.ok(code.includes(task), task)
+  }
+  for (const folder of ['parsers/js', 'receivers/google-sheets', 'relay', 'tools/status-table', 'parsers/python']) {
+    assert.ok(code.includes(`working-directory: ${folder}\n`), folder)
+  }
+})
+
+test('the checks try the versions the packages say they run on', () => {
+  const code = lines(readFileSync(new URL('checks.yml', WORKFLOWS), 'utf8')).join('\n')
+  const list = (key) => code.match(new RegExp(`\\n {8}${key}: \\[([^\\]]*)\\]\\n`))[1].split(',').map((v) => v.trim().replace(/'/g, ''))
+  const least = (range) => range.match(/^>=(\d+(\.\d+)?)$/)[1]
+  const parser = JSON.parse(read('../../parsers/js/package.json'))
+  const relay = JSON.parse(read('../package.json'))
+  const node = list('node')
+  assert.equal(node[0], least(parser.engines.node), 'the oldest Node.js the parser names is tried')
+  assert.ok(node.includes(least(relay.engines.node)), 'the oldest Node.js the relay names is tried')
+  // The folders that need more than the oldest one are skipped on it, and only on it.
+  assert.equal([...code.matchAll(/if: \$\{\{ matrix\.node != '18' \}\}/g)].length, 3)
+  const python = read('../../parsers/python/pyproject.toml').match(/^requires-python = ">=(\d+\.\d+)"$/m)[1]
+  assert.equal(list('python')[0], python, 'the oldest Python the parser names is tried')
 })
 
 /** The top of an issue form: its keys that stand at the start of a line. */

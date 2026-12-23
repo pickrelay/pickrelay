@@ -36,11 +36,18 @@ sealed interface Sorted {
  * - What only a recipe brought, and the recipe does not want (an ad from the bank's number), is not sent.
  *
  * An app the person sends only some titles of (screen 9) is asked first: another title is not sent, whoever chose
- * the app.
+ * the app. So is a sender the person sends only some kinds of texts of (screen 14, [TextKinds]): another kind is not
+ * sent, and a kind that is switched on goes also when no recipe wants it.
  */
 object Sorting {
     fun text(settings: Settings, book: Book?, from: String?, body: String, receivedAt: Long): Sorted {
         val m = Incoming(Channel.SMS, from, null, null, body, receivedAt)
+        val kinds = from?.let(settings::kindsOf)
+        if (kinds != null) {
+            if (TextKinds.of(TextKinds.known(settings, book, from), body) !in kinds) return Sorted.NotKind
+            // The person switched this kind on: a recipe in use reads it when it can, else it goes as it arrived.
+            return byRecipe(settings, book, m, hidden = false) ?: Sorted.ByHand
+        }
         return byRecipe(settings, book, m, hidden = false)
             ?: if (Chooser.textByHand(settings, from.orEmpty())) Sorted.ByHand else Sorted.NotKind
     }

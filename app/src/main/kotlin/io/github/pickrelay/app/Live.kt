@@ -7,6 +7,7 @@ import io.github.pickrelay.core.L
 import io.github.pickrelay.edition.EditionParts
 import io.github.pickrelay.give.GivenList
 import io.github.pickrelay.give.Giver
+import io.github.pickrelay.move.Mover
 import io.github.pickrelay.notify.AppNameList
 import io.github.pickrelay.permission.AccessLog
 import io.github.pickrelay.recipe.ListWorker
@@ -268,6 +269,11 @@ class Live(context: Context, tester: TestSend? = null) {
         SendWorker.enqueueNow(app)
         Beat.arm(app)
     }
+
+    // ── moving to another phone ──
+
+    /** Puts what the person chose into a settings file, and makes this phone go by one (screens 20 · 21). */
+    val mover: Mover by lazy { Mover(relay = { relay }, readsTexts = Edition.readsTexts, wake = ::sendNow) }
 
     // ── what was read, kept and sent ──
 

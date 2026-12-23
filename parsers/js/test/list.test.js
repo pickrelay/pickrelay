@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const signed = require("../lib/signed.js");
 const { RecipeBook } = require("../index.js");
 const repo = require("../support/repo.js");
@@ -39,6 +40,39 @@ test("the list that comes with the package is the one of recipes/", () => {
   assert.equal(book.published, info.published);
   assert.equal(book.recipes.length, info.recipes.length, "every recipe of the list is one this parser reads");
   assert.equal(RecipeBook.bundled(), book, "read once");
+});
+
+test("the package names both its licences: Apache-2.0 for the code, CC0-1.0 for the recipe list inside it", () => {
+  assert.equal(repo.json("parsers/js/package.json").license, "(Apache-2.0 AND CC0-1.0)");
+  const python = /^license = "([^"]+)"$/m.exec(repo.text("parsers/python/pyproject.toml"));
+  assert.equal(python && python[1], "Apache-2.0 AND CC0-1.0", "the Python package says the same");
+  // Every rule of the list is CC0-1.0 today (recipes/README.md). A rule taken from another project comes under the
+  // licence of that project: then both packages have to name that licence and carry what it asks for (a copyright
+  // line, the text of the licence). This is where that is noticed.
+  let rules = 0;
+  for (const recipe of JSON.parse(repo.text("parsers/js/recipe-list.json")).recipes) {
+    for (const rule of recipe.parse) {
+      rules++;
+      assert.equal(rule.license, "CC0-1.0", recipe.id + " / " + rule.id);
+    }
+  }
+  assert.ok(rules >= 8, "the rules of the bank recipe are in the list");
+});
+
+test("the texts of both licences come with the package, letter for letter", () => {
+  // CC0 1.0 Universal as Creative Commons publishes it (creativecommons.org/publicdomain/zero/1.0/legalcode.txt,
+  // taken 2026-12-23). The text of a licence is never edited: not a word, not a line break.
+  const cc0 = repo.bytes("recipes/LICENSE");
+  assert.equal(cc0.length, 7048);
+  assert.equal(
+    crypto.createHash("sha256").update(cc0).digest("hex"),
+    "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+    "recipes/LICENSE is not the text Creative Commons publishes",
+  );
+  assert.ok(repo.bytes("parsers/js/LICENSE-CC0").equals(cc0), "parsers/js/LICENSE-CC0 is recipes/LICENSE");
+  assert.ok(repo.bytes("parsers/js/LICENSE").equals(repo.bytes("LICENSE")), "parsers/js/LICENSE is the LICENSE of the repository");
+  // npm always puts LICENSE into the package; the other one has to be named.
+  assert.ok(repo.json("parsers/js/package.json").files.includes("LICENSE-CC0"));
 });
 
 test("downloaded files are taken or refused as the contract says", () => {

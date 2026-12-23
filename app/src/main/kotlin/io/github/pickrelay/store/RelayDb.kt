@@ -45,8 +45,8 @@ enum class LogResult { SENT, WAITING, NOT_SENT }
  *   can no longer be read on this phone
  * @param reason why it was not sent (relay/Skip), when [result] is [LogResult.NOT_SENT]
  * @param recipe the id of the recipe that read it; null when the person chose the sender or app by hand. It is stored
- *   as a keyed digest, only to count what a recipe sent ([RelayDb.sentByRecipe]), and never comes back: a line that is
- *   read has null here.
+ *   as a keyed digest, only to count what a recipe sent ([RelayDb.sentByRecipe]), and does not come back: a line that
+ *   is read has null here, but in [RelayDb.wholeLog], which is told the ids to look for.
  * @param details what a rule took out of the text was sent
  * @param original the text as it arrived was sent
  */
@@ -504,6 +504,29 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
     }
 
     /**
+     * Every line that [recentLog] would list, the oldest first, for a settings file (move/Mover). Here a line also
+     * tells which recipe read it, when that is one of [recipes]: the log stores only a digest of the id, so the ids
+     * to look for must be given.
+     */
+    fun wholeLog(recipes: Collection<String>): List<LogRow> {
+        val byDigest = recipes.associateBy { recipeDigest(it) }
+        val rows = synchronized(this) {
+            readableDatabase.rawQuery(
+                "SELECT id, at, via, label, result, reason, redacted, event_id, attempts, next_at, sent_at, took_ms, error, parts, recipe FROM log WHERE cleared = 0 ORDER BY at, id",
+                null,
+            ).use { c -> c.all { logRow(it).copy(recipe = it.getStringOrNull(14)?.let(byDigest::get)) } }
+        }
+        return rows.map { it.copy(label = box.unwrapString(it.label).orEmpty()) }
+    }
+
+    /** Lines of another phone's log, brought by a settings file: added as they are, all of them or none. */
+    fun addLogs(rows: List<LogRow>) {
+        if (rows.isEmpty()) return
+        val ready = rows.map { Triple(it, box.wrapString(it.label), it.recipe?.let(::recipeDigest)) }
+        inOneStep<Unit> { db -> for ((row, label, recipe) in ready) insertLog(db, row, label, recipe) }
+    }
+
+    /**
      * Deletes the log ("delete all" on the history), but the lines of what still waits: those keep trying and stay
      * listed (design §37, §60).
      *
@@ -547,6 +570,19 @@ class RelayDb(context: Context, private val box: SecretBox, name: String? = NAME
         val stored = storedApp(app)
         val nkey = key?.let { keyDigest(app, it) }
         return synchronized(this) { insertKept(writableDatabase, stored, nkey, KeepLook(at, words, redacted, ongoing)) }.also { changed() }
+    }
+
+    /**
+     * Kept notifications of another phone, brought by a settings file (move/Mover): added as they are, all of them or
+     * none. They have no notification key: nothing on this phone will ever replace them.
+     *
+     * @param rows the app of each, and its words wrapped by the caller
+     */
+    fun addKept(rows: List<Pair<String, KeepLook>>) {
+        if (rows.isEmpty()) return
+        val apps = HashMap<String, StoredApp>()
+        val ready = rows.map { (app, look) -> apps.getOrPut(app) { storedApp(app) } to look }
+        inOneStep<Unit> { db -> for ((app, look) in ready) insertKept(db, app, null, look) }
     }
 
     /**

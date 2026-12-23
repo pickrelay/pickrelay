@@ -24,12 +24,14 @@ import java.util.Base64
  * @param version the number of the list they come from
  * @param published the day the maintainer checked that list
  * @param contributions how far contributed formats got, by the number of their issue
+ * @param releases the newest version of the apps that read the list, by application id
  */
 class Book(
     val version: Int,
     val published: LocalDate,
     val recipes: List<LoadedRecipe>,
     val contributions: Map<Int, ContributionState> = emptyMap(),
+    val releases: Map<String, Release> = emptyMap(),
 ) {
     private val byId: Map<String, LoadedRecipe> = recipes.associateBy { it.id }
 
@@ -88,6 +90,12 @@ class RecipeBook(private val bundled: () -> ByteArray, private val file: File, p
         Taken.NEW
     }
 
+    /**
+     * What a file that was downloaded just now holds, without taking it into use: the list when it is signed by the
+     * maintainer, else null. For reading what a list says while the list in use stays as it is.
+     */
+    fun peek(downloaded: ByteArray): RecipeList? = ListSignature.open(downloaded, publicKeys)?.let(RecipeList::parse)
+
     private fun load(): Book {
         val own = checkNotNull(RecipeList.parse(bundled())) { "the recipe list built into the app cannot be read" }
         val stored = stored()
@@ -108,7 +116,7 @@ class RecipeBook(private val bundled: () -> ByteArray, private val file: File, p
             byId.getValue(id).sortedByDescending { Recipes.schemaOf(it) ?: 0 }.firstNotNullOfOrNull { Recipes.load(it) }
                 ?: kept[id]?.let { Recipes.load(it) }?.takeIf { it.id == id }
         }
-        return Book(list.version, list.published, recipes, list.contributions)
+        return Book(list.version, list.published, recipes, list.contributions, list.releases)
     }
 
     /** For every id of [list] that this app cannot read there: the copy in use until now, to go on with. */

@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.List;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -34,11 +35,14 @@ public class CopyLicenseTextsTaskTest {
     @Test
     public void theAppCarriesEveryTextAsItIs() throws IOException {
         File assets = new File(temp.getRoot(), "assets");
-        CopyLicenseTextsTask.write(assets, file("LICENSE", "apache\n"), file("OFL.txt", "ofl\n"), file("RE2J", "re2j\n"));
+        CopyLicenseTextsTask.write(assets, file("LICENSE", "apache\n"), file("OFL.txt", "ofl\n"), file("RE2J", "re2j\n"),
+                List.of("com.squareup.okhttp3:okhttp", "com.google.re2j:re2j"));
         File dir = new File(assets, "licenses");
         String[] names = dir.list();
         Arrays.sort(names);
-        assertArrayEquals(new String[] {"apache-2.0.txt", "ofl-1.1.txt", "publicsuffix.txt", "re2j.txt"}, names);
+        assertArrayEquals(new String[] {"apache-2.0.txt", "list.json", "ofl-1.1.txt", "publicsuffix.txt", "re2j.txt"}, names);
+        // The list goes with the texts, and every line of it names one of them.
+        assertEquals(LicenseList.json(List.of("com.squareup.okhttp3:okhttp", "com.google.re2j:re2j")), read(new File(dir, "list.json")));
         assertEquals("apache\n", read(new File(dir, "apache-2.0.txt")));
         assertEquals("ofl\n", read(new File(dir, "ofl-1.1.txt")));
         assertEquals("re2j\n", read(new File(dir, "re2j.txt")));

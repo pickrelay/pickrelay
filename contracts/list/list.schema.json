@@ -89,6 +89,42 @@
           }
         ]
       }
+    },
+    "releases": {
+      "description": "The newest version of each app that reads this list (contracts/list.md §2-2): the application id of the app to that version. An app looks only at the entry of its own id, and tells the person of a new version when `code` is higher than its own version code. It only tells: it never downloads or installs anything, and the address a new version is fetched from is written in the app (brand.json), never here. Left out while no version is announced. A reader skips an entry it cannot read, and looks at nothing else in an entry.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["version", "code"],
+        "properties": {
+          "version": {
+            "description": "The version as people read it, such as 1.1.0. Shown to the person as it is.",
+            "type": "string",
+            "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]{0,31}$"
+          },
+          "code": {
+            "description": "The version code of that version (Android's versionCode): what an app compares with its own.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "notes": {
+            "description": "One line about what changed, by language (en, ko, …). Shown under the version. A reader shows the line of the person's language, else the English one.",
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]*$"
+            }
+          }
+        }
+      }
     }
   }
 }

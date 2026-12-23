@@ -1,0 +1,587 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pickrelay:contract:settings:1",
+  "title": "PickRelay settings file, settings.v1",
+  "description": "What \"export settings\" writes and \"import settings\" reads: what a person chose on one phone, to be used on another. The person ticks what goes into the file, so every part but `type` and `made` may be missing; a missing part changes nothing on the phone that reads the file. Readers skip fields they do not know. The file is plain text: `secrets` holds the server's key as it is, and whoever has the file can send as that phone. How the app reads a file is in contracts/settings.md; this schema catches the common mistakes.",
+  "type": "object",
+  "required": [
+    "type",
+    "made"
+  ],
+  "dependentRequired": {
+    "secrets": [
+      "destination"
+    ]
+  },
+  "allOf": [
+    {
+      "description": "A key belongs to an address that signs what it sends.",
+      "if": {
+        "required": [
+          "secrets"
+        ],
+        "properties": {
+          "secrets": {
+            "required": [
+              "key"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "destination": {
+            "required": [
+              "signed"
+            ],
+            "properties": {
+              "signed": {
+                "const": true
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "type": {
+      "description": "The shape and its version.",
+      "const": "settings.v1"
+    },
+    "made": {
+      "description": "When the file was made: ISO-8601 in UTC, to the second.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z$"
+    },
+    "app": {
+      "description": "The app that made the file. For people who read the file; a reader does not use it.",
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "edition"
+      ],
+      "properties": {
+        "id": {
+          "description": "Its package name.",
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "edition": {
+          "description": "direct: reads texts and app notifications. play: app notifications only.",
+          "type": "string"
+        }
+      }
+    },
+    "options": {
+      "description": "Small settings without a row of their own on the screen. The app always writes them.",
+      "type": "object",
+      "properties": {
+        "keep": {
+          "description": "App notifications are kept on the phone.",
+          "type": "boolean"
+        },
+        "keepDays": {
+          "description": "For how many days; null keeps them until the person deletes them.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            }
+          ]
+        },
+        "listAuto": {
+          "description": "A newer recipe list is downloaded by itself.",
+          "type": "boolean"
+        }
+      }
+    },
+    "choices": {
+      "description": "The senders and apps chosen by hand.",
+      "type": "object",
+      "properties": {
+        "texts": {
+          "description": "Text messages, by sender as the phone shows it. The edition that reads no texts writes mode off, and leaves this out when it reads a file.",
+          "$ref": "#/$defs/reading"
+        },
+        "apps": {
+          "description": "App notifications, by package name.",
+          "$ref": "#/$defs/reading"
+        }
+      }
+    },
+    "recipes": {
+      "description": "The recipes in use, in the order of the person's list. A reader takes a recipe only as far as its own recipe list has it.",
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "$ref": "#/$defs/recipe"
+      }
+    },
+    "onlyTitles": {
+      "description": "For an app (its package name), the titles whose notifications are sent; an empty list sends nothing of the app until titles are chosen. Written for the apps of `choices` and of `recipes`, whichever is in the file.",
+      "type": "object",
+      "maxProperties": 100000,
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "maxItems": 100000,
+        "items": {
+          "$ref": "#/$defs/words"
+        }
+      }
+    },
+    "onlyKinds": {
+      "description": "For a sender, the kinds of its texts that are sent (\"send only these texts\"): `in` (money coming in), `out` (money going out), `code` (one-time codes), `other` (every other text), or `word:` followed by a word a recipe looks for in that sender's texts. Written for the senders of `choices` and of `recipes`, whichever is in the file. A sender is named only with at least one kind: a sender of which nothing is sent is not chosen at all.",
+      "type": "object",
+      "maxProperties": 100000,
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100000,
+        "items": {
+          "$ref": "#/$defs/name"
+        }
+      }
+    },
+    "destination": {
+      "description": "The person's server, without anything secret. The address is written as the person entered it.",
+      "type": "object",
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^[hH][tT][tT][pP][sS]?://[^\\s\\u0000-\\u001f\\u007f]+$"
+        },
+        "signed": {
+          "description": "The phone signs what it sends with a secret key (contracts/signing.md). The key is in `secrets.key`, when the file has it.",
+          "type": "boolean"
+        },
+        "headers": {
+          "description": "The names of the headers sent with everything. Their values are in `secrets.headers`, when the file has them.",
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/headerName"
+          }
+        }
+      }
+    },
+    "secrets": {
+      "description": "What is secret of `destination`. Left out when the person did not tick it: the phone that reads the file then sends nothing until they are entered again.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "description": "The secret key; null when the address does not sign.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8192
+            }
+          ]
+        },
+        "headers": {
+          "description": "The value of each header of `destination.headers`, by its name.",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/headerName"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192,
+            "pattern": "^[^\\u0000-\\u0008\\u000a-\\u001f\\u007f]*$"
+          }
+        }
+      }
+    },
+    "contributions": {
+      "description": "The formats the person contributed (contracts/contribution.md), as the phone remembers them, the newest first.",
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "$ref": "#/$defs/contribution"
+      }
+    },
+    "saved": {
+      "description": "What is not a setting: kept notifications and the history. Left out unless the person ticks it.",
+      "type": "object",
+      "properties": {
+        "notifications": {
+          "description": "Kept app notifications, the oldest first.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/kept"
+          }
+        },
+        "history": {
+          "description": "The lines of the history, the oldest first. Never the words of a text or a notification.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "description": "A sender, a package name, or the id of a recipe or of one of its rows.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "pattern": "\\S"
+    },
+    "names": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "$ref": "#/$defs/name"
+      }
+    },
+    "words": {
+      "type": "string",
+      "maxLength": 200000
+    },
+    "time": {
+      "description": "Milliseconds since 1970-01-01T00:00:00Z.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "headerName": {
+      "description": "An HTTP header name, as the person entered it; one ':' at its end is not part of the name.",
+      "type": "string",
+      "maxLength": 1000,
+      "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+:?$"
+    },
+    "reading": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "description": "off: none. picked: only the ones in `picked`. all: all but the ones in `skipped`.",
+          "enum": [
+            "off",
+            "picked",
+            "all"
+          ]
+        },
+        "picked": {
+          "$ref": "#/$defs/names"
+        },
+        "skipped": {
+          "$ref": "#/$defs/names"
+        }
+      }
+    },
+    "recipe": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "not": {
+        "description": "One of the two is always sent.",
+        "required": [
+          "details",
+          "original"
+        ],
+        "properties": {
+          "details": {
+            "const": false
+          },
+          "original": {
+            "const": false
+          }
+        }
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/name"
+        },
+        "rows": {
+          "description": "The chosen rows (banks); null for all of them.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/names"
+            }
+          ]
+        },
+        "way": {
+          "description": "Read by texts and app notifications, by texts only, or by app notifications only.",
+          "enum": [
+            "both",
+            "texts",
+            "apps"
+          ]
+        },
+        "senders": {
+          "description": "The senders of the recipe whose texts are read.",
+          "$ref": "#/$defs/names"
+        },
+        "apps": {
+          "description": "The apps of the recipe whose notifications are read, by package name.",
+          "$ref": "#/$defs/names"
+        },
+        "declined": {
+          "description": "The senders and apps of the recipe the person said no to: they are not asked about again.",
+          "type": "object",
+          "properties": {
+            "senders": {
+              "$ref": "#/$defs/names"
+            },
+            "apps": {
+              "$ref": "#/$defs/names"
+            }
+          }
+        },
+        "details": {
+          "description": "What a rule took out of the text is sent.",
+          "type": "boolean"
+        },
+        "original": {
+          "description": "The text as it arrived is sent.",
+          "type": "boolean"
+        },
+        "once": {
+          "description": "The same transaction that comes as a text and as an app notification is sent once.",
+          "type": "boolean"
+        }
+      }
+    },
+    "contribution": {
+      "type": "object",
+      "required": [
+        "issue",
+        "at",
+        "app",
+        "name",
+        "text",
+        "secret"
+      ],
+      "properties": {
+        "issue": {
+          "description": "The number of the public issue.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "at": {
+          "$ref": "#/$defs/time"
+        },
+        "app": {
+          "$ref": "#/$defs/name"
+        },
+        "name": {
+          "description": "The app's name as it was posted.",
+          "$ref": "#/$defs/words"
+        },
+        "title": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/words"
+            }
+          ]
+        },
+        "text": {
+          "description": "The words as they were posted (already masked).",
+          "$ref": "#/$defs/words"
+        },
+        "named": {
+          "description": "It was posted under the person's own GitHub name.",
+          "type": "boolean"
+        },
+        "secret": {
+          "description": "The removal secret (contracts/contribution.md §6): whoever has it can ask for the removal.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{43}$"
+        },
+        "removalAsked": {
+          "type": "boolean"
+        },
+        "gone": {
+          "description": "A maintainer already deleted the issue.",
+          "type": "boolean"
+        },
+        "source": {
+          "description": "When the phone got the notification it was made from; null when that is not known.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/time"
+            }
+          ]
+        }
+      }
+    },
+    "kept": {
+      "type": "object",
+      "required": [
+        "app",
+        "at"
+      ],
+      "properties": {
+        "app": {
+          "$ref": "#/$defs/name"
+        },
+        "at": {
+          "$ref": "#/$defs/time"
+        },
+        "title": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/words"
+            }
+          ]
+        },
+        "text": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/words"
+            }
+          ]
+        },
+        "chat": {
+          "description": "It came from a chat.",
+          "type": "boolean"
+        },
+        "hidden": {
+          "description": "Android hid its words.",
+          "type": "boolean"
+        },
+        "ongoing": {
+          "description": "It kept changing (music, a download); this is its last look.",
+          "type": "boolean"
+        }
+      }
+    },
+    "line": {
+      "type": "object",
+      "required": [
+        "at",
+        "via",
+        "from",
+        "result"
+      ],
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/time"
+        },
+        "via": {
+          "enum": [
+            "text",
+            "app"
+          ]
+        },
+        "from": {
+          "description": "The sender of a text (empty when it had none) or the package name of an app.",
+          "type": "string",
+          "maxLength": 1000
+        },
+        "result": {
+          "description": "What still waited to be sent is not written.",
+          "enum": [
+            "sent",
+            "not_sent"
+          ]
+        },
+        "reason": {
+          "description": "Why it was not sent: not_sender, not_app, hidden, no_destination, not_kind, duplicate, unreadable. A reader shows nothing for one it does not know.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "maxLength": 1000
+            }
+          ]
+        },
+        "hidden": {
+          "description": "Android hid its words.",
+          "type": "boolean"
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sentAt": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/time"
+            }
+          ]
+        },
+        "tookMs": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        },
+        "recipe": {
+          "description": "The id of the recipe that read it; null when it was chosen by hand, or the recipe is no longer in use.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/name"
+            }
+          ]
+        },
+        "details": {
+          "description": "What a rule took out of it was sent.",
+          "type": "boolean"
+        },
+        "original": {
+          "description": "It was sent as it arrived.",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

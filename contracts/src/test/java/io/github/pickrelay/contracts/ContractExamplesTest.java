@@ -40,7 +40,7 @@ import org.junit.runners.Parameterized.Parameters;
 @RunWith(Parameterized.class)
 public class ContractExamplesTest {
     private static final String DIALECT = "https://json-schema.org/draft/2020-12/schema";
-    private static final List<String> CONTRACTS = List.of("event", "recipe", "recipe-tests", "list", "brand", "contribution");
+    private static final List<String> CONTRACTS = List.of("event", "recipe", "recipe-tests", "list", "brand", "contribution", "settings");
 
     private static final ObjectMapper JSON = new ObjectMapper()
             .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)

@@ -111,6 +111,11 @@ python3 -m unittest discover -s tests
 
 저장소 안에서만 돈다 — `recipes/`와 `contracts/`의 파일을 읽는다. 깔지 않고 `src/`의 코드를 바로 읽는다.
 
+## 라이선스
+
+코드는 Apache-2.0(`LICENSE`). 꾸러미에 든 레시피 목록(`recipe-list.json`)은 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)이다(`LICENSE-CC0`) —
+누구나 조건 없이 쓸 수 있다. 목록 안의 규칙이 다른 라이선스를 적고 있으면(`license`) 그 규칙은 그 라이선스를 따른다. 지금은 그런 규칙이 없다.
+
 ## In English
 
 `pickrelay-parser` reads the texts and app notifications that the PickRelay app passes on to your server, with the
@@ -131,3 +136,6 @@ else:
 
 `RecipeBook.bundled()` is the recipe list that came with the package; `RecipeBook.from_signed_list(file, public_keys)`
 takes a downloaded list only when the maintainer's signature fits. The package never goes online itself.
+
+The code is under Apache-2.0 (`LICENSE`). The recipe list that comes with the package (`recipe-list.json`) is under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (`LICENSE-CC0`): anyone may use it for anything, without asking and without naming the source.

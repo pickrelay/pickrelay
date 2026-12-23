@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "version": 4,
+  "published": "2026-12-23",
+  "recipes": [],
+  "releases": {
+    "PickRelay": {
+      "version": "1.1.0",
+      "code": 2
+    }
+  }
+}

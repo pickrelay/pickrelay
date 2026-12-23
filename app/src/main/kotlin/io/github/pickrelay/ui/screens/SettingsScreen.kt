@@ -44,6 +44,7 @@ import io.github.pickrelay.app.Prefs
 import io.github.pickrelay.app.Route
 import io.github.pickrelay.app.ThemeChoice
 import io.github.pickrelay.app.givenNow
+import io.github.pickrelay.app.newerVersionNow
 import io.github.pickrelay.app.rememberAllowed
 import io.github.pickrelay.app.settingsNow
 import io.github.pickrelay.edition.EditionParts
@@ -146,6 +147,7 @@ fun SettingsScreen() {
     val live = world.live
     val context = LocalContext.current
     val locale = currentLocale
+    val importSettings = rememberImportAction()
     val settings = live?.settingsNow()
     val allowed = rememberAllowed(live)
     val askTexts = rememberPermissionGrantAction(EditionParts.textPermissions)
@@ -381,7 +383,7 @@ fun SettingsScreen() {
                 SettingsRow(label = t(R.string.settings_connections), value = places, stacked = stacked, onClick = { nav.go(Route.Connections) })
                 SettingsRow(label = t(R.string.settings_export), value = exportWhy, stacked = stacked, onClick = { nav.go(Route.Export) })
                 // The real app lets the person choose a file first.
-                SettingsRow(label = t(R.string.settings_import), value = null, stacked = stacked, onClick = { nav.go(Route.Import) })
+                SettingsRow(label = t(R.string.settings_import), value = null, stacked = stacked, onClick = importSettings)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -450,7 +452,13 @@ fun SettingsScreen() {
             BrandIcon(44.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Txt(t(R.string.app_name), style = SettingsLabelStyle)
-                Txt(t(R.string.settings_version, "version" to BuildConfig.VERSION_NAME), style = Type.note, color = Pick.colors.sub)
+                // A newer version takes the place of the version (design §54): told here and on "about", nowhere else.
+                val newer = live?.newerVersionNow()
+                Txt(
+                    if (newer != null) t(R.string.about_new, "version" to newer) else t(R.string.settings_version, "version" to BuildConfig.VERSION_NAME),
+                    style = Type.note,
+                    color = Pick.colors.sub,
+                )
             }
             ForwardChevron()
         }

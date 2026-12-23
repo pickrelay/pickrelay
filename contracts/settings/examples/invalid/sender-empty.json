@@ -1,0 +1,166 @@
+{
+  "type": "settings.v1",
+  "made": "2026-12-23T09:12:00Z",
+  "app": {
+    "id": "io.github.pickrelay",
+    "version": "0.1.0",
+    "edition": "direct"
+  },
+  "options": {
+    "keep": true,
+    "keepDays": 7,
+    "listAuto": true
+  },
+  "choices": {
+    "texts": {
+      "mode": "picked",
+      "picked": [
+        ""
+      ],
+      "skipped": []
+    },
+    "apps": {
+      "mode": "picked",
+      "picked": [
+        "com.wooricard.smartapp"
+      ],
+      "skipped": []
+    }
+  },
+  "recipes": [
+    {
+      "id": "kr.bank.transactions",
+      "rows": [
+        "nh",
+        "kb"
+      ],
+      "way": "both",
+      "senders": [
+        "15882100",
+        "15889999",
+        "16449999"
+      ],
+      "apps": [
+        "nh.smart.banking",
+        "com.kbstar.kbbank"
+      ],
+      "declined": {
+        "senders": [],
+        "apps": [
+          "com.nonghyup.nhallonebank"
+        ]
+      },
+      "details": true,
+      "original": true,
+      "once": true
+    },
+    {
+      "id": "global.messenger.chat",
+      "rows": null,
+      "way": "apps",
+      "senders": [],
+      "apps": [
+        "com.kakao.talk"
+      ],
+      "declined": {
+        "senders": [],
+        "apps": []
+      },
+      "details": true,
+      "original": true,
+      "once": true
+    }
+  ],
+  "onlyTitles": {
+    "com.kakao.talk": [
+      "가족"
+    ]
+  },
+  "destination": {
+    "url": "https://hooks.example.com/pickrelay",
+    "signed": true,
+    "headers": [
+      "Authorization",
+      "X-Shop"
+    ]
+  },
+  "secrets": {
+    "key": "k7Qm 2xLd 9RtA c4Zs",
+    "headers": {
+      "Authorization": "Bearer made-up-token-1",
+      "X-Shop": "12"
+    }
+  },
+  "contributions": [
+    {
+      "issue": 128,
+      "at": 1798015200000,
+      "app": "com.nonghyup.nhallonebank",
+      "name": "NH올원뱅크",
+      "title": "입금",
+      "text": "입금 58,214원 ○○○ 잔액 901,337원",
+      "named": false,
+      "secret": "Zm9yLWFuLWV4YW1wbGUtb25seS1ub3QtYS1yZWFsLW9",
+      "removalAsked": false,
+      "gone": false,
+      "source": 1798014660000
+    }
+  ],
+  "saved": {
+    "notifications": [
+      {
+        "app": "com.wooricard.smartapp",
+        "at": 1798009500000,
+        "title": "결제 알림",
+        "text": "12,300원 결제",
+        "chat": false,
+        "hidden": false,
+        "ongoing": false
+      }
+    ],
+    "history": [
+      {
+        "at": 1798009500000,
+        "via": "app",
+        "from": "com.wooricard.smartapp",
+        "result": "sent",
+        "reason": null,
+        "hidden": false,
+        "attempts": 1,
+        "sentAt": 1798009501000,
+        "tookMs": 412,
+        "recipe": null,
+        "details": false,
+        "original": true
+      },
+      {
+        "at": 1798012920000,
+        "via": "text",
+        "from": "15889999",
+        "result": "sent",
+        "reason": null,
+        "hidden": false,
+        "attempts": 1,
+        "sentAt": 1798012922000,
+        "tookMs": 388,
+        "recipe": "kr.bank.transactions",
+        "details": true,
+        "original": true
+      },
+      {
+        "at": 1798014000000,
+        "via": "text",
+        "from": "15889999",
+        "result": "not_sent",
+        "reason": "not_kind",
+        "hidden": false,
+        "attempts": 0,
+        "sentAt": null,
+        "tookMs": null,
+        "recipe": null,
+        "details": false,
+        "original": true
+      }
+    ]
+  }
+}

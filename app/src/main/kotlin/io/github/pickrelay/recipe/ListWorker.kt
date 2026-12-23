@@ -9,6 +9,7 @@ import androidx.work.WorkerParameters
 import io.github.pickrelay.alive.Alive
 import io.github.pickrelay.app.Relay
 import io.github.pickrelay.core.L
+import io.github.pickrelay.edition.EditionParts
 import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.store.JsonFile
 import io.github.pickrelay.work.networkConnected
@@ -41,6 +42,8 @@ class ListWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             L.i(TAG) { "the daily list: $end" }
             // The new list may read less than the one before: what the person chose is made to fit it at once.
             if (end == End.NEW) relay.settleRecipes()
+            // A list signed by the maintainer came: the list in use now says what the newest version of the app is.
+            if (end == End.NEW || end == End.NOT_NEWER) EditionParts.listCame(app, System.currentTimeMillis())
             // Booked although it should not be (the settings were changed while nothing followed them): it stops.
             if (end == End.OFF) WorkManager.getInstance(app).cancelUniqueWork(NAME)
         } catch (e: CancellationException) {

@@ -1,0 +1,82 @@
+{
+  "address-with-space.json": [
+    "/destination/url pattern"
+  ],
+  "address-without-http.json": [
+    "/destination/url pattern"
+  ],
+  "contribution-secret-too-short.json": [
+    "/contributions/0/secret pattern"
+  ],
+  "contribution-without-secret.json": [
+    "/contributions/0 required(secret)"
+  ],
+  "empty-key.json": [
+    "/secrets/key minLength",
+    "/secrets/key oneOf",
+    "/secrets/key type"
+  ],
+  "header-name-with-space.json": [
+    "/destination/headers/1 pattern"
+  ],
+  "header-named-twice.json": [
+    "/destination/headers uniqueItems"
+  ],
+  "header-value-with-line-break.json": [
+    "/secrets/headers/X-Shop pattern"
+  ],
+  "history-still-waiting.json": [
+    "/saved/history/0/result enum"
+  ],
+  "history-via-email.json": [
+    "/saved/history/0/via enum"
+  ],
+  "issue-zero.json": [
+    "/contributions/0/issue minimum"
+  ],
+  "keep-days-zero.json": [
+    "/options/keepDays minimum",
+    "/options/keepDays oneOf",
+    "/options/keepDays type"
+  ],
+  "key-for-an-unsigned-destination.json": [
+    "/destination/signed const"
+  ],
+  "kinds-not-a-list.json": [
+    "/onlyKinds/15882100 type"
+  ],
+  "kinds-with-no-kind.json": [
+    "/onlyKinds/15882100 minItems"
+  ],
+  "made-without-time.json": [
+    "/made pattern"
+  ],
+  "mode-in-capitals.json": [
+    "/choices/texts/mode enum"
+  ],
+  "no-made.json": [
+    "/ required(made)"
+  ],
+  "recipe-sends-nothing.json": [
+    "/recipes/0 not"
+  ],
+  "recipe-without-id.json": [
+    "/recipes/0 required(id)"
+  ],
+  "secrets-without-destination.json": [
+    "/ dependentRequired(secrets)"
+  ],
+  "sender-empty.json": [
+    "/choices/texts/picked/0 minLength",
+    "/choices/texts/picked/0 pattern"
+  ],
+  "time-before-1970.json": [
+    "/saved/notifications/0/at minimum"
+  ],
+  "titles-not-a-list.json": [
+    "/onlyTitles/com.kakao.talk type"
+  ],
+  "type-v2.json": [
+    "/type const"
+  ]
+}

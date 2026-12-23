@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "description": "Reads the texts and app notifications the PickRelay app passes on, with the same recipes as the app: the original text in, transaction.v1 out, or unparsed.",
   "keywords": ["pickrelay", "sms", "notification", "bank", "transaction", "parser", "webhook"],
-  "license": "Apache-2.0",
+  "license": "(Apache-2.0 AND CC0-1.0)",
   "main": "index.js",
   "types": "index.d.ts",
-  "files": ["index.js", "index.d.ts", "lib/", "recipe-list.json"],
+  "files": ["index.js", "index.d.ts", "lib/", "recipe-list.json", "LICENSE-CC0"],
   "engines": {
     "node": ">=18"
   },
