@@ -14,9 +14,9 @@
     "githubClientId": null
   },
   "about": {
-    "sourceUrl": "https://github.com/pickrelay",
-    "issuesUrl": "https://github.com/pickrelay",
-    "updatesUrl": "https://github.com/pickrelay",
+    "sourceUrl": "https://github.com/pickrelay/pickrelay",
+    "issuesUrl": "https://github.com/pickrelay/pickrelay/issues",
+    "updatesUrl": "https://github.com/pickrelay/pickrelay/releases",
     "privacyUrl": null,
     "email": "help@example.com"
   }
