@@ -249,41 +249,75 @@ test('what a check keeps for the next one: only downloads, kept by open code, an
   const command = code.match(/run: >-\n {10}\.\/gradlew\n((?: {10}[^\n]+\n)+)/)
   assert.ok(command && /(^|\s)--no-daemon(\s|$)/.test(command[1]), 'Gradle has stopped before its downloads are kept')
   // GitHub's own cache action (MIT) saves at the end of a job only when the job passed, and never under a name that
-  // is there already. What it keeps is what was downloaded: libraries, the Gradle distribution, and the Android jar
-  // Robolectric fetches by itself when the tests run. Nothing that was built and no result of a test: the build
+  // is there already. What it keeps is what was downloaded: libraries (the Android jar Robolectric runs on is one of
+  // them, see the test below) and the Gradle distribution. Nothing that was built and no result of a test: the build
   // cache of Gradle (caches/build-cache-1) is not among the paths.
   const cache = [...code.matchAll(/uses: actions\/cache@[0-9a-f]{40}[^\n]*\n {8}with:\n {10}path: \|\n((?: {12}[^\n]+\n)+) {10}key: ([^\n]+)\n {10}restore-keys: ([^\n]+)\n/g)]
   assert.equal(cache.length, 1)
   assert.equal([...code.matchAll(/uses: actions\/cache[@\/]/g)].length, 1, 'one step keeps things, and it is this one')
   const [, paths, key, before] = cache[0]
-  assert.deepEqual(paths.trim().split(/\n\s*/), ['~/.gradle/caches/modules-2', '~/.gradle/wrapper', '~/.m2/repository/org/robolectric'])
+  assert.deepEqual(paths.trim().split(/\n\s*/), ['~/.gradle/caches/modules-2', '~/.gradle/wrapper'])
   // The name changes when a file changes that says what is downloaded; the job then starts from an earlier name.
   const named = [...key.matchAll(/'([^']+)'/g)].map((m) => m[1])
-  assert.deepEqual(named, ['**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'app/src/test/resources/robolectric.properties'])
+  assert.deepEqual(named, ['**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties'])
   for (const file of named) {
     // A file that was moved would drop out of the name without a word.
     if (!file.includes('*')) assert.ok(existsSync(new URL(`../../${file}`, import.meta.url)), `${file} is there`)
   }
   assert.ok(key.startsWith(before) && key.length > before.length, 'the job starts from the downloads of an earlier name')
   assert.ok(!code.includes('save-always'), 'nothing is saved by a job that failed')
-  // Robolectric fetches one Android jar for each version a test asks for, and a name that is there already is not
-  // written again: a version asked for only in a test would be downloaded by every check. So there is one version,
-  // the one of the file that is part of the name.
+})
+
+test('the tests download nothing: the build hands Robolectric the Android jar it runs on', () => {
+  // Left alone, Robolectric fetches that jar (200 MB) in the middle of the tests, over a connection without a time
+  // limit: when the other side stops answering, the tests wait for ever and print nothing (made to happen on
+  // 2026-12-23, with a server that stops in the middle of the file). So the jar is a library of the build like any
+  // other (Gradle gives up and tries again, and it is kept with the other downloads), and the tests are pointed at
+  // the folder the build puts it in. With that property set Robolectric never takes its own way to Maven Central
+  // (4.18.1, LegacyDependencyResolver), and no test goes outside for anything.
+  const catalog = read('../../gradle/libs.versions.toml')
+  assert.match(catalog, /^robolectricAndroidAll = "\d+(\.\d+)*-robolectric-[\w-]+-i\d+"$/m)
+  assert.match(catalog, /^robolectric-android-all = \{ group = "org\.robolectric", name = "android-all-instrumented", version\.ref = "robolectricAndroidAll" \}$/m)
+  const build = read('../../app/build.gradle.kts')
+  assert.match(build, /^ {4}robolectricAndroidAll\(libs\.robolectric\.android\.all\)$/m)
+  assert.match(build, /^ {16}test\.systemProperty\("robolectric\.dependency\.dir", robolectricAndroidAllDir\.get\(\)\.asFile\.absolutePath\)$/m, 'the tests look for the jar in a folder of the build')
+  assert.match(build, /^ {16}test\.inputs\.files\(copyRobolectricAndroidAll\)/m, 'and that folder is filled before they run')
+  assert.ok(!lines(readFileSync(new URL('checks.yml', WORKFLOWS), 'utf8')).join('\n').includes('.m2'), 'the checks keep no folder Robolectric would fill by itself')
+  // The build fetches the jar of one version of Android, the one robolectric.properties names. A test that asked for
+  // another would not find its jar ("Path is not a file"): this says so before the tests are run.
   const version = read('../../app/src/test/resources/robolectric.properties').match(/^sdk=(\d+)$/m)[1]
   const tests = new URL('../../app/src/', import.meta.url)
   const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(new URL(`${entry.name}/`, dir)) : [new URL(entry.name, dir)]))
   let asked = 0
   for (const folder of readdirSync(tests).filter((name) => name.startsWith('test'))) {
     for (const file of walk(new URL(`${folder}/`, tests)).filter((url) => url.pathname.endsWith('.kt'))) {
-      for (const [, inside] of readFileSync(file, 'utf8').matchAll(/@Config\(([^)]*)\)/g)) {
+      for (const [, inside] of readFileSync(file, 'utf8').matchAll(/@(?:org\.robolectric\.annotation\.)?Config\(([^)]*)\)/g)) {
         for (const [, word, value] of inside.matchAll(/\b(sdk|minSdk|maxSdk)\s*=\s*(\[[^\]]*\]|[\w.]+)/g)) {
           asked++
-          assert.equal(`${word} = ${value.replace(/\s/g, '')}`, `sdk = [${version}]`, `${decodeURIComponent(file.pathname.split('/app/src/')[1])}: another version of Android is one more download for every check (checks.yml)`)
+          assert.equal(`${word} = ${value.replace(/\s/g, '')}`, `sdk = [${version}]`, `${decodeURIComponent(file.pathname.split('/app/src/')[1])}: the build fetches the Android jar of one version (gradle/libs.versions.toml)`)
         }
       }
     }
   }
   assert.ok(asked > 0, 'the tests were read')
+})
+
+test('a check that stops is cut short, and its record says where every Gradle process stood', () => {
+  // Tests that wait for ever print nothing: on 2026-12-23 the record of three checks ended with the names of the test
+  // tasks, and the first one sat until the limit of the job, an hour. The step is cut long before the job is, and
+  // the step after it runs only then: it writes down what the computer is, which test tasks had written their
+  // results, and for every Java process that is still there which threads used the processor and what each thread
+  // was doing (jstack, a tool of the JDK). After a build that ended by itself there is no process left.
+  const code = lines(readFileSync(new URL('checks.yml', WORKFLOWS), 'utf8')).join('\n')
+  const app = code.slice(code.indexOf('\n  app:\n'), code.indexOf('\n  javascript:\n'))
+  const job = Number(app.match(/\n {4}timeout-minutes: (\d+)\n/)[1])
+  const step = app.match(/\n {6}- name: [^\n]+\n {8}timeout-minutes: (\d+)\n {8}run: >-\n {10}\.\/gradlew\n(?: {10}[^\n]+\n)+ {6}- name: [^\n]+\n {8}if: failure\(\) \|\| cancelled\(\)\n {8}run: \|\n((?: {10}[^\n]*\n)+)/)
+  assert.ok(step, 'the step that runs Gradle has a limit of its own, and the next step runs when it failed or was cut')
+  assert.ok(Number(step[1]) >= 15 && Number(step[1]) < job, 'the step is cut before the job is, and not while it may still be working')
+  assert.match(step[2], /^ +for results in \*\/build\/test-results\/\*\/; do$/m, 'a task without result files had not ended')
+  assert.match(step[2], /^ +for pid in \$\(pgrep -x java\); do$/m, 'every Java process, whatever its command line looks like')
+  assert.match(step[2], /^ +timeout \d+ jstack "\$pid" \|\| true$/m, 'a process that is gone, or does not answer, does not hide the others')
+  assert.match(step[2], /^ +ps -L -o tid=,time=,stat=,comm= -p "\$pid" \| sort -k2,2r \| head -\d+ \|\| true$/m, 'when a process does not answer jstack, the processor time of its threads still shows which one runs')
 })
 
 /** The top of an issue form: its keys that stand at the start of a line. */

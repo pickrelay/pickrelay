@@ -52,6 +52,22 @@ val forbiddenEverywhere = setOf(
     "android.permission.GET_ACCOUNTS",
 )
 
+// 로보렉트릭(JVM에서 안드로이드를 흉내 내는 시험 도구)이 시험 때 그 위에서 도는 안드로이드 파일(200MB쯤).
+// 적어 두지 않으면 로보렉트릭이 시험 중에 스스로 내려받는다. 그 내려받기에는 기다리는 시간의 제한이 없어서,
+// 받는 곳이 답하다 말면 시험이 끝없이 멈춘다(2026-12-23에 그렇게 되게 만들어 보고 확인했다 — docs/이어서-개발하기.md).
+// 여기 적어 두면 Gradle이 다른 라이브러리와 똑같이 받고(시간 제한 · 다시 해 보기 · 받아 둔 것 다시 쓰기),
+// 시험은 그 폴더에서만 찾는다(아래의 robolectric.dependency.dir) — 시험은 밖으로 나가지 않는다.
+val robolectricAndroidAll: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+val robolectricAndroidAllDir = layout.buildDirectory.dir("robolectric-android-all")
+val copyRobolectricAndroidAll = tasks.register<Sync>("robolectricAndroidAll") {
+    description = "Puts the Android jar that Robolectric runs the tests on where the tests look for it."
+    from(robolectricAndroidAll)
+    into(robolectricAndroidAllDir)
+}
+
 android {
     namespace = "io.github.pickrelay"
     compileSdk = 36
@@ -156,6 +172,10 @@ android {
                 test.inputs.dir(rootProject.layout.projectDirectory.dir("contracts/list")).withPathSensitivity(PathSensitivity.RELATIVE)
                 test.inputs.dir(rootProject.layout.projectDirectory.dir("contracts/contribution")).withPathSensitivity(PathSensitivity.RELATIVE)
                 test.inputs.dir(rootProject.layout.projectDirectory.dir("contracts/brand")).withPathSensitivity(PathSensitivity.RELATIVE)
+                // 로보렉트릭이 안드로이드 파일을 스스로 내려받지 않고, Gradle이 받아 둔 폴더에서만 찾는다(위의 robolectricAndroidAll).
+                // 이 값이 있으면 로보렉트릭은 내려받는 길을 아예 쓰지 않는다(4.18.1의 LegacyDependencyResolver).
+                test.inputs.files(copyRobolectricAndroidAll).withPropertyName("robolectricAndroidAll").withPathSensitivity(PathSensitivity.NAME_ONLY)
+                test.systemProperty("robolectric.dependency.dir", robolectricAndroidAllDir.get().asFile.absolutePath)
                 test.maxHeapSize = "2g"
                 // 자바 17(ARM 맥)의 C1 번역기가 컴포즈의 큰 함수 하나를 번역하다가 통째로 멈춘다
                 // ("Field too big for insn"). 시험이 길어지면 늘 일어나서, 그 함수 하나만 번역하지 않게 한다.
@@ -314,6 +334,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    robolectricAndroidAll(libs.robolectric.android.all)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.work.testing)
