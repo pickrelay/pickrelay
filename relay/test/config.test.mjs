@@ -32,11 +32,13 @@ test('the relay is put up with every kind of log turned off', () => {
   assert.equal(config['observability.logs']?.invocation_logs, false)
   assert.equal(config[''].logpush, false)
   assert.equal(config[''].main, 'src/worker.mjs')
+  // The tool that puts it up sends no usage figures either.
+  assert.equal(config[''].send_metrics, false)
   // Nothing that could keep data is bound to it: no database, no key-value store, no queue, no analytics.
   for (const table of Object.keys(config)) {
     assert.ok(['', 'observability', 'observability.logs', 'vars'].includes(table), 'an unexpected table: ' + table)
   }
-  assert.deepEqual(Object.keys(config['']).sort(), ['compatibility_date', 'logpush', 'main', 'name', 'workers_dev'])
+  assert.deepEqual(Object.keys(config['']).sort(), ['compatibility_date', 'logpush', 'main', 'name', 'send_metrics', 'workers_dev'])
 })
 
 test('no secret is written in the settings file', () => {

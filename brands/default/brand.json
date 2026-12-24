@@ -9,9 +9,9 @@
     "publicKeys": []
   },
   "give": {
-    "repository": null,
-    "relayUrl": null,
-    "githubClientId": null
+    "repository": "pickrelay/pickrelay",
+    "relayUrl": "https://pickrelay-give.pickrelay.workers.dev",
+    "githubClientId": "Iv23ligwYK56bnpdEnx4"
   },
   "about": {
     "sourceUrl": "https://github.com/pickrelay/pickrelay",
