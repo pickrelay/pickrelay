@@ -50,7 +50,6 @@ import io.github.pickrelay.send.ConnectionLog
 import io.github.pickrelay.send.NetCheck
 import io.github.pickrelay.send.NetNow
 import io.github.pickrelay.store.StoreJson
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -259,7 +258,7 @@ class GiveScreensTest {
         until { !clickable(word(R.string.one_app_contribute)) }
 
         // "Delete everything" forgets the list, too.
-        runBlocking { world.live!!.wipe() }
+        compose.await { world.live!!.wipe() }
         assertEquals(emptyList<Given>(), given())
     }
 
@@ -594,7 +593,7 @@ class GiveScreensTest {
     )
 
     private fun remember(vararg items: Given) {
-        runBlocking { relay.given.update { GivenList(items.toList()) } }
+        compose.await { relay.given.update { GivenList(items.toList()) } }
     }
 
     /** The bank recipe of this repository with the banks [rows] chosen, read every way this edition can. */
@@ -610,7 +609,7 @@ class GiveScreensTest {
     )
 
     private fun chosen(change: (Settings) -> Settings) {
-        runBlocking { relay.settings.update(change) }
+        compose.await { relay.settings.update(change) }
     }
 
     /**
@@ -620,7 +619,7 @@ class GiveScreensTest {
     private fun newList(keys: ListKeys, contributions: String, version: Int = 2) {
         val recipes = RepoFiles.recipeFolders.joinToString(",") { File(it, "recipe.json").readText(Charsets.UTF_8) }
         val list = """{"schema":1,"version":$version,"published":"2026-12-23","recipes":[$recipes],"contributions":$contributions}"""
-        assertEquals(RecipeBook.Taken.NEW, runBlocking { relay.recipes.take(keys.file(list.toByteArray(Charsets.UTF_8))) })
+        assertEquals(RecipeBook.Taken.NEW, compose.await { relay.recipes.take(keys.file(list.toByteArray(Charsets.UTF_8))) })
     }
 
     /** A notification kept on this phone, as the reader keeps it. */
@@ -629,7 +628,7 @@ class GiveScreensTest {
         relay.db.keep(pkg, key, at, words, redacted = false, ongoing = false)
     }
 
-    private fun given(): List<Given> = runBlocking { relay.given.read().items }
+    private fun given(): List<Given> = compose.await { relay.given.read().items }
 
     /** Which screen is shown, and the how-manieth it is: the same screen shown again starts anew. */
     private var showing by mutableStateOf<Pair<Int, Route>?>(null)

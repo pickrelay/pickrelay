@@ -50,7 +50,6 @@ import io.github.pickrelay.security.wrapString
 import io.github.pickrelay.store.LogResult
 import io.github.pickrelay.store.LogRow
 import io.github.pickrelay.store.StoreJson
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -125,7 +124,7 @@ class MoveScreensTest {
     private val chat = RecipeUse(id = CHAT, way = Way.APPS, apps = setOf(KAKAO))
 
     /** A phone in use, as this edition would have it. */
-    private fun fill() = runBlocking {
+    private fun fill() = compose.await {
         relay.settings.update {
             Settings(
                 texts = if (Edition.readsTexts) Reading(Mode.PICKED, picked = setOf("15885000")) else Reading(),
@@ -144,7 +143,7 @@ class MoveScreensTest {
         relay.db.addLog(LogRow(at = day, via = Intake.VIA_APP, label = CARD_APP, result = LogResult.SENT, attempts = 1, sentAt = day + 1000, tookMs = 400))
     }
 
-    private fun settings(): Settings = runBlocking { relay.settings.read() }
+    private fun settings(): Settings = compose.await { relay.settings.read() }
 
     // ── export ──
 
@@ -171,7 +170,7 @@ class MoveScreensTest {
 
     @Test
     fun aPhoneWithoutSomethingHasNoRowForIt() {
-        runBlocking { relay.settings.update { Settings(apps = Reading(Mode.ALL), destination = Destination(URL)) } }
+        compose.await { relay.settings.update { Settings(apps = Reading(Mode.ALL), destination = Destination(URL)) } }
         show(Route.Export)
         until { shown(word(R.string.export_choices)) }
         // Every notification, and (in the edition that reads them) no text.
@@ -266,7 +265,7 @@ class MoveScreensTest {
 
     @Test
     fun withNothingTickedThereIsNothingToSave() {
-        runBlocking { relay.settings.update { Settings(apps = Reading(Mode.ALL)) } }
+        compose.await { relay.settings.update { Settings(apps = Reading(Mode.ALL)) } }
         show(Route.Export)
         until { clickable(word(R.string.export_save)) }
         press(word(R.string.export_choices))
@@ -347,7 +346,7 @@ class MoveScreensTest {
 
         // Nothing of the file is in use yet.
         assertEquals(Settings(), settings())
-        assertEquals(0, runBlocking { relay.given.read() }.items.size)
+        assertEquals(0, compose.await { relay.given.read() }.items.size)
 
         press(word(R.string.import_yes))
         until { settings().destination != null }
@@ -359,7 +358,7 @@ class MoveScreensTest {
         assertEquals(if (Edition.readsTexts) setOf("15885000") else emptySet(), now.texts.picked)
         assertEquals(if (Edition.readsTexts) Mode.PICKED else Mode.OFF, now.texts.mode)
         assertEquals(mapOf(KAKAO to setOf("가족")), now.onlyTitles)
-        assertEquals(1, runBlocking { relay.given.read() }.items.size)
+        assertEquals(1, compose.await { relay.given.read() }.items.size)
         assertEquals(1, relay.db.keptCount())
         // The key does not stay in memory once it is stored.
         assertNull(world.live?.memory?.values?.filterIsInstance<androidx.compose.runtime.State<*>>()?.firstNotNullOfOrNull { it.value })

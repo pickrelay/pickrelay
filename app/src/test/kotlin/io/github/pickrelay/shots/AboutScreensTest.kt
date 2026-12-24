@@ -40,7 +40,6 @@ import io.github.pickrelay.security.PlainSecretBox
 import io.github.pickrelay.send.ConnectionLog
 import io.github.pickrelay.ui.kit.Times
 import io.github.pickrelay.update.AboutLinks
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -214,7 +213,7 @@ class AboutScreensTest {
     @Test
     fun withAutomaticUpdatesOffItSaysSoAndStillLooksWhenAsked() {
         assumeFalse(Edition.isPlay)
-        runBlocking { relay.settings.update { it.copy(listAuto = false) } }
+        compose.await { relay.settings.update { it.copy(listAuto = false) } }
         show(Route.About)
         until { shown(word(R.string.about_auto_off)) }
         notShown(word(R.string.about_latest))
@@ -222,7 +221,7 @@ class AboutScreensTest {
         serve(list(2, release(BuildConfig.VERSION_CODE + 1)))
         press(word(R.string.about_check))
         until { shown(word(R.string.about_new).replace("{version}", "9.9.9")) }
-        assertEquals("the person keeps the list they have", 1, runBlocking { relay.recipes.read() }.version)
+        assertEquals("the person keeps the list they have", 1, compose.await { relay.recipes.read() }.version)
     }
 
     @Test
@@ -376,7 +375,7 @@ class AboutScreensTest {
     private fun serve(file: ByteArray) = server.enqueue(MockResponse.Builder().code(200).body(Buffer().write(file)).build())
 
     /** The list comes into use the way the daily download brings it. */
-    private fun take(file: ByteArray) = assertEquals(RecipeBook.Taken.NEW, runBlocking { relay.recipes.take(file) })
+    private fun take(file: ByteArray) = assertEquals(RecipeBook.Taken.NEW, compose.await { relay.recipes.take(file) })
 
     /** Which screen is shown, and the how-manieth it is: the same screen shown again starts anew. */
     private var showing by mutableStateOf<Pair<Int, Route>?>(null)

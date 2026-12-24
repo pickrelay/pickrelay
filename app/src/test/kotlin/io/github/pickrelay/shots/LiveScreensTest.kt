@@ -56,7 +56,6 @@ import io.github.pickrelay.store.LogResult
 import io.github.pickrelay.store.LogRow
 import io.github.pickrelay.store.StoreJson
 import io.github.pickrelay.ui.kit.Times
-import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -137,7 +136,7 @@ class LiveScreensTest {
     fun homeTellsWhatReallyCameToday() {
         val now = System.currentTimeMillis()
         chosen { it.copy(apps = Reading(Mode.PICKED, picked = setOf(bank)), destination = elsewhere) }
-        runBlocking { relay.status.update { SendStatus(lastOkAt = now - 3 * 60_000 - 5_000) } }
+        compose.await { relay.status.update { SendStatus(lastOkAt = now - 3 * 60_000 - 5_000) } }
         relay.db.addLog(LogRow(at = now, via = "APP", label = bank, result = LogResult.SENT, eventId = "E1", attempts = 1, sentAt = now, tookMs = 800))
         relay.db.addLog(LogRow(at = now, via = "APP", label = bank, result = LogResult.SENT, eventId = "E2", attempts = 1, sentAt = now, tookMs = 900))
         relay.db.addLog(LogRow(at = now, via = "APP", label = shop, result = LogResult.NOT_SENT, reason = Skip.NOT_APP.name))
@@ -237,7 +236,7 @@ class LiveScreensTest {
     fun theHistoryListsWhatCameAndDeletingKeepsTheCounts() {
         val now = System.currentTimeMillis()
         chosen { it.copy(apps = Reading(Mode.PICKED, picked = setOf(bank)), destination = elsewhere) }
-        runBlocking { relay.names.update { AppNameList(mapOf(bank to "Example Bank", shop to "Example Shop")) } }
+        compose.await { relay.names.update { AppNameList(mapOf(bank to "Example Bank", shop to "Example Shop")) } }
         relay.db.addLog(LogRow(at = now, via = "APP", label = bank, result = LogResult.SENT, eventId = "E1", attempts = 1, sentAt = now, tookMs = 800))
         relay.db.addLog(LogRow(at = now, via = "APP", label = shop, result = LogResult.NOT_SENT, reason = Skip.NOT_APP.name))
 
@@ -291,7 +290,7 @@ class LiveScreensTest {
         prefs.arrived = true
         prefs.tests = 2
         chosen { it.copy(apps = Reading(Mode.ALL), keep = Keeping(on = true, days = 30), destination = elsewhere, paused = true) }
-        runBlocking {
+        compose.await {
             relay.status.update { SendStatus(lastOkAt = now) }
             relay.names.update { AppNameList(mapOf(bank to "Example Bank")) }
         }
@@ -342,7 +341,7 @@ class LiveScreensTest {
     fun aSavedAppIsSentOnceItsSwitchIsOn() {
         val now = System.currentTimeMillis()
         chosen { it.copy(keep = Keeping(on = true)) }
-        runBlocking { relay.names.update { AppNameList(mapOf(bank to "Example Bank")) } }
+        compose.await { relay.names.update { AppNameList(mapOf(bank to "Example Bank")) } }
         relay.db.keep(bank, "k1", now - 60_000, "p:AA==", redacted = false, ongoing = false)
         relay.db.keep(bank, "k2", now - 30_000, "p:AA==", redacted = false, ongoing = false)
 
@@ -789,11 +788,11 @@ class LiveScreensTest {
     }
 
     private fun chosen(change: (Settings) -> Settings) {
-        runBlocking { relay.settings.update(change) }
+        compose.await { relay.settings.update(change) }
     }
 
     /** What is stored now. */
-    private fun stored(): Settings = runBlocking { relay.settings.read() }
+    private fun stored(): Settings = compose.await { relay.settings.read() }
 
     /** Puts this app on the phone's list of apps that may read notifications, or takes it off. */
     private fun notificationAccess(on: Boolean) {

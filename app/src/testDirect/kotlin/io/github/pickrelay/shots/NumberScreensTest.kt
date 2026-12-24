@@ -39,7 +39,6 @@ import io.github.pickrelay.relay.Way
 import io.github.pickrelay.security.PlainSecretBox
 import io.github.pickrelay.sms.FakeSmsStore
 import io.github.pickrelay.sms.FakeTextProvider
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -113,7 +112,7 @@ class NumberScreensTest {
             FakeSmsStore.Sms(6, friend, "저녁 먹고 들어갈게", now - hour / 2),
             FakeSmsStore.Sms(7, nh, "농협 입금1,000원 11/01 08:00 351-****-5678-90 오래전 잔액1,000원", now - 40 * 24 * hour),
         )
-        runBlocking { relay.settings.update { start } }
+        compose.await { relay.settings.update { start } }
     }
 
     @After
@@ -309,7 +308,7 @@ class NumberScreensTest {
     @Test
     fun aSenderCutDownToKindsHasNoSwitchUntilNothingOfItGoes() {
         allowTexts()
-        runBlocking { relay.settings.update { it.copy(texts = Reading(Mode.PICKED, picked = setOf(friend)), onlyKinds = mapOf(friend to setOf(TextKinds.CODE))) } }
+        compose.await { relay.settings.update { it.copy(texts = Reading(Mode.PICKED, picked = setOf(friend)), onlyKinds = mapOf(friend to setOf(TextKinds.CODE))) } }
         show(Route.Numbers())
         until { shown(friend) }
         sees(word(R.string.senders_some).replace("{groups}", word(R.string.common_codes)))
@@ -327,7 +326,7 @@ class NumberScreensTest {
 
     // ── helpers ──
 
-    private fun stored(): Settings = runBlocking { relay.settings.read() }
+    private fun stored(): Settings = compose.await { relay.settings.read() }
 
     /** Which screen is shown, and the how-manieth it is: the same screen shown again starts anew. */
     private var showing by mutableStateOf<Pair<Int, Route>?>(null)
