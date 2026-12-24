@@ -146,7 +146,9 @@ recipes/
 저장소에 둔 표는 **레시피가 말하는 것만** 담는다 — 그래서 레시피가 그대로면 언제 만들어도 같은 파일이고, 시험이 '표가 지금 레시피와 같은지'를 볼 수 있다.
 목록의 번호와 날짜도 넣지 않았다 — 목록을 내놓을 때마다 표를 다시 만들 일이 없다.
 
-**기다리는 기부까지 세려면** 열린 이슈를 파일로 받아 도구에 넘긴다. 도구는 인터넷에 나가지 않고 파일만 읽는다.
+홈페이지의 현황표 쪽은 이 표에 **기다리는 기부까지 세어** 날마다 새로 만든다([`site/`](../site/README.md)).
+
+**이 컴퓨터에서 기다리는 기부까지 세려면** 열린 이슈를 파일로 받아 도구에 넘긴다. 도구는 인터넷에 나가지 않고 파일만 읽는다.
 이슈를 받는 첫 줄은 [GitHub CLI](https://cli.github.com/)(`gh`)에 로그인한 사람이 실행한다. `<조직>/<저장소>`는 이 저장소의 GitHub 이름이다.
 
 ```bash
@@ -160,8 +162,6 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
 이렇게 만든 표에는 세 가지가 더 나온다 — 레시피 줄마다 기다리는 기부 건수와 이슈 번호 · 아직 어느 레시피도 읽지 않는 곳의 기부(많은 곳부터) · '모양 구함' 이슈.
 세는 것은 앱(또는 중계)이 만든 모양 그대로인 이슈뿐이다. 손으로 쓰거나 고친 것은 "사람이 읽어야 한다"로 따로 센다.
 이슈에 적힌 글은 표에 글자 그대로만 나온다(링크나 꾸밈으로 읽히지 않는다). 두 파일(`issues.json` · `status-with-issues.md`)은 저장소에 넣지 않는다.
-
-이 표를 날마다 저절로 만들어 누리집(Pages)에 올리는 일은 저장소가 GitHub에 올라간 뒤에 한다.
 
 ## 목록이 폰까지 가는 두 길
 
@@ -188,9 +188,11 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
    해석기에 넣어 둔 목록이 원본과 같은지도 본다(그래서 이 컴퓨터에 `node`와 `python3`가 있어야 한다)
    ② 키 파일의 비밀번호를 물어 서명한다(비밀번호는 openssl이 직접 묻는다 —
    스크립트도 빌드도 비밀번호와 비밀 쪽 키를 읽거나 적어 두지 않는다) ③ `brand.json`에 넣어 둔 공개 쪽 키로 다시 확인해서,
-   **앱이 받아들일 파일일 때만** `app/build/recipe-list/signed/v1/list.json`을 만든다.
+   **앱이 받아들일 파일일 때만** 파일을 만든다 ④ 그 파일을 홈페이지가 내보내는 자리(`site/static/recipes/v1/list.json`)에 둔다.
    커밋하지 않은 레시피 변경이 있으면 멈춘다 — 서명한 목록은 저장소에 올라간 것과 같아야 한다.
-3. 만들어진 파일을 목록 주소(`brands/default/brand.json`의 `recipes.listUrl`)에 그대로 올리고, USB를 뽑는다.
+3. USB를 뽑는다. 바뀐 `site/static/recipes/v1/list.json`을 커밋해서 GitHub에 올린다.
+   홈페이지를 올리는 작업이 그 파일을 **한 글자도 바꾸지 않고** 목록 주소에 내보내고, 앱이 하루 안에 받아 간다([`site/`](../site/README.md)).
+   그 작업도 올리기 전에 서명을 한 번 더 확인한다 — 앱이 받아들이지 않을 파일이면 홈페이지를 바꾸지 않고 멈춘다.
 
 ## 새 버전이 나왔다고 알리기 (관리자만)
 
@@ -241,5 +243,6 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
 ## 아직 비어 있는 것
 
 `brands/default/brand.json`의 `recipes.listUrl`(목록 주소)과 `recipes.publicKeys`(공개 쪽 키)는 지금 비어 있다.
-주소는 프로젝트의 GitHub 조직과 그 Pages를 만든 뒤에, 키는 관리자가 USB 메모리 2개를 준비해 위의 명령으로 만든 뒤에 채운다.
+키는 관리자가 USB 메모리 2개를 준비해 위의 명령으로 만든 뒤에 채운다.
+주소는 서명한 목록이 홈페이지에 올라간 뒤에 채운다 — `https://pickrelay.github.io/pickrelay/recipes/v1/list.json`([`site/`](../site/README.md)).
 둘 다 채워지기 전의 앱은 **앱 안의 목록만 쓰고, 목록 때문에 인터넷에 나가지 않는다.**

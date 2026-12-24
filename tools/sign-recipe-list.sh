@@ -3,6 +3,8 @@
 #
 #   tools/sign-recipe-list.sh <키 파일> [<또 다른 키 파일> …]
 #
+# 만든 파일은 홈페이지가 그대로 내보내는 자리에 둔다(site/static/recipes/v1/list.json — site/README.md).
+# 커밋도 올리기도 하지 않는다: 그 파일을 커밋해서 GitHub에 올려야 홈페이지에 나간다.
 # 키 파일은 비밀번호가 걸린 채로 USB 메모리에 있는 것을 그대로 가리킨다. 이 컴퓨터로 복사하지 않는다.
 # 비밀번호는 openssl이 직접 묻는다 — 이 스크립트도 빌드도 비밀번호나 비밀 쪽 키를 읽거나 적어 두지 않는다.
 # 키를 바꾸는 동안에는 옛 키와 새 키를 함께 적는다(서명이 둘 들어간다).
@@ -124,7 +126,12 @@ if ! ./gradlew --quiet :app:sealRecipeList; then
   exit 1
 fi
 
+# 홈페이지가 그대로 내보내는 자리에 둔다. 홈페이지를 만드는 도구(site/build.mjs)가 올리기 전에 서명을 한 번 더 확인한다.
+published="site/static/recipes/v1/list.json"
+mkdir -p "$root/site/static/recipes/v1"
+cp "$signed" "$root/$published"
+
 echo
-echo "다 됐습니다. 올릴 파일:"
-echo "  $signed"
-echo "이 파일을 목록 주소(brands/default/brand.json 의 recipes.listUrl)에 그대로 올리면, 앱이 하루 안에 받아 갑니다."
+echo "다 됐습니다. 서명한 목록을 홈페이지가 내보내는 자리에 두었습니다:"
+echo "  $published"
+echo "이 파일을 커밋해서 GitHub에 올리면 홈페이지가 그대로 내보내고, 앱이 하루 안에 받아 갑니다."

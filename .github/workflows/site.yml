@@ -1,0 +1,74 @@
+# 홈페이지(GitHub Pages)를 만들어 올린다 — 첫 쪽 · 현황표 · 서명한 레시피 목록 (site/README.md).
+#
+# 언제 도나: main에 새 코드가 들어올 때, 날마다 한 번(열린 이슈를 다시 세어 현황표를 새로 만든다), 손으로 돌릴 때.
+# 남이 보낸 PR에서는 돌지 않는다 — 홈페이지를 만드는 도구의 시험은 검사(checks.yml)가 PR마다 돌린다.
+#
+# 일을 둘로 나눴다.
+#  · build — 저장소의 코드로 홈페이지를 만든다. 읽기만 한다(코드와 열린 이슈). 이슈의 글은 누구나 쓸 수 있어서 명령 줄에 끼워 넣지 않고,
+#    파일로 받아 도구에 넘긴다. 도구는 그 글을 글자로만 적는다(site/build.mjs).
+#  · deploy — 만든 것을 홈페이지에 올린다. 홈페이지에 쓸 권한은 여기에만 있고, 이 일은 저장소의 코드를 한 줄도 돌리지 않는다.
+#
+# 홈페이지는 저장소 설정에서 먼저 켜야 한다(Settings → Pages → Source: GitHub Actions). 켜기 전에는 deploy가 걸린다.
+# 포크에서는 돌지 않는다(아래의 if). 자기 홈페이지를 열려면 그 줄의 이름을 자기 저장소로 바꾼다.
+# 날마다 도는 것은 저장소에 60일 동안 아무 일이 없으면 GitHub가 멈춘다 — 그때는 Actions 화면에서 다시 켠다.
+name: Site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 날마다 18:23(UTC) — 한국 시간으로 새벽 3시 23분. 정각은 GitHub가 붐벼서 피했다.
+    - cron: '23 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 올리는 일은 한 번에 하나만 돈다. 돌고 있는 것은 끝까지 두고, 기다리는 것 가운데에서는 가장 새것만 남는다.
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    if: github.repository == 'pickrelay/pickrelay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      # 열린 이슈를 파일로 받는다 — 현황표가 기다리는 기부를 센다(tools/status-table). 1000개까지 받는다.
+      - name: Open issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json number,title,body,labels > "$RUNNER_TEMP/issues.json"
+      # 서명이 맞지 않는 레시피 목록이나 정해 두지 않은 파일이 있으면 여기서 멈춘다. 그러면 홈페이지는 앞의 것 그대로 남는다.
+      - name: Build the site
+        run: node site/build.mjs --issues "$RUNNER_TEMP/issues.json" --out "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # pages: 홈페이지에 올린다. id-token: 올리는 쪽이 이 저장소의 이 작업이라는 것을 GitHub에 증명한다(이 도구가 요구한다).
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

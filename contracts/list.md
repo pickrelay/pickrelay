@@ -150,6 +150,8 @@
   시험은 세 엔진 모두의 것이다 — 앱, 그리고 서버 쪽 해석기([`../parsers/`](../parsers/))의 JavaScript · Python. 해석기에 넣어 둔 목록이 원본과 다를 때도 서명하지 않는다.
 - 내려받는 주소는 `brand.json`의 `recipes.listUrl`이다. 주소에 목록의 `schema` 번호를 넣는다(`…/v1/list.json`) —
   모양을 바꾼 목록은 다른 주소에 두고, 옛 주소는 옛 앱을 위해 남긴다.
+  프로젝트의 목록은 홈페이지(GitHub Pages)의 `recipes/v1/list.json`에 둔다 — 서명한 파일을 저장소의 `site/static/recipes/v1/list.json`에 커밋하면
+  홈페이지를 올리는 작업이 그대로 내보낸다([`../site/README.md`](../site/README.md)).
 - 서명한 파일은 아무 곳에나 똑같이 두어도(미러) 된다. 어디서 받든 확인은 같다.
 
 ## 6. 앱이 받는 때

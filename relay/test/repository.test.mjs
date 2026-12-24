@@ -159,7 +159,7 @@ const lines = (text) => text.split('\n').filter((line) => !/^\s*#/.test(line))
 
 test('every workflow says what it may do, and none runs with more than the event of a stranger should get', () => {
   const found = workflows()
-  assert.deepEqual(found.map((w) => w.name), ['checks.yml', 'label-contributions.yml'], 'a new workflow is looked at here first')
+  assert.deepEqual(found.map((w) => w.name), ['checks.yml', 'label-contributions.yml', 'site.yml'], 'a new workflow is looked at here first')
   for (const { name, text } of found) {
     const code = lines(text).join('\n')
     // Without this line a workflow gets whatever the repository's settings give.
@@ -210,9 +210,54 @@ test('the checks only read: they run the code of a pull request without a right 
   for (const task of ['testDirectDefaultDebugUnitTest', 'testPlayDefaultDebugUnitTest', ':contracts:test', ':build-logic:test', ':app:assembleDirectDefaultDebug', ':app:assemblePlayDefaultDebug']) {
     assert.ok(code.includes(task), task)
   }
-  for (const folder of ['parsers/js', 'receivers/google-sheets', 'relay', 'tools/status-table', 'parsers/python']) {
+  for (const folder of ['parsers/js', 'receivers/google-sheets', 'relay', 'tools/status-table', 'site', 'parsers/python']) {
     assert.ok(code.includes(`working-directory: ${folder}\n`), folder)
   }
+})
+
+test('the site is built by a job that only reads, and put up by a job that runs no code of the repository', () => {
+  const text = readFileSync(new URL('site.yml', WORKFLOWS), 'utf8')
+  const code = lines(text).join('\n')
+  // On main, once a day and by hand. Never for a pull request: its code would be the code that builds the site.
+  assert.match(code, /^on:\n {2}push:\n {4}branches: \[main\]\n {2}schedule:\n {4}- cron: '\d+ \d+ \* \* \*'\n {2}workflow_dispatch:\n\npermissions:\n {2}contents: read\n\n/m)
+  assert.ok(!code.includes('pull_request'))
+  const at = code.indexOf('\n  deploy:\n')
+  assert.ok(code.indexOf('\n  build:\n') > 0 && at > code.indexOf('\n  build:\n'))
+  const build = code.slice(code.indexOf('\n  build:\n'), at)
+  const deploy = code.slice(at)
+  assert.equal([...code.matchAll(/^ {2}[a-z-]+:\n {4}name: /gm)].length, 2, 'two jobs')
+
+  // The job that runs the code of the repository reads the code and the issues, and can write nowhere.
+  assert.match(build, /\n {4}permissions:\n {6}contents: read\n {6}issues: read\n {4}steps:\n/)
+  assert.match(build, /uses: actions\/checkout@[0-9a-f]{40}[^\n]*\n {8}with:\n {10}persist-credentials: false\n/)
+  // It runs in the repository the app names as its source, and not in a copy of it (a fork has no site to put up).
+  const source = JSON.parse(read('../../brands/default/brand.json')).about.sourceUrl
+  assert.equal(build.match(/\n {4}if: github\.repository == '([^']+)'\n/)?.[1], source.replace('https://github.com/', ''))
+  // The issues are saved with the command the status tool names, into a file; the builder is handed that file.
+  const saved = read('../../tools/status-table/status-table.mjs').match(/^\/\/ {3}gh issue list (--state open --limit \d+ --json [a-z,]+)$/m)[1]
+  assert.ok(build.includes(`run: gh issue list --repo "$GITHUB_REPOSITORY" ${saved} > "$RUNNER_TEMP/issues.json"\n`))
+  assert.ok(build.includes('run: node site/build.mjs --issues "$RUNNER_TEMP/issues.json" --out "$RUNNER_TEMP/site"\n'))
+  assert.match(build, /uses: actions\/upload-pages-artifact@[0-9a-f]{40}[^\n]*\n {8}with:\n {10}path: \$\{\{ runner\.temp \}\}\/site\n/)
+
+  // The job that may write to the site runs nothing of the repository: no checkout, no command, one action of GitHub.
+  assert.match(deploy, /\n {4}needs: build\n/)
+  assert.match(deploy, /\n {4}permissions:\n {6}pages: write\n {6}id-token: write\n {4}environment:\n {6}name: github-pages\n/)
+  assert.ok(!deploy.includes('run:') && !deploy.includes('actions/checkout'))
+  assert.deepEqual([...deploy.matchAll(/uses: ([^@\s]+)@/g)].map((m) => m[1]), ['actions/deploy-pages'])
+  assert.equal([...code.matchAll(/: write\n/g)].length, 2, 'nothing else may write')
+  assert.equal([...code.matchAll(/permissions:/g)].length, 3)
+
+  // Nothing a stranger can write is put into a command line: no line that runs a command has a ${{ }}, and every
+  // ${{ }} of the file is one of these.
+  let expressions = 0
+  for (const line of lines(text)) {
+    if (/^\s*(- )?run:/.test(line)) assert.ok(!line.includes('${{'), line.trim())
+    for (const [, inside] of line.matchAll(/\$\{\{(.*?)\}\}/g)) {
+      expressions++
+      assert.match(inside, /^ (github\.token|runner\.temp|steps\.deployment\.outputs\.page_url) $/, line.trim())
+    }
+  }
+  assert.equal(expressions, 3)
 })
 
 test('the checks try the versions the packages say they run on', () => {
@@ -225,7 +270,7 @@ test('the checks try the versions the packages say they run on', () => {
   assert.equal(node[0], least(parser.engines.node), 'the oldest Node.js the parser names is tried')
   assert.ok(node.includes(least(relay.engines.node)), 'the oldest Node.js the relay names is tried')
   // The folders that need more than the oldest one are skipped on it, and only on it.
-  assert.equal([...code.matchAll(/if: \$\{\{ matrix\.node != '18' \}\}/g)].length, 3)
+  assert.equal([...code.matchAll(/if: \$\{\{ matrix\.node != '18' \}\}/g)].length, 4)
   const python = read('../../parsers/python/pyproject.toml').match(/^requires-python = ">=(\d+\.\d+)"$/m)[1]
   assert.equal(list('python')[0], python, 'the oldest Python the parser names is tried')
   // The tests read src/ without installing the package, so what the package would bring along is installed by name.
