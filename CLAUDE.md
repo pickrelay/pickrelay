@@ -45,6 +45,8 @@
 - 접근성 권한(AccessibilityService) 쓰지 않기. 알림 읽기 + 문자 읽기만.
 - 앱 패키지 이름은 Play에서 확인한 것만. `nh.smart.nhcok`은 NH콕뱅크(지역 농·축협), 농협은행은 `nh.smart.banking`.
 - AGPL·GPL·라이선스 없는 파서는 코드를 가져오지 않는다(사실만 참고).
+- 라이브러리나 빌드 도구의 판을 바꾸면 `tools/update-verification-metadata.sh`로 지문 목록(`gradle/verification-metadata.xml`)도 다시 만든다 — 빠뜨리면 빌드와 검사가 멈춘다.
+  목록은 손으로 고치지 않고, 도구는 하루에 여러 번 돌리지 않는다.
 - 입금바로 코드는 이 저장소 밖에 있다 — 범위는 정해졌지만(부품 + 은행 규칙), **실제로 복사하기 직전에 파일 목록을 보여 주고 확인받는다.**
 - **공개 저장소다 — 개인·회사 정보(회사 이름 · 개인 계정 · 내 컴퓨터 경로 등)는 문서에 적지 않는다.**
   관리자 컴퓨터에는 `CLAUDE.local.md`와 `private/`(둘 다 .gitignore)가 있을 수 있다 — 그런 정보는 거기에만.
