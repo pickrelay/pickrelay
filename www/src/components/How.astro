@@ -1,0 +1,38 @@
+---
+// Setting it up, in three screens of the app: choose the banks, enter the address, and it runs.
+import Phone from './Phone.astro'
+import Title from './Title.astro'
+import DestinationScreen from './screens/DestinationScreen.astro'
+import HomeScreen from './screens/HomeScreen.astro'
+import RecipeScreen from './screens/RecipeScreen.astro'
+
+const { page } = Astro.props
+const { how } = page
+const screens = [RecipeScreen, DestinationScreen, HomeScreen]
+---
+
+<section id="how" class="band">
+  <div class="wrap">
+    <Title lines={how.title} />
+    <p class="lead">{how.lead}</p>
+    <div class="steps below">
+      {
+        how.steps.map((step, index) => {
+          const Screen = screens[index]
+          return (
+            <figure>
+              <Phone label={step.phone}>
+                <Screen lang={page.lang} />
+              </Phone>
+              <figcaption>
+                <h3 class="h3">{step.title}</h3>
+                <p class="text">{step.text}</p>
+              </figcaption>
+            </figure>
+          )
+        })
+      }
+    </div>
+    {how.noteHtml && <div class="band-note below"><p set:html={how.noteHtml} /></div>}
+  </div>
+</section>

@@ -1,0 +1,9 @@
+---
+// A title written line by line. Each line is a block, so the title breaks where its writer broke it; a line that
+// does not fit breaks into balanced halves. The space between the lines is for everything that reads the title
+// as one sentence (search engines, screen readers).
+const { lines, level = 2, look = `h${level}`, id } = Astro.props
+const Heading = `h${level}`
+---
+
+<Heading class={look} id={id}>{lines.map((line, index) => <Fragment>{index > 0 && ' '}<span class="ln">{line}</span></Fragment>)}</Heading>

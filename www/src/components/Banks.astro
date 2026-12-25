@@ -1,0 +1,51 @@
+---
+// A country's page: the banks its recipe reads today, with the numbers and the apps. The rows come from the recipe
+// file (lib/coverage.mjs); the two words for how an alert goes out are the app's own.
+import Notes from './Notes.astro'
+import Title from './Title.astro'
+import { texts } from '../app-texts.mjs'
+
+const { page } = Astro.props
+const { banks } = page
+const t = texts[page.lang]
+const [bank, viaTexts, viaApps] = banks.head
+---
+
+<section id="banks" class="wrap sec">
+  <Title lines={banks.title} />
+  <p class="lead">{banks.lead}</p>
+  <div class="scroll below">
+    <table class="cover">
+      <thead>
+        <tr>
+          <th scope="col" class="col-name">{bank}</th>
+          <th scope="col" class="col-texts">{viaTexts}</th>
+          <th scope="col">{viaApps}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          banks.rows.map((row) => (
+            <tr>
+              <th scope="row">{row.name}</th>
+              {[
+                [viaTexts, row.texts],
+                [viaApps, row.apps],
+              ].map(([label, sources]) => (
+                <td data-l={label}>
+                  {sources.map((source) => (
+                    <div class="src">
+                      <span>{source.name}</span>
+                      <span class={source.sorted ? 'sorted' : 'as-is'}>{source.sorted ? t.common_amounts : t.common_original}</span>
+                    </div>
+                  ))}
+                </td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <Notes notes={banks.notes} missing={banks.missing} />
+</section>

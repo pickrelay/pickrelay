@@ -1,0 +1,21 @@
+{
+  "name": "pickrelay-www",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "node tools/astro.mjs dev",
+    "build": "node tools/astro.mjs build",
+    "preview": "node tools/astro.mjs preview",
+    "pretest": "node tools/astro.mjs test-build",
+    "test": "node --test \"test/*.test.mjs\"",
+    "fonts": "node tools/astro.mjs test-build && python3 tools/make-fonts.py dist-test",
+    "og": "python3 tools/make-og.py"
+  },
+  "dependencies": {
+    "astro": "7.5.3"
+  }
+}

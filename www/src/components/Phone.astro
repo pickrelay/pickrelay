@@ -1,0 +1,9 @@
+---
+// A phone with one screen of the app in it. The screen is a picture: a screen reader gets the sentence in `label`,
+// and nothing inside can be pressed.
+const { label } = Astro.props
+---
+
+<div class="phone" role="img" aria-label={label}>
+  <div class="scr" aria-hidden="true"><slot /></div>
+</div>

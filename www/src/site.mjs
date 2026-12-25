@@ -1,0 +1,18 @@
+// Facts every page shares. Addresses outside this site are written once, here.
+
+export const NAME = 'PickRelay'
+
+export const REPO_URL = 'https://github.com/pickrelay/pickrelay'
+
+// The status table of the project site: made every day from the recipes and the open contributions (site/README.md).
+export const STATUS_URL = 'https://pickrelay.github.io/pickrelay/status/'
+
+export const LINKS = {
+  contracts: `${REPO_URL}/tree/main/contracts`,
+  contribution: `${REPO_URL}/blob/main/contracts/contribution.md`,
+  recipes: `${REPO_URL}/tree/main/recipes`,
+  www: `${REPO_URL}/tree/main/www`,
+}
+
+// The oldest Android the app runs on (minSdk 26 in app/build.gradle.kts).
+export const MIN_ANDROID = '8.0'

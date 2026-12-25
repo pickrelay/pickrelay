@@ -1,0 +1,55 @@
+---
+// The main page: where the app works (everywhere) and where a recipe sorts the alerts (the countries that have one).
+// The number of banks is counted from the recipe file; the two words for how an alert goes out are the app's own.
+import Notes from './Notes.astro'
+import Title from './Title.astro'
+import { texts } from '../app-texts.mjs'
+import { sortedBanks } from '../lib/coverage.mjs'
+
+const { page } = Astro.props
+const { countries } = page
+const t = texts[page.lang]
+const [country, example, today] = countries.head
+---
+
+<section id="countries" class="wrap sec">
+  <Title lines={countries.title} />
+  <p class="lead">{countries.lead}</p>
+  <div class="scroll below">
+    <table class="cover world">
+      <thead>
+        <tr>
+          <th scope="col" class="col-name">{country}</th>
+          <th scope="col" class="col-example">{example}</th>
+          <th scope="col">{today}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          countries.rows.map((row) => (
+            <tr>
+              <th scope="row">{row.name}</th>
+              <td data-l={example}>{row.example}</td>
+              <td data-l={today}>
+                {row.recipe ? (
+                  <div class="state">
+                    <span class="sorted">{t.common_amounts}</span>
+                    <span class="as-is">{countries.banks(sortedBanks(row.recipe))}</span>
+                    {row.page && (
+                      <a href={row.page.href} lang={row.page.lang} hreflang={row.page.lang}>
+                        {row.page.text}
+                      </a>
+                    )}
+                  </div>
+                ) : (
+                  <span class="as-is">{t.common_original}</span>
+                )}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <Notes notes={countries.notes} missing={countries.missing} />
+</section>

@@ -1,0 +1,3 @@
+# what Astro makes while it works, and the pages built for the tests
+.astro/
+dist-test/

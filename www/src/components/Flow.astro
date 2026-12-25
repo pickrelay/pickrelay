@@ -1,0 +1,11 @@
+---
+// The words on the line that leaves: the app's own 'sample → your server' (main_flow). The sample alert stays in
+// the language it was written in, as on the app's screen.
+import { sample, texts } from '../app-texts.mjs'
+import { example, marked } from '../lib/example.mjs'
+
+const { lang } = Astro.props
+const [before, after] = texts[lang].main_flow.split('{sample}')
+---
+
+<span>{before}<span lang={marked(example.lang, lang)}>{sample.heroLine}</span>{after}</span>

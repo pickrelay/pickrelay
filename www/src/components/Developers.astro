@@ -1,0 +1,46 @@
+---
+// For the person who writes the receiving server: the request as it arrives, the few promises it keeps, and the
+// few lines that read an alert no recipe sorts yet.
+import Icon from './Icon.astro'
+import Title from './Title.astro'
+import { requestBody, requestHead, snippet } from '../lib/code.mjs'
+import { body, example, readFromText } from '../lib/example.mjs'
+import { LINKS } from '../site.mjs'
+
+const { page } = Astro.props
+const { dev } = page
+---
+
+<section id="dev" class="wrap sec">
+  <div class="cols">
+    <div>
+      <Title lines={dev.title} />
+      <p class="lead">{dev.lead}</p>
+      <dl class="rows">
+        {
+          dev.facts.map(([name, value]) => (
+            <div>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+      <a class="txt" href={LINKS.contracts}>{dev.contracts}<Icon name="right" /></a>
+    </div>
+    <div class="code" tabindex="0" role="group" aria-label={dev.request}>
+      <pre class="code-head" set:html={requestHead(example)} />
+      <hr />
+      <pre><code set:html={requestBody(body, readFromText)} /></pre>
+    </div>
+  </div>
+  <div class="cols cols-mid below">
+    <div>
+      <Title lines={dev.diy.title} level={3} look="diy-title" />
+      <p class="diy-text">{dev.diy.text}</p>
+    </div>
+    <div class="code" tabindex="0" role="group" aria-label={dev.diy.code}>
+      <pre><code set:html={snippet(dev.diy)} /></pre>
+    </div>
+  </div>
+</section>

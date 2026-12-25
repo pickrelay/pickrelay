@@ -1,0 +1,25 @@
+---
+// The ways in for someone who wants to help: each row is a link into the repository.
+import Icon from './Icon.astro'
+import Title from './Title.astro'
+
+const { page } = Astro.props
+const { open } = page
+---
+
+<section id="open" class="wrap sec">
+  <Title lines={open.title} />
+  <p class="lead">{open.lead}</p>
+  <ul class="ways">
+    {
+      open.ways.map((way) => (
+        <li>
+          <a class="way" href={way.href}>
+            <span class="way-title">{way.title}</span> <span class="way-text">{way.text}</span>
+            <Icon name="right" />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>

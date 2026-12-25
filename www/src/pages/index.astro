@@ -1,0 +1,26 @@
+---
+// The main page: English, for every country.
+import Closing from '../components/Closing.astro'
+import Control from '../components/Control.astro'
+import Countries from '../components/Countries.astro'
+import Developers from '../components/Developers.astro'
+import Faq from '../components/Faq.astro'
+import Hero from '../components/Hero.astro'
+import How from '../components/How.astro'
+import Open from '../components/Open.astro'
+import What from '../components/What.astro'
+import page from '../content/en.mjs'
+import Base from '../layouts/Base.astro'
+---
+
+<Base page={page}>
+  <Hero page={page} />
+  <What page={page} />
+  <How page={page} />
+  <Control page={page} />
+  <Countries page={page} />
+  <Developers page={page} />
+  <Open page={page} />
+  <Faq page={page} />
+  <Closing page={page} />
+</Base>

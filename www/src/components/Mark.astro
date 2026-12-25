@@ -1,0 +1,12 @@
+---
+// The app icon, 'one line going out' (brands/default/icon/): three alerts stay, one leaves.
+const { size = 30 } = Astro.props
+---
+
+<svg class={`mark mark-${size}`} aria-hidden="true" width={size} height={size} viewBox="18 18 72 72">
+  <path d="M0 0H108V108H0Z" fill="#1546d6"></path>
+  <path d="M35.5 30H60a6 6 0 0 1 0 12H35.5a6 6 0 0 1 0-12Z" fill="#7794e7"></path>
+  <path d="M35.5 66H53a6 6 0 0 1 0 12H35.5a6 6 0 0 1 0-12Z" fill="#7794e7"></path>
+  <path d="M35.5 48H56a6 6 0 0 1 0 12H35.5a6 6 0 0 1 0-12Z" fill="#0e33a6"></path>
+  <path d="M52 48H108V60H52a6 6 0 0 1 0-12Z" fill="#ffffff"></path>
+</svg>

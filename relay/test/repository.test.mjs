@@ -192,7 +192,7 @@ test('the checks only read: they run the code of a pull request without a right 
   // The token GitHub hands to a checkout is not left in the folder the tests run in.
   const checkouts = [...code.matchAll(/uses: actions\/checkout@[0-9a-f]{40}[^\n]*\n {8}with:\n {10}persist-credentials: false\n/g)].length
   assert.equal(checkouts, [...code.matchAll(/uses: actions\/checkout@/g)].length)
-  assert.equal(checkouts, 3)
+  assert.equal(checkouts, 4)
   // Nothing a stranger can write (a title, a branch name) is put into a command line: every ${{ }} is one of these.
   // The longer ones pick the computer of a job by its version of Python and name the kept downloads after the build
   // files. All of it is written in this file.
@@ -210,7 +210,7 @@ test('the checks only read: they run the code of a pull request without a right 
   for (const task of ['testDirectDefaultDebugUnitTest', 'testPlayDefaultDebugUnitTest', ':contracts:test', ':build-logic:test', ':app:assembleDirectDefaultDebug', ':app:assemblePlayDefaultDebug']) {
     assert.ok(code.includes(task), task)
   }
-  for (const folder of ['parsers/js', 'receivers/google-sheets', 'relay', 'tools/status-table', 'tools/release', 'site', 'parsers/python']) {
+  for (const folder of ['parsers/js', 'receivers/google-sheets', 'relay', 'tools/status-table', 'tools/release', 'site', 'parsers/python', 'www']) {
     assert.ok(code.includes(`working-directory: ${folder}\n`), folder)
   }
 })
@@ -277,6 +277,38 @@ test('the checks try the versions the packages say they run on', () => {
   // Without it a new Ubuntu lacks the names an older time zone database had (Asia/Calcutta): seen on the first run.
   const needs = JSON.parse(read('../../parsers/python/pyproject.toml').match(/^dependencies = (\[[^\]]*\])$/m)[1])
   assert.ok(needs.length > 0 && code.includes(`run: python -m pip install ${needs.join(' ')}\n`), 'what the Python package depends on is there when its tests run')
+})
+
+test('the homepage is checked with the packages its lock file names, and no script of a package runs', () => {
+  const code = lines(readFileSync(new URL('checks.yml', WORKFLOWS), 'utf8')).join('\n')
+  const at = code.indexOf('\n  www:\n')
+  assert.ok(at > 0, 'the checks have a job for www/')
+  const next = code.slice(at + 1).search(/\n {2}[a-z-]+:\n/)
+  const job = next < 0 ? code.slice(at) : code.slice(at, at + 1 + next)
+  // Two commands, both in www/. `npm ci` takes the versions and the fingerprints of the lock file and stops when
+  // package.json asks for anything else; --ignore-scripts keeps a package from running a command while it is installed.
+  assert.deepEqual([...job.matchAll(/\n {8}working-directory: ([^\n]+)\n {8}run: ([^\n]+)\n/g)].map((m) => `${m[1]}: ${m[2]}`), ['www: npm ci --ignore-scripts', 'www: npm test'])
+  assert.equal([...job.matchAll(/^\s*(- )?run:/gm)].length, 2, 'nothing else is run')
+
+  // One tool, at one exact version, and the lock file is the lock file of that version.
+  const pkg = JSON.parse(read('../../www/package.json'))
+  const lock = JSON.parse(read('../../www/package-lock.json'))
+  assert.deepEqual(Object.keys(pkg.dependencies), ['astro'])
+  assert.match(pkg.dependencies.astro, /^\d+\.\d+\.\d+$/)
+  assert.ok(!pkg.devDependencies && !pkg.optionalDependencies)
+  assert.deepEqual(lock.packages[''].dependencies, pkg.dependencies)
+  assert.deepEqual(lock.packages[''].engines, pkg.engines)
+  assert.equal(lock.packages['node_modules/astro'].version, pkg.dependencies.astro)
+  // Every package comes from the npm registry and has a fingerprint that `npm ci` checks.
+  const packages = Object.entries(lock.packages).filter(([path]) => path !== '')
+  assert.ok(packages.length > 50)
+  for (const [path, entry] of packages) {
+    assert.match(entry.resolved ?? '', /^https:\/\/registry\.npmjs\.org\//, path)
+    assert.match(entry.integrity ?? '', /^sha512-/, path)
+  }
+  // The job names a line of Node.js later than the oldest version the tool runs on, so every version of it will do.
+  const oldest = Number(pkg.engines.node.match(/^>=(\d+)\.\d+\.\d+$/)[1])
+  assert.ok(Number(job.match(/\n {10}node-version: '(\d+)'\n/)[1]) > oldest)
 })
 
 test('what a check keeps for the next one: only downloads, kept by open code, and only after a job that passed', () => {

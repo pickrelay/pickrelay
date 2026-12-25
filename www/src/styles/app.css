@@ -1,0 +1,519 @@
+/*
+  The screens of the app, drawn as the app draws them (docs/화면-설계.md): 412 × 892, the size the designs were made at.
+  A page shows one smaller by setting --s on something around it; the screen is then scaled as a whole,
+  so every size below is the app's own number.
+
+  These are pictures. Nothing in them can be pressed, and screen readers get one sentence instead (components/Phone.astro).
+*/
+
+.phone {
+  width: calc(412px * var(--s) + 20px);
+  height: calc(892px * var(--s) + 20px);
+  padding: 8px;
+  border: 2px solid var(--ink);
+  border-radius: calc(38px * var(--s) + 10px);
+  background: #ffffff;
+}
+.scr {
+  width: calc(412px * var(--s));
+  height: calc(892px * var(--s));
+  border-radius: calc(38px * var(--s));
+  overflow: hidden;
+}
+.app {
+  width: 412px;
+  height: 892px;
+  transform: scale(var(--s));
+  transform-origin: 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: normal;
+  text-align: left;
+  pointer-events: none;
+  user-select: none;
+}
+.app svg {
+  flex: none;
+  display: block;
+}
+
+/* ---- what the screens share ------------------------------------------------------------------------------------ */
+
+.app-bar {
+  flex: none;
+  height: 64px;
+  padding: 12px 24px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.app-back {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-progress {
+  display: flex;
+  gap: 5px;
+}
+.app-progress i {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bar);
+}
+.app-progress .done {
+  background: var(--ink);
+}
+.app-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 8px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.app-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.app-title {
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.app-sub {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--sub);
+}
+.app-label {
+  font-size: 15px;
+  font-weight: 600;
+}
+.app-hint {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sub);
+}
+.app-foot {
+  flex: none;
+  padding: 12px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+.app-btn {
+  height: 56px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-btn-blue {
+  background: var(--blue);
+}
+.app-plain {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-more {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 600;
+}
+.app-more span span {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--sub);
+}
+.app-more > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---- 1. What do you want to send? ------------------------------------------------------------------------------- */
+
+.app-hero {
+  position: relative;
+  flex: none;
+  height: 180px;
+  background: var(--box);
+  overflow: hidden;
+}
+.app-name {
+  position: absolute;
+  left: 24px;
+  top: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.app-import {
+  position: absolute;
+  right: 12px;
+  top: 18px;
+  height: 48px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+/* the alerts that stay; the one that leaves is drawn by the page, over the phone (.go) */
+.app-hero i {
+  position: absolute;
+  left: 24px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--bar);
+}
+.app-hero i:nth-of-type(1) {
+  top: 76px;
+  width: 190px;
+}
+.app-hero i:nth-of-type(2) {
+  top: 116px;
+  width: 120px;
+}
+.app-hero i:nth-of-type(3) {
+  top: 156px;
+  width: 172px;
+}
+.app-main {
+  padding: 24px 24px 16px;
+  gap: 18px;
+}
+.app-pick {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.app-pick b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.app-recipes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: -8px;
+}
+.app-recipe {
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.app-recipe.chosen {
+  border-color: var(--ink);
+}
+.app-recipe div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.app-recipe b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.app-recipe div span {
+  flex: none;
+  font-size: 13px;
+  color: var(--sub);
+}
+.app-recipe-text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sub);
+}
+.app-foot-main {
+  gap: 4px;
+}
+
+/* ---- 2. A recipe: what to read, which banks ---------------------------------------------------------------------- */
+
+.app-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--box);
+  border-radius: 12px;
+  padding: 4px;
+}
+.app-tabs span {
+  min-height: 44px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+.app-tabs .chosen {
+  background: var(--ink);
+  color: #ffffff;
+}
+.app-list {
+  display: flex;
+  flex-direction: column;
+}
+.app-list .app-label {
+  padding-bottom: 4px;
+}
+.app-check {
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.app-check i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--field);
+  border-radius: 7px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-check.chosen i {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.app-check b {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 500;
+}
+.app-check span {
+  font-size: 13px;
+  color: var(--sub);
+}
+
+/* ---- 3. Where should it go? --------------------------------------------------------------------------------------- */
+
+.app-dest {
+  gap: 18px;
+}
+.app-field {
+  height: 54px;
+  border: 2px solid var(--field);
+  border-radius: 12px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 500;
+}
+.app-options {
+  flex: none;
+  background: var(--box);
+  border-radius: 14px;
+  padding: 2px 16px;
+}
+.app-options .app-more + .app-more {
+  border-top: 1px solid var(--bar);
+}
+.app-preview {
+  background: var(--blue-box);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.app-preview div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.app-preview div span {
+  color: var(--blue-sub);
+}
+.app-preview div b {
+  font-weight: 600;
+  text-align: right;
+}
+.app-preview-raw {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--blue-line);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--blue-sub);
+}
+
+/* ---- 10. Home -------------------------------------------------------------------------------------------------------- */
+
+.app-head {
+  flex: none;
+  padding: 28px 24px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.app-state {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.app-state div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.app-state b {
+  flex: 1;
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.app-gear {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin: -5px -12px -5px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-pause {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+.app-home {
+  padding: 20px 24px 24px;
+  gap: 22px;
+}
+.app-today {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.app-today-text {
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.app-today-text b {
+  font-weight: 700;
+}
+.app-day {
+  height: 64px;
+  border-bottom: 2px solid var(--ink);
+}
+.app-day .ticks rect {
+  width: 3px;
+  rx: 2px;
+}
+.app-axis {
+  position: relative;
+  height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--sub);
+}
+.app-axis .noon {
+  position: absolute;
+  left: 80%;
+}
+.app-axis .now {
+  position: absolute;
+  right: 0;
+}
+.app-rows {
+  display: flex;
+  flex-direction: column;
+}
+.app-row {
+  min-height: 58px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.app-row span {
+  flex: none;
+  width: 84px;
+  font-size: 15px;
+  color: var(--sub);
+}
+.app-row b {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+}
+.app-kept {
+  background: var(--yellow);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.app-kept div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.app-kept b {
+  font-size: 16px;
+  font-weight: 700;
+}
+.app-kept span {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--yellow-ink);
+}

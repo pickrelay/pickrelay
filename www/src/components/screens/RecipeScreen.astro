@@ -1,0 +1,51 @@
+---
+// Screen 2 of the app, one recipe: what to read and which banks. The banks are the bank recipe's own list.
+import Icon from '../Icon.astro'
+import { texts } from '../../app-texts.mjs'
+import { sortedIds } from '../../lib/coverage.mjs'
+import { bank } from '../../lib/recipes.mjs'
+
+const { lang } = Astro.props
+const t = texts[lang]
+const sorted = sortedIds(bank)
+// the two banks of the app's sample screen
+const chosen = ['nh', 'woori']
+---
+
+<div class="app">
+  <div class="app-bar">
+    <span class="app-back"><Icon name="back" /></span>
+    <span class="app-progress"><i class="done"></i><i></i><i></i><i></i></span>
+  </div>
+  <div class="app-body">
+    <div class="app-group">
+      <div class="app-title">{bank.name[lang]}</div>
+    </div>
+    <div class="app-group">
+      <div class="app-label">{t.recipe_read_title}</div>
+      <div class="app-tabs">
+        <span class="chosen">{t.recipe_both}</span>
+        <span>{t.recipe_texts_only}</span>
+        <span>{t.recipe_apps_only}</span>
+      </div>
+      <div class="app-hint">{t.recipe_apps_hint}</div>
+    </div>
+    <div class="app-list">
+      <div class="app-label">{t.recipe_banks_title}</div>
+      <div class="app-check"><i></i><b>{t.recipe_banks_all}</b></div>
+      {
+        bank.institutions.map((one) => (
+          <div class:list={['app-check', { chosen: chosen.includes(one.id) }]}>
+            <i>{chosen.includes(one.id) && <Icon name="check" />}</i>
+            <b>{one.name[lang]}</b>
+            <span>{sorted.has(one.id) ? t.common_amounts : t.common_original}</span>
+          </div>
+        ))
+      }
+    </div>
+    <div class="app-more"><span>{t.recipe_more}</span><Icon name="down" /></div>
+  </div>
+  <div class="app-foot">
+    <div class="app-btn">{t.common_next}</div>
+  </div>
+</div>

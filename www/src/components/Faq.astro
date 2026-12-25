@@ -1,0 +1,28 @@
+---
+// Questions and answers. They open and close without a script (details), the first one starts open, and the same
+// questions go to search engines as data (layouts/Base.astro).
+import Icon from './Icon.astro'
+import Title from './Title.astro'
+
+const { page } = Astro.props
+const { faq } = page
+---
+
+<section id="faq" class="wrap sec">
+  <div class="cols">
+    <Title lines={faq.title} />
+    <div class="faq">
+      {
+        faq.items.map((item, index) => (
+          <details open={index === 0}>
+            <summary>
+              <h3>{item.q}</h3>
+              <Icon name="plus" />
+            </summary>
+            <p>{item.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>

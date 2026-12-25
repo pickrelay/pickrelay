@@ -1,0 +1,48 @@
+---
+// One text from a bank, and the record a server gets for it. Both are the one example of lib/example.mjs.
+import Title from './Title.astro'
+import { dashed } from '../lib/coverage.mjs'
+import { example, marked } from '../lib/example.mjs'
+
+const { page } = Astro.props
+const { what } = page
+const foreign = marked(example.lang, page.lang)
+---
+
+<section id="what" class="wrap sec">
+  <Title lines={what.title} />
+  <p class="lead">{what.lead}</p>
+  <div class="morph below">
+    <div class="morph-in">
+      <div class="morph-head"><span>{what.text}</span><span>{dashed(example.from)}</span></div>
+      <p class="sms" lang={foreign}>
+        {example.text.split(' ').map((part, index) => <Fragment>{index > 0 && ' '}<span>{part}</span></Fragment>)}
+      </p>
+    </div>
+    <div class="pipe" aria-hidden="true"></div>
+    <div class="morph-out">
+      <div class="morph-head"><span>{what.server}</span></div>
+      <dl class="kv">
+        {
+          what.rows.map((row) => (
+            <div>
+              <dt>{row.k}</dt>
+              <dd lang={row.lang}>{row.v}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </div>
+  <p class="small caption" set:html={what.captionHtml} />
+  <div class="uses below">
+    {
+      what.uses.map((use) => (
+        <div class="use">
+          <h3 class="h3">{use.title}</h3>
+          <p class="text">{use.text}</p>
+        </div>
+      ))
+    }
+  </div>
+</section>

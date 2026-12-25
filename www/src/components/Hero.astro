@@ -1,0 +1,29 @@
+---
+// The first screen: what the app does in one sentence, and the app itself. The blue line starts where the app's
+// first screen draws it and runs out of the window: the one alert that leaves.
+import Flow from './Flow.astro'
+import Icon from './Icon.astro'
+import Phone from './Phone.astro'
+import Title from './Title.astro'
+import MainScreen from './screens/MainScreen.astro'
+import { REPO_URL } from '../site.mjs'
+
+const { page } = Astro.props
+const { hero } = page
+---
+
+<section class="wrap hero">
+  <div>
+    <Title lines={hero.title} level={1} />
+    <p class="hero-lead">{hero.lead.map((line, index) => <Fragment>{index > 0 && ' '}<span>{line}</span></Fragment>)}</p>
+    <div class="actions">
+      <a class="btn" href={REPO_URL}>{hero.primary}</a>
+      <a class="txt" href="#how">{hero.secondary}<Icon name="down" /></a>
+    </div>
+    <p class="hero-note">{hero.note}</p>
+  </div>
+  <div class="stage">
+    <Phone label={hero.phone}><MainScreen lang={page.lang} /></Phone>
+    <div class="go" aria-hidden="true"><Flow lang={page.lang} /></div>
+  </div>
+</section>

@@ -1,0 +1,21 @@
+---
+// The day of the app's home screen: one mark for every alert that came, tall and blue when it was sent, short and
+// grey when it stayed on the phone. Places and heights are attributes of the drawing, because the pages allow no
+// inline styles; how thick a mark is comes from the styles (.ticks).
+import { day } from '../lib/day.mjs'
+
+// `short` is the height of a mark that stayed, in percent of a mark that was sent.
+const { label, short = 40 } = Astro.props
+---
+
+<svg class="ticks" width="100%" height="100%" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
+  {
+    day.map(([at, wasSent]) =>
+      wasSent ? (
+        <rect class="on" x={`${at}%`} y="0" width="5" height="100%" rx="2.5" />
+      ) : (
+        <rect x={`${at}%`} y={`${100 - short}%`} width="5" height={`${short}%`} rx="2.5" />
+      ),
+    )
+  }
+</svg>

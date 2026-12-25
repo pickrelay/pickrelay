@@ -1,0 +1,22 @@
+---
+// The small line drawings of the app: arrows, the plus of a question, the tick of a chosen bank.
+const shapes = {
+  right: { width: 10, height: 16, path: 'M2 2l6 6-6 6', stroke: '#5c5e63', weight: 1.8 },
+  down: { width: 12, height: 12, path: 'M2 4l4 4 4-4', stroke: '#17181a', weight: 1.8 },
+  back: { width: 12, height: 20, path: 'M10 2L2 10l8 8', stroke: '#17181a', weight: 2 },
+  plus: { width: 18, height: 18, path: 'M9 2v14M2 9h14', stroke: '#17181a', weight: 1.8 },
+  check: { width: 14, height: 14, path: 'M2.5 7.5l3 3 6-7', stroke: '#ffffff', weight: 2.2 },
+}
+const { name } = Astro.props
+const shape = shapes[name]
+---
+
+<svg
+  aria-hidden="true"
+  width={shape.width}
+  height={shape.height}
+  viewBox={`0 0 ${shape.width} ${shape.height}`}
+  fill="none"
+  stroke={shape.stroke}
+  stroke-width={shape.weight}><path d={shape.path}></path></svg
+>

@@ -1,0 +1,1133 @@
+/*
+  The look of the pages: the app's own hand. Ink on white, the app's font, thin lines between a name and its value.
+  Blue is only for what leaves the phone, yellow only for what stays on it.
+
+  The colours are the app's (app/src/main/kotlin/…/ui/theme/PickTheme.kt). No script runs here and nothing is styled
+  inline: the page forbids both (Content-Security-Policy in layouts/Base.astro).
+*/
+
+/* ---- the font ------------------------------------------------------------------------------------------- */
+/*
+  The font of the app, IBM Plex Sans KR, cut down to the letters these pages use and renamed, as its licence asks of
+  a changed copy (src/fonts/OFL.txt). tools/make-fonts.py makes the files.
+
+  "Relay Sans" is for pages in other languages: Latin letters, and the few Korean letters of the examples.
+  "Relay Sans KR" is for pages written in Korean: one file for each weight, with everything in it.
+*/
+
+@font-face {
+  font-family: "Relay Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/relay-sans-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-2FFF;
+}
+@font-face {
+  font-family: "Relay Sans";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/relay-sans-400-ko-few.woff2") format("woff2");
+  unicode-range: U+3000-D7FF;
+}
+@font-face {
+  font-family: "Relay Sans KR";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/relay-sans-400-ko.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Relay Sans";
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/relay-sans-500-latin.woff2") format("woff2");
+  unicode-range: U+0000-2FFF;
+}
+@font-face {
+  font-family: "Relay Sans";
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/relay-sans-500-ko-few.woff2") format("woff2");
+  unicode-range: U+3000-D7FF;
+}
+@font-face {
+  font-family: "Relay Sans KR";
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/relay-sans-500-ko.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Relay Sans";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/relay-sans-600-latin.woff2") format("woff2");
+  unicode-range: U+0000-2FFF;
+}
+@font-face {
+  font-family: "Relay Sans";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/relay-sans-600-ko-few.woff2") format("woff2");
+  unicode-range: U+3000-D7FF;
+}
+@font-face {
+  font-family: "Relay Sans KR";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/relay-sans-600-ko.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Relay Sans";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/relay-sans-700-latin.woff2") format("woff2");
+  unicode-range: U+0000-2FFF;
+}
+@font-face {
+  font-family: "Relay Sans";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/relay-sans-700-ko-few.woff2") format("woff2");
+  unicode-range: U+3000-D7FF;
+}
+@font-face {
+  font-family: "Relay Sans KR";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/relay-sans-700-ko.woff2") format("woff2");
+}
+
+/* ---- what every page shares ------------------------------------------------------------------------------- */
+
+:root {
+  --ink: #17181a;
+  --sub: #5c5e63;
+  --box: #f1f1ee;
+  --line: #e4e4df;
+  --bar: #dcdcd6;
+  --tick: #b4b5b0;
+  --field: #8b8d92;
+  --blue: #1546d6;
+  --blue-box: #e6ecfd;
+  --blue-sub: #3d4b78;
+  --blue-line: #b9c7f3;
+  --yellow: #ffe58a;
+  --yellow-ink: #4a3f10;
+
+  --fallback: system-ui, -apple-system, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --sans: "Relay Sans", var(--fallback);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* the air between two sections, and between a section's words and its picture */
+  --gap: clamp(88px, 11vw, 168px);
+  --inner: clamp(40px, 5vw, 72px);
+
+  color-scheme: light;
+}
+
+:root:lang(ko) {
+  --sans: "Relay Sans KR", var(--fallback);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* the blue bars run off the right edge of the window on purpose */
+.page {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* a title is written line by line; each line balances itself when it has to break */
+.ln {
+  display: block;
+  text-wrap: balance;
+}
+
+[id] {
+  scroll-margin-top: 24px;
+}
+
+/* The sides only: a section adds its own space above (.sec, .hero) and the foot adds its own below. */
+.wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-left: 40px;
+  padding-right: 40px;
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -80px;
+  z-index: 2;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip:focus {
+  top: 12px;
+}
+
+.mark {
+  flex: none;
+  display: block;
+}
+.mark-30 {
+  border-radius: 8px;
+}
+.mark-24 {
+  border-radius: 7px;
+}
+.mark-36 {
+  border-radius: 10px;
+}
+
+/* ---- words ------------------------------------------------------------------------------------------------ */
+
+.h1 {
+  font-size: clamp(38px, 5.3vw, 76px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.h1:lang(en) {
+  font-size: clamp(38px, 4.9vw, 70px);
+  line-height: 1.12;
+}
+
+.h2 {
+  font-size: clamp(28px, 3.6vw, 52px);
+  line-height: 1.22;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.h3 {
+  font-size: clamp(18px, 1.5vw, 21px);
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.lead {
+  margin-top: clamp(16px, 1.6vw, 22px);
+  max-width: 30em;
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.65;
+  color: var(--sub);
+}
+
+.small {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--sub);
+}
+
+.text {
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--sub);
+}
+
+/* ---- buttons: one black one, and a plain link next to it ------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  padding: 0 28px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.txt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.txt svg {
+  flex: none;
+}
+
+.btn-line {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 20px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.actions {
+  margin-top: clamp(28px, 2.8vw, 40px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 28px;
+}
+
+/* ---- the top bar -------------------------------------------------------------------------------------------- */
+
+.top {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.4vw, 34px);
+  font-size: 15px;
+  font-weight: 500;
+}
+.top a {
+  text-decoration: none;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.menu {
+  display: flex;
+  gap: clamp(18px, 2.4vw, 34px);
+}
+.other {
+  color: var(--sub);
+}
+
+/* ---- the first screen ----------------------------------------------------------------------------------------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: clamp(32px, 5vw, 72px);
+  padding-top: clamp(16px, 2.2vw, 32px);
+}
+.hero-lead {
+  margin-top: clamp(20px, 2vw, 28px);
+  max-width: 27em;
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.65;
+  color: var(--sub);
+}
+.hero-lead:lang(en) {
+  max-width: 29em;
+}
+/* written line by line where there is room for the lines */
+.hero-lead span {
+  display: block;
+}
+.hero-note {
+  margin-top: 18px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--sub);
+}
+
+.stage {
+  position: relative;
+  --s: 0.84;
+  margin-right: clamp(0px, 8vw, 116px);
+}
+
+/* the bar that leaves: it starts inside the phone, where the app draws it, and runs out of the window */
+.go {
+  position: absolute;
+  z-index: 1;
+  top: calc(10px + 114px * var(--s));
+  left: calc(10px + 196px * var(--s));
+  width: 100vw;
+  height: calc(34px * var(--s));
+  padding-left: calc(14px * var(--s));
+  border-radius: calc(9px * var(--s)) 0 0 calc(9px * var(--s));
+  background: var(--blue);
+  color: #ffffff;
+  font-size: calc(14px * var(--s));
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+/* ---- a section ------------------------------------------------------------------------------------------------ */
+
+.sec {
+  padding-top: var(--gap);
+}
+.below {
+  margin-top: var(--inner);
+}
+
+.band {
+  margin-top: var(--gap);
+  background: var(--box);
+  padding: clamp(72px, 9vw, 136px) 0;
+}
+
+/* ---- one text becomes one record ----------------------------------------------------------------------------- */
+
+.morph {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) clamp(48px, 8vw, 112px) minmax(0, 6fr);
+  align-items: center;
+}
+.morph-in,
+.morph-out {
+  border-radius: 20px;
+  padding: clamp(20px, 2.4vw, 32px);
+}
+.morph-in {
+  background: var(--box);
+}
+.morph-out {
+  background: var(--blue-box);
+}
+.morph-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.morph-out .morph-head {
+  color: var(--blue-sub);
+}
+.sms {
+  margin-top: 14px;
+  font-size: clamp(18px, 1.75vw, 24px);
+  line-height: 1.5;
+  font-weight: 500;
+}
+.sms span {
+  white-space: nowrap;
+}
+.pipe {
+  height: 12px;
+  background: var(--blue);
+}
+.kv {
+  margin-top: 8px;
+  font-size: clamp(17px, 1.4vw, 19px);
+  line-height: 1.5;
+}
+.kv div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+}
+.kv dt {
+  color: var(--blue-sub);
+}
+.kv dd {
+  font-weight: 600;
+  text-align: right;
+}
+.caption {
+  margin-top: 18px;
+  max-width: 52em;
+}
+
+.uses {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 clamp(24px, 4vw, 56px);
+}
+.use {
+  border-top: 2px solid var(--ink);
+  padding-top: 20px;
+}
+.use p {
+  margin-top: 8px;
+}
+
+/* ---- the three screens ------------------------------------------------------------------------------------------ */
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  --s: 0.8;
+}
+.steps figure {
+  width: calc(412px * var(--s) + 20px);
+}
+.steps figcaption {
+  margin-top: 24px;
+}
+.steps figcaption p {
+  margin-top: 6px;
+}
+.band-note {
+  padding-top: 20px;
+  border-top: 2px solid var(--ink);
+}
+.band-note p {
+  max-width: 44em;
+  font-size: clamp(16px, 1.25vw, 18px);
+  line-height: 1.65;
+}
+.band-note b {
+  font-weight: 600;
+}
+
+/* ---- only what you choose leaves ----------------------------------------------------------------------------- */
+
+.today {
+  font-size: clamp(19px, 1.95vw, 28px);
+  line-height: 1.45;
+  font-weight: 500;
+}
+.today b {
+  font-weight: 700;
+}
+.sent {
+  color: var(--blue);
+}
+.day {
+  margin-top: clamp(20px, 2.4vw, 34px);
+  height: clamp(84px, 10.5vw, 152px);
+  border-bottom: 2px solid var(--ink);
+}
+.ticks {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--tick);
+}
+.ticks rect {
+  width: clamp(2px, 0.42vw, 6px);
+  rx: 3px;
+}
+.ticks .on {
+  fill: var(--blue);
+}
+.axis {
+  position: relative;
+  height: 22px;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--sub);
+}
+.axis-noon {
+  position: absolute;
+  left: 80%;
+}
+.axis-now {
+  position: absolute;
+  right: 0;
+}
+.day-caption {
+  margin-top: 14px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(32px, 5vw, 72px);
+  border-top: 1px solid var(--line);
+}
+.facts div {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.facts dt {
+  flex: none;
+  width: 9.5em;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--sub);
+}
+.facts dt:lang(en) {
+  width: 10.5em;
+}
+.facts dd {
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.keep {
+  margin-top: clamp(24px, 3vw, 40px);
+  background: var(--yellow);
+  border-radius: 20px;
+  padding: clamp(20px, 2.4vw, 28px) clamp(20px, 2.4vw, 32px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 28px;
+}
+.keep h3 {
+  font-size: clamp(18px, 1.5vw, 21px);
+  line-height: 1.5;
+  font-weight: 700;
+}
+.keep p {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--yellow-ink);
+}
+
+/* ---- the table: banks on a country's page, countries on the main page ------------------------------------- */
+
+.scroll {
+  overflow-x: auto;
+}
+.cover {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.cover th,
+.cover td {
+  text-align: left;
+  vertical-align: baseline;
+  padding: 20px 40px 20px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+}
+.cover th:last-child,
+.cover td:last-child {
+  padding-right: 0;
+}
+.cover thead th {
+  padding-top: 0;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 14px;
+  color: var(--sub);
+}
+.cover tbody th {
+  font-size: 18px;
+  font-weight: 600;
+}
+.col-name {
+  width: 22%;
+}
+.col-texts {
+  width: 39%;
+}
+.col-example {
+  width: 44%;
+}
+.src {
+  display: grid;
+  grid-template-columns: minmax(0, 13em) auto;
+  justify-content: start;
+  column-gap: 20px;
+  align-items: baseline;
+}
+.src + .src {
+  margin-top: 10px;
+}
+.sorted,
+.as-is {
+  flex: none;
+  font-size: 14px;
+}
+.sorted {
+  font-weight: 600;
+}
+.as-is {
+  color: var(--sub);
+}
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  font-size: 14px;
+}
+.state a {
+  font-weight: 600;
+}
+
+.notes {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px clamp(32px, 5vw, 72px);
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--sub);
+}
+.notes b {
+  margin-right: 0.25em;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.callout {
+  background: var(--box);
+  border-radius: 20px;
+  padding: clamp(20px, 2.4vw, 32px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 40px;
+}
+.callout div {
+  flex: 1 1 320px;
+}
+.callout p {
+  margin-top: 6px;
+  max-width: 40em;
+}
+
+/* ---- for developers ------------------------------------------------------------------------------------------- */
+
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+}
+.cols-mid {
+  align-items: center;
+}
+.rows {
+  margin-top: clamp(28px, 3vw, 40px);
+  border-top: 1px solid var(--line);
+}
+.rows div {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rows dt {
+  flex: none;
+  width: 7em;
+  font-size: 15px;
+  color: var(--sub);
+}
+.rows dt:lang(en) {
+  width: 8em;
+}
+.rows dd {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.rows + .txt {
+  margin-top: 12px;
+}
+
+.code {
+  margin: 0;
+  background: var(--box);
+  border-radius: 20px;
+  padding: clamp(18px, 2.2vw, 30px);
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: clamp(12.5px, 1.02vw, 14.5px);
+  line-height: 1.75;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.code pre {
+  margin: 0;
+  font: inherit;
+}
+.code code {
+  font: inherit;
+}
+.code-head {
+  color: var(--sub);
+}
+.code i {
+  font-style: normal;
+  color: var(--sub);
+}
+.code b {
+  font-weight: 500;
+  color: var(--blue);
+}
+.code hr {
+  height: 1px;
+  margin: 14px 0;
+  border: 0;
+  background: var(--bar);
+}
+
+.diy-title {
+  font-size: clamp(22px, 2.3vw, 32px);
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.diy-text {
+  margin-top: 14px;
+  max-width: 30em;
+  font-size: clamp(16px, 1.25vw, 18px);
+  line-height: 1.65;
+  color: var(--sub);
+}
+
+/* ---- anyone can fix it: a list of ways in ------------------------------------------------------------------- */
+
+.ways {
+  margin: var(--inner) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--ink);
+}
+.way {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 8fr) auto;
+  gap: 24px;
+  align-items: baseline;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.way-title {
+  font-size: clamp(18px, 1.5vw, 21px);
+  font-weight: 600;
+}
+.way-text {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--sub);
+}
+
+/* ---- questions --------------------------------------------------------------------------------------------------- */
+
+.faq {
+  border-top: 2px solid var(--ink);
+}
+.faq details {
+  border-bottom: 1px solid var(--line);
+}
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 0;
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.45;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary h3 {
+  margin: 0;
+  font: inherit;
+}
+.faq summary svg {
+  flex: none;
+}
+.faq details[open] summary svg {
+  transform: rotate(45deg);
+}
+.faq p {
+  padding: 0 40px 26px 0;
+  max-width: 36em;
+  font-size: clamp(16px, 1.2vw, 17px);
+  line-height: 1.7;
+  color: var(--sub);
+}
+
+/* ---- the last band ------------------------------------------------------------------------------------------------ */
+
+.last {
+  margin-top: var(--gap);
+  background: var(--box);
+  overflow: hidden;
+}
+.end {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+  padding-top: clamp(64px, 8vw, 120px);
+  padding-bottom: clamp(64px, 8vw, 120px);
+}
+/* the app icon drawn large: three alerts stay, one goes out of the window */
+.lines {
+  position: relative;
+  height: clamp(132px, 15vw, 216px);
+}
+.lines i {
+  position: absolute;
+  left: 0;
+  height: 27.3%;
+  border-radius: clamp(10px, 1.2vw, 17px);
+  background: var(--bar);
+}
+.lines i:nth-child(1) {
+  top: 0;
+  width: 50%;
+}
+.lines i:nth-child(2) {
+  top: 36.4%;
+  width: 31.5%;
+}
+.lines i:nth-child(3) {
+  top: 72.7%;
+  width: 45%;
+}
+.lines .out {
+  position: absolute;
+  left: 45%;
+  top: 34.5%;
+  width: 100vw;
+  height: 30.9%;
+  border-radius: clamp(10px, 1.2vw, 17px) 0 0 clamp(10px, 1.2vw, 17px);
+  background: var(--blue);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  padding-left: clamp(14px, 1.8vw, 26px);
+  font-size: clamp(15px, 1.75vw, 25px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---- an address without a page -------------------------------------------------------------------------------- */
+
+.lost {
+  padding-bottom: var(--gap);
+}
+
+/* ---- the foot ---------------------------------------------------------------------------------------------------- */
+
+.foot {
+  padding-top: 36px;
+  padding-bottom: 56px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 32px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--sub);
+}
+.foot-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.foot p {
+  margin-right: auto;
+}
+.foot ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+}
+
+/* ---- narrower windows ------------------------------------------------------------------------------------------ */
+
+@media (max-width: 1180px) {
+  .steps {
+    --s: 0.62;
+  }
+}
+
+@media (max-width: 860px) {
+  .wrap {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .menu,
+  .gh {
+    display: none;
+  }
+  .hero-lead span {
+    display: inline;
+  }
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 44px;
+  }
+  .stage {
+    --s: 0.78;
+    width: calc(412px * var(--s) + 20px);
+    margin: 0 auto;
+  }
+  .morph {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pipe {
+    width: 12px;
+    height: 36px;
+    margin: 0 auto;
+  }
+  .uses {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 28px;
+  }
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    row-gap: 52px;
+    --s: 0.78;
+  }
+  .facts,
+  .notes,
+  .cols,
+  .end {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .facts div:lang(en) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .facts dt:lang(en) {
+    width: auto;
+  }
+  .axis-noon:lang(en) {
+    display: none;
+  }
+
+  /* the table becomes a list: one bank or one country at a time */
+  .cover thead {
+    display: none;
+  }
+  .cover tr {
+    display: block;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .cover th,
+  .cover td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .cover td {
+    margin-top: 12px;
+  }
+  .cover td::before {
+    content: attr(data-l);
+    display: block;
+    font-size: 13px;
+    color: var(--sub);
+    margin-bottom: 4px;
+  }
+  .world td {
+    margin-top: 6px;
+  }
+  .world td::before {
+    content: none;
+  }
+
+  .way {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 16px;
+  }
+  .way-text {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .way svg {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    align-self: center;
+  }
+}
+
+/* small phones: the screens of the app get smaller so that they still fit (a screen is 412px × --s + 20px wide) */
+@media (max-width: 384px) {
+  .stage,
+  .steps {
+    --s: 0.7;
+  }
+}
+@media (max-width: 348px) {
+  .stage,
+  .steps {
+    --s: 0.62;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  .faq summary svg {
+    transition: transform 0.15s;
+  }
+}

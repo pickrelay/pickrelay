@@ -1,0 +1,44 @@
+---
+// Screen 1 of the app, 'What do you want to send?' (docs/화면-설계.md), with the bank recipe chosen.
+// The blue line that leaves is not drawn here: the page draws it over the phone and lets it run out of the window.
+import Icon from '../Icon.astro'
+import Mark from '../Mark.astro'
+import { fromAndroid, texts } from '../../app-texts.mjs'
+import { suggested } from '../../lib/recipes.mjs'
+
+const { lang } = Astro.props
+const t = texts[lang]
+const level = (recipe) => (recipe.readiness === 'parsed' ? t.common_amounts : t.common_original)
+---
+
+<div class="app">
+  <div class="app-hero">
+    <div class="app-name"><Mark size={36} />{t.app_name}</div>
+    <div class="app-import">{t.main_import}</div>
+    <i></i><i></i><i></i>
+  </div>
+  <div class="app-body app-main">
+    <div class="app-group">
+      <div class="app-title">{t.main_title}</div>
+      <div class="app-sub">{t.main_sub}</div>
+    </div>
+    <div class="app-pick"><span>{t.main_recipes}</span><b>{fromAndroid[lang].country}<Icon name="down" /></b></div>
+    <div class="app-recipes">
+      {
+        suggested.map((recipe, index) => (
+          <div class:list={['app-recipe', { chosen: index === 0 }]}>
+            <div>
+              <b>{recipe.name[lang]}</b>
+              <span>{level(recipe)}</span>
+            </div>
+            {index === 0 && <span class="app-recipe-text">{recipe.description[lang]}</span>}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <div class="app-foot app-foot-main">
+    <div class="app-btn">{t.main_start}</div>
+    <div class="app-plain">{t.common_custom}</div>
+  </div>
+</div>

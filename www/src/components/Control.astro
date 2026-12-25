@@ -1,0 +1,41 @@
+---
+// What leaves and what stays: the picture of the app's home screen at the size of the page, then the short list
+// of what the app does not do. The sentence and the hours are the app's own words.
+import Ticks from './Ticks.astro'
+import Title from './Title.astro'
+import { fromAndroid, strong, texts } from '../app-texts.mjs'
+import { sent } from '../lib/day.mjs'
+
+const { page } = Astro.props
+const { control } = page
+const t = texts[page.lang]
+const hours = fromAndroid[page.lang]
+---
+
+<section id="control" class="wrap sec">
+  <Title lines={control.title} />
+  <div class="below">
+    <p class="today" set:html={strong(t.home_today, sent)} />
+    <div class="day"><Ticks label={t.home_chart} /></div>
+    <div class="axis" aria-hidden="true">
+      <span>{hours.midnight}</span>
+      <span class="axis-noon">{hours.noon}</span>
+      <span class="axis-now">{t.home_now}</span>
+    </div>
+    <p class="small day-caption">{control.caption}</p>
+  </div>
+  <dl class="facts below">
+    {
+      control.facts.map(([name, value]) => (
+        <div>
+          <dt>{name}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))
+    }
+  </dl>
+  <div class="keep">
+    <h3>{control.keep.title}</h3>
+    <p>{control.keep.text}</p>
+  </div>
+</section>

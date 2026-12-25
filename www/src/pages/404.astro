@@ -1,0 +1,27 @@
+---
+// What a visitor sees at an address that has no page. One page for every language, so it is in English and
+// offers the way to each language's first page.
+import Base from '../layouts/Base.astro'
+import { fallback, pages } from '../pages.mjs'
+import { NAME } from '../site.mjs'
+
+const { notFound } = fallback
+const page = {
+  ...fallback,
+  meta: { title: `${notFound.title} — ${NAME}`, description: notFound.text },
+  // the links of the top bar lead to the parts of the first page
+  ui: { ...fallback.ui, nav: fallback.ui.nav.map((link) => ({ ...link, href: `${fallback.path}${link.href}` })) },
+}
+const others = pages.filter((other) => other.path !== fallback.path)
+---
+
+<Base page={page} indexed={false}>
+  <section class="wrap sec lost">
+    <h1 class="h2">{notFound.title}</h1>
+    <p class="lead">{notFound.text}</p>
+    <div class="actions">
+      <a class="btn" href={fallback.path}>{notFound.home}</a>
+      {others.map((other) => <a class="txt" href={other.path} lang={other.lang} hreflang={other.hreflang}>{other.label}</a>)}
+    </div>
+  </section>
+</Base>

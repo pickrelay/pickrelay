@@ -1,0 +1,127 @@
+---
+// The frame every page shares: what search engines read (title, description, canonical address, the same page in
+// other languages, the data about the app and its questions), then the top bar, the page itself and the foot.
+//
+// No script runs on these pages and nothing is styled inline; the Content-Security-Policy below forbids both.
+// (The blocks of type application/ld+json are data for search engines, not scripts.)
+import '../styles/site.css'
+import '../styles/app.css'
+import Icon from '../components/Icon.astro'
+import Mark from '../components/Mark.astro'
+import latin400 from '../fonts/relay-sans-400-latin.woff2?url'
+import latin700 from '../fonts/relay-sans-700-latin.woff2?url'
+import korean400 from '../fonts/relay-sans-400-ko.woff2?url'
+import korean700 from '../fonts/relay-sans-700-ko.woff2?url'
+import { fallback, pages } from '../pages.mjs'
+import { MIN_ANDROID, NAME, REPO_URL, STATUS_URL, LINKS } from '../site.mjs'
+
+const { page, indexed = true } = Astro.props
+const at = (path) => new URL(path, Astro.site).href
+const address = at(page.path)
+const home = at(fallback.path)
+const others = pages.filter((other) => other.path !== page.path)
+
+// The fonts of the first screen: asked for at once, so that the big title is drawn in its own font from the start.
+const first = page.lang === 'ko' ? [korean700, korean400] : [latin700, latin400]
+
+const data = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', '@id': `${home}#site`, url: home, name: NAME, inLanguage: pages.map((one) => one.hreflang) },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': `${home}#app`,
+      name: NAME,
+      ...(page.appName === NAME ? {} : { alternateName: page.appName }),
+      description: page.meta.description,
+      url: address,
+      image: at(page.image.src),
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: `Android ${MIN_ANDROID} and later`,
+      isAccessibleForFree: true,
+      license: 'https://www.apache.org/licenses/LICENSE-2.0',
+      sameAs: [REPO_URL],
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': `${address}#faq`,
+      inLanguage: page.hreflang,
+      mainEntity: page.faq.items.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    },
+  ],
+}
+// "<" is written as \u003c so that nothing in the data can end the block early
+const json = JSON.stringify(data).replace(/</g, '\\u003c')
+---
+
+<!doctype html>
+<html lang={page.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {
+      // Written into every page that is built. The development server (npm run dev) is left out: it shows the page
+      // by adding a script and inline styles of its own, which this policy would refuse.
+      import.meta.env.PROD && (
+        <meta
+          http-equiv="Content-Security-Policy"
+          content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+        />
+      )
+    }
+    <title>{page.meta.title}</title>
+    <meta name="description" content={page.meta.description} />
+    {!indexed && <meta name="robots" content="noindex" />}
+    {indexed && <link rel="canonical" href={address} />}
+    {indexed && pages.map((one) => <link rel="alternate" hreflang={one.hreflang} href={at(one.path)} />)}
+    {indexed && <link rel="alternate" hreflang="x-default" href={home} />}
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#ffffff" />
+    {first.map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={NAME} />
+    <meta property="og:title" content={page.meta.title} />
+    <meta property="og:description" content={page.meta.description} />
+    <meta property="og:url" content={address} />
+    <meta property="og:image" content={at(page.image.src)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={page.image.alt} />
+    <meta property="og:locale" content={page.ogLocale} />
+    {others.map((other) => <meta property="og:locale:alternate" content={other.ogLocale} />)}
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {indexed && <script type="application/ld+json" is:inline set:html={json} />}
+  </head>
+  <body>
+    <a class="skip" href="#main">{page.ui.skip}</a>
+    <div class="page">
+      <header class="wrap top">
+        <a class="brand" href={page.path}><Mark size={30} />{page.appName}</a>
+        <nav class="menu" aria-label={page.ui.menu}>
+          {page.ui.nav.map((link) => <a href={link.href}>{link.text}</a>)}
+        </nav>
+        <a class="gh" href={REPO_URL}>GitHub</a>
+        {others.map((other) => <a class="other" href={other.path} lang={other.lang} hreflang={other.hreflang}>{other.label}</a>)}
+      </header>
+
+      <main id="main">
+        <slot />
+      </main>
+
+      <footer class="wrap foot">
+        <span class="foot-name"><Mark size={24} />{page.appName}</span>
+        <p>{page.ui.foot}</p>
+        <nav aria-label={page.ui.more}>
+          <ul>
+            <li><a href={REPO_URL}>{page.ui.code}</a></li>
+            <li><a href={STATUS_URL}>{page.ui.status}</a></li>
+            <li><a href={LINKS.www}>{page.ui.fix}</a></li>
+            {others.map((other) => <li><a href={other.path} lang={other.lang} hreflang={other.hreflang}>{other.label}</a></li>)}
+          </ul>
+        </nav>
+      </footer>
+    </div>
+  </body>
+</html>

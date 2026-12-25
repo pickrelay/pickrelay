@@ -1,0 +1,27 @@
+---
+// The last band: where things stand, and the app icon drawn large with the one line that leaves.
+import Flow from './Flow.astro'
+import Icon from './Icon.astro'
+import Title from './Title.astro'
+import { REPO_URL, STATUS_URL } from '../site.mjs'
+
+const { page } = Astro.props
+const { end } = page
+---
+
+<section class="last">
+  <div class="wrap end">
+    <div>
+      <Title lines={end.title} />
+      <p class="lead">{end.lead}</p>
+      <div class="actions">
+        <a class="btn" href={REPO_URL}>{end.primary}</a>
+        <a class="txt" href={STATUS_URL}>{end.secondary}<Icon name="right" /></a>
+      </div>
+    </div>
+    <div class="lines" aria-hidden="true">
+      <i></i><i></i><i></i>
+      <span class="out"><Flow lang={page.lang} /></span>
+    </div>
+  </div>
+</section>

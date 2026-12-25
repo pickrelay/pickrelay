@@ -1,0 +1,44 @@
+---
+// Screen 3 of the app, 'Where should it go?': the address, and what will be sent for the example text.
+import Icon from '../Icon.astro'
+import { sample, texts } from '../../app-texts.mjs'
+import { example } from '../../lib/example.mjs'
+
+const { lang } = Astro.props
+const t = texts[lang]
+---
+
+<div class="app">
+  <div class="app-bar">
+    <span class="app-back"><Icon name="back" /></span>
+    <span class="app-progress"><i class="done"></i><i class="done"></i><i></i><i></i></span>
+  </div>
+  <div class="app-body app-dest">
+    <div class="app-group">
+      <div class="app-title">{t.dest_title}</div>
+      <div class="app-sub">{t.dest_sub}</div>
+    </div>
+    <div class="app-group">
+      <div class="app-label">{t.dest_address}</div>
+      <div class="app-field">{sample.address}</div>
+    </div>
+    <div class="app-options">
+      <div class="app-more"><span>{t.dest_no_server}</span><Icon name="down" /></div>
+      <div class="app-more"><span>{t.common_secret_key}</span><span><span>{t.key_optional}</span><Icon name="down" /></span></div>
+      <div class="app-more"><span>{t.head_title}</span><span><span>{t.key_optional}</span><Icon name="down" /></span></div>
+    </div>
+    <div class="app-group">
+      <div class="app-label">{t.preview_title}</div>
+      <div class="app-preview">
+        <div><span>{t.preview_type}</span><b>{t.money_in}</b></div>
+        <div><span>{t.preview_amount}</span><b>{sample.amount}</b></div>
+        <div><span>{t.preview_name}</span><b>{sample.name}</b></div>
+        <div><span>{t.preview_bank}</span><b>{sample.bank}</b></div>
+        <span class="app-preview-raw">{example.text}</span>
+      </div>
+    </div>
+  </div>
+  <div class="app-foot">
+    <div class="app-btn app-btn-blue">{t.test_send}</div>
+  </div>
+</div>
