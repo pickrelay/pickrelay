@@ -137,7 +137,9 @@ private fun KeepLiveView(live: Live) {
     val now by rememberNow()
     val locale = currentLocale
     var asking by rememberSaveable { mutableStateOf(false) }
-    // "Delete all" was just pressed: said until something is kept again.
+    // "Delete all" was pressed. What is kept is read again a moment later, and until then the list is still the old one.
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    // Everything was deleted: said until something is kept again.
     var gone by rememberSaveable { mutableStateOf(false) }
 
     // The moment before the real app has read what was chosen and kept: nothing can be said yet.
@@ -164,9 +166,16 @@ private fun KeepLiveView(live: Live) {
     }
     // The titles an app is sent by, said only while the app is sent at all.
     val titlesOf: (String) -> Set<String>? = { pkg -> settings.onlyTitles[pkg]?.takeIf { Chooser.appChosen(settings, pkg) } }
-    if (kept.isNotEmpty() && gone) SideEffect { gone = false }
+    if (deleting && kept.isEmpty()) {
+        SideEffect {
+            deleting = false
+            gone = true
+        }
+    } else if (gone && kept.isNotEmpty()) {
+        SideEffect { gone = false }
+    }
 
-    if (kept.isEmpty() && others.isEmpty() && !gone) {
+    if (kept.isEmpty() && others.isEmpty() && !gone && !deleting) {
         KeepEmptyView(
             saving = settings.keep.on,
             days = settings.keep.days,
@@ -189,7 +198,7 @@ private fun KeepLiveView(live: Live) {
                     text = t(R.string.common_delete_all),
                     onClick = {
                         asking = false
-                        gone = true
+                        deleting = true
                         live.write { it.clearKept() }
                     },
                     tone = Tone.Orange,

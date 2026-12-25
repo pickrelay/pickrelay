@@ -361,6 +361,12 @@ class LiveScreensTest {
         press(word(R.string.common_delete_all))
         press(word(R.string.common_delete_all))
         until { relay.db.keptCount() == 0 }
+        // The screen says so, although the list is read again only a moment after the press. Until something is kept again.
+        until { shown(word(R.string.saved_deleted)) }
+        sees(plural(R.plurals.saved_title, 0, "n" to 0))
+        relay.db.keep(bank, "k3", now, "p:AA==", redacted = false, ongoing = false)
+        until { shown(plural(R.plurals.saved_title, 1, "n" to 1)) }
+        until { !shown(word(R.string.saved_deleted)) }
     }
 
     // ── the server ──
