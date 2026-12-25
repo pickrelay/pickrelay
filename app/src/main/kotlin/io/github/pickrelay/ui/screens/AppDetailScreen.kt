@@ -27,6 +27,7 @@ import io.github.pickrelay.relay.Choices
 import io.github.pickrelay.relay.Chooser
 import io.github.pickrelay.relay.KeptWords
 import io.github.pickrelay.relay.Settings
+import io.github.pickrelay.relay.Sorting
 import io.github.pickrelay.security.unwrapString
 import io.github.pickrelay.store.RelayDb
 import io.github.pickrelay.store.StoreJson
@@ -56,9 +57,13 @@ private val AppDetailWords = appDetailWords(allWarn = R.string.one_app_all_warn)
 /** The words for any other app: that the chats with friends go too is not said where there are none. */
 private val AppDetailPlainWords = appDetailWords(allWarn = null)
 
-private fun appDetailWords(allWarn: Int?) = DetailChoiceWords(
+/** The words for an app of which only what a recipe reads goes: "all" is what the recipe reads, and that is said. */
+private val AppDetailRecipeWords = appDetailWords(allWarn = null, allNote = R.string.one_app_all_recipe)
+
+private fun appDetailWords(allWarn: Int?, allNote: Int? = null) = DetailChoiceWords(
     all = R.string.one_app_all,
     allWarn = allWarn,
+    allNote = allNote,
     some = R.string.one_app_some,
     someNote = null,
     past = R.plurals.one_app_past,
@@ -158,6 +163,10 @@ private fun keptTitles(live: Live, db: RelayDb, app: String): KeptTitles {
  * on, and the first switch turned on is what makes the app sent. The design draws a messenger; of any other app it
  * is not said that other people's words are in it ([Giving.showsConversations]).
  *
+ * Of an app only a recipe brings, "send all" sends what the recipe reads. Where that is not everything (a bank's
+ * app the recipe looks for words in), a line under that switch says so ([Sorting.appOnlyByRecipe]). An app of which
+ * nothing is kept has no titles to list, and no heading for them.
+ *
  * At the bottom the format of a notification can be contributed, when this build names a place for contributions
  * and a kept notification of the app may be contributed. When none may (conversations with people, one-time codes),
  * the reason stands in that place.
@@ -188,10 +197,13 @@ private fun AppDetailLive(live: Live, app: String) {
     }
     // Until the recipes are read it is not known what the app is, and the words stay the design's.
     val plain = book != null && !Giving.showsConversations(book, app, kept.chat)
+    // What "send all" comes to once it is on: of an app only a recipe brings, what that recipe reads. Asked of the
+    // settings as that switch leaves them, so the line is there before the switch is pressed, like the warning.
+    val byRecipe = remember(settings, book, app) { Sorting.appOnlyByRecipe(Choices.appTitles(settings, app, null), book, app) }
     DetailChoiceScreen(
         title = nameOf(app),
         sub = count(if (plain) R.plurals.one_app_sub_plain else R.plurals.one_app_sub, kept.total),
-        words = if (plain) AppDetailPlainWords else AppDetailWords,
+        words = if (byRecipe) AppDetailRecipeWords else if (plain) AppDetailPlainWords else AppDetailWords,
         groups = groups,
         total = kept.total,
         state = state,

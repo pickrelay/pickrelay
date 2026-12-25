@@ -64,6 +64,11 @@ internal class DetailChoiceWords(
     @param:StringRes val all: Int,
     /** What sending everything takes along, under [all]; none where that is not known of the place. */
     @param:StringRes val allWarn: Int?,
+    /**
+     * In the place of [allWarn], where "everything" is less than the word says: what goes then. It warns of nothing,
+     * so it is never said in orange. None where everything is everything.
+     */
+    @param:StringRes val allNote: Int?,
     @param:StringRes val some: Int,
     /** A line under [some], or none. */
     @param:StringRes val someNote: Int?,
@@ -131,7 +136,8 @@ private val DetailGroupCount = ts(14)
 
 /**
  * The whole of screens 9 and 14: a yellow top with the name, a switch that sends everything, the kinds with
- * an example each, and at the bottom the question about what already came.
+ * an example each, and at the bottom the question about what already came. The heading over the kinds is left
+ * out when there are none (an app of which nothing is kept).
  *
  * @param total how many alerts there are in all — what "send everything" covers
  * @param bodyBottom free room under the list (the two screens differ)
@@ -168,22 +174,26 @@ internal fun DetailChoiceScreen(
         bodyGap = 0.dp,
     ) {
         val allTitle = t(words.all)
+        val allNote = words.allNote
         DetailSwitchRow(
             title = allTitle,
-            sub = words.allWarn?.let { t(it) },
+            sub = (allNote ?: words.allWarn)?.let { t(it) },
             checked = state.all,
             onChange = { if (onAll != null) onAll() else state.toggleAll() },
             switchLabel = allTitle,
-            // Said in orange once everything really goes out.
-            subColor = if (state.all) Pick.colors.orange else Pick.colors.sub,
+            // A warning is said in orange once everything really goes out. A note warns of nothing.
+            subColor = if (allNote == null && state.all) Pick.colors.orange else Pick.colors.sub,
         )
-        val someNote = words.someNote
-        Column(
-            modifier = Modifier.padding(top = 12.dp, bottom = if (someNote == null) 0.dp else 2.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Txt(t(words.some), style = Type.section, modifier = Modifier.semantics { heading() })
-            if (someNote != null) Txt(t(someNote), style = Type.note, color = Pick.colors.sub)
+        // With no kinds to choose from, the heading would stand over nothing.
+        if (groups.isNotEmpty()) {
+            val someNote = words.someNote
+            Column(
+                modifier = Modifier.padding(top = 12.dp, bottom = if (someNote == null) 0.dp else 2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Txt(t(words.some), style = Type.section, modifier = Modifier.semantics { heading() })
+                if (someNote != null) Txt(t(someNote), style = Type.note, color = Pick.colors.sub)
+            }
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val counts = groups.map { t(R.string.common_count, "n" to it.count) }

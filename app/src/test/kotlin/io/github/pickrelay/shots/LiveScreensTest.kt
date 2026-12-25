@@ -39,6 +39,7 @@ import io.github.pickrelay.notify.AppNameList
 import io.github.pickrelay.permission.AccessLog
 import io.github.pickrelay.recipe.RecipeChoices
 import io.github.pickrelay.recipe.RepoFiles
+import io.github.pickrelay.relay.Choices
 import io.github.pickrelay.relay.Destination
 import io.github.pickrelay.relay.Keeping
 import io.github.pickrelay.relay.KeptWords
@@ -721,6 +722,91 @@ class LiveScreensTest {
         press(word(R.string.one_done))
         until { shown(plural(R.plurals.saved_title, 2, "n" to 2)) }
         until { nodes(send and isOff()).size == 1 }
+    }
+
+    @Test
+    fun ofAnAppARecipeLooksForWordsInAllIsSaidToBeWhatTheRecipeReads() {
+        val now = System.currentTimeMillis()
+        // The bank recipe looks for words in the notifications of this app.
+        val kb = "com.kbstar.kbbank"
+        chosen { RecipeChoices.put(it.copy(keep = Keeping(on = true)), bankUse("kb"), textsOn = true, appsOn = true) }
+        keep(kb, "k1", now - 60_000, "KB스타뱅킹", "입금 10,000원")
+        keep(kb, "k2", now, "이벤트", "(광고) 12월 적금 행사 안내")
+        val all = hasContentDescription(word(R.string.one_app_all))
+        val note = word(R.string.one_app_all_recipe)
+
+        // Only the recipe brings the app: "all" is on, and what that comes to is said. It is no messenger.
+        show(Route.AppDetail(kb))
+        until { shown(note) }
+        assertEquals(1, nodes(all and isOn()).size)
+        sees("이벤트")
+        notShown(word(R.string.one_app_all_warn))
+
+        // Chosen by hand as well, the rest goes as it arrived: all is all, and the line is gone.
+        chosen { it.copy(apps = it.apps.copy(picked = it.apps.picked + kb)) }
+        until { !shown(note) }
+        chosen { it.copy(apps = it.apps.copy(picked = it.apps.picked - kb)) }
+        until { shown(note) }
+
+        // Switched off the line stays: it tells what the switch would send. On again the app is the recipe's as
+        // before, and not one chosen by hand.
+        compose.onNode(all and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        until { stored().onlyTitles == mapOf(kb to emptySet<String>()) }
+        until { nodes(all and isOff()).size == 1 }
+        sees(note)
+        compose.onNode(all and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        until { stored().onlyTitles.isEmpty() }
+        until { nodes(all and isOn()).size == 1 }
+        assertEquals(emptySet<String>(), stored().apps.picked)
+        sees(note)
+
+        // Taken out of the recipe (the switch of its row on the list of apps) nothing of it goes. The line is still
+        // there, and "all" gives the app back to the recipe.
+        chosen { Choices.app(it, kb, send = false) }
+        until { nodes(all and isOff()).size == 1 }
+        sees(note)
+        compose.onNode(all and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        until { kb in stored().recipes.single().apps }
+        assertEquals(emptySet<String>(), stored().apps.picked)
+        assertEquals(emptySet<String>(), stored().recipes.single().declined)
+    }
+
+    @Test
+    fun ofAnAppARecipeTakesEveryNotificationOfAllIsAllAndNothingMoreIsSaid() {
+        // The same recipe has no words to look for in the notifications of this app.
+        val nh = "nh.smart.banking"
+        chosen { RecipeChoices.put(it.copy(keep = Keeping(on = true)), bankUse("nh"), textsOn = true, appsOn = true) }
+        keep(nh, "k1", System.currentTimeMillis(), "NH스마트뱅킹", "입금 10,000원")
+        show(Route.AppDetail(nh))
+        // These words come once the recipes are read: from then on the screen knows what the recipe wants.
+        until { shown(plural(R.plurals.one_app_sub_plain, 1, "n" to 1)) }
+        until { nodes(hasContentDescription(word(R.string.one_app_all)) and isOn()).size == 1 }
+        notShown(word(R.string.one_app_all_recipe))
+        notShown(word(R.string.one_app_all_warn))
+    }
+
+    @Test
+    fun anAppOfWhichNoTitleIsSavedHasNoHeadingForTitles() {
+        val now = System.currentTimeMillis()
+        chosen { it.copy(apps = Reading(Mode.PICKED, picked = setOf(shop)), keep = Keeping(on = true)) }
+        val all = hasContentDescription(word(R.string.one_app_all))
+
+        // Nothing of the app is saved: there is the switch that sends all of it, and no list to head.
+        show(Route.AppDetail(shop))
+        until { shown(plural(R.plurals.one_app_sub_plain, 0, "n" to 0)) }
+        assertEquals(1, nodes(all and isOn()).size)
+        notShown(word(R.string.one_app_some))
+        sees(word(R.string.one_app_from_now))
+
+        // One whose words Android hid has no title to choose by: it only counts.
+        relay.db.keep(shop, "k1", now - 60_000, "p:AA==", redacted = true, ongoing = false)
+        until { shown(plural(R.plurals.one_app_sub_plain, 1, "n" to 1)) }
+        notShown(word(R.string.one_app_some))
+
+        // What is saved with a title is listed under the heading.
+        keep(shop, "k2", now, "Order", "Your order 1024 was received")
+        until { shown("Order") }
+        sees(word(R.string.one_app_some))
     }
 
     @Test

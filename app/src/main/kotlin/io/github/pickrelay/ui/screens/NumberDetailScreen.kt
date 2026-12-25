@@ -56,6 +56,7 @@ private val NumberDetailCodesLate = Build.VERSION.SDK_INT >= 37
 private val NumberDetailWords = DetailChoiceWords(
     all = R.string.one_sender_all,
     allWarn = R.string.one_sender_all_warn,
+    allNote = null,
     some = R.string.one_sender_some,
     someNote = R.string.one_sender_recipe,
     past = R.plurals.one_sender_past,
@@ -67,6 +68,7 @@ private val NumberDetailWords = DetailChoiceWords(
 private val NumberDetailOwnWords = DetailChoiceWords(
     all = R.string.one_sender_all,
     allWarn = R.string.one_sender_all_warn,
+    allNote = null,
     some = R.string.one_sender_some,
     someNote = null,
     past = R.plurals.one_sender_past,

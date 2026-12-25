@@ -65,6 +65,29 @@ object Sorting {
             ?: if (Chooser.appByHand(settings, pkg)) Sorted.ByHand else Sorted.NotKind
     }
 
+    /**
+     * Whether of the app [pkg] only what a recipe reads is sent, and that is less than all of it: only recipes in use
+     * bring the app (the person did not choose it by hand, and does not send every app), and every line they read it
+     * with looks for words or for one title. Then "all notifications" of the app (screen 9) are the ones a recipe
+     * wants, and the screen says so. As [app] decides it, so the screen and the sender cannot disagree.
+     *
+     * False as long as the recipes are not read: what they want is not known then.
+     */
+    fun appOnlyByRecipe(settings: Settings, book: Book?, pkg: String): Boolean {
+        if (book == null || !Chooser.appChosen(settings, pkg) || Chooser.appByHand(settings, pkg)) return false
+        return settings.recipes.none { use ->
+            val recipe = book[use.id] ?: return@none false
+            // A line without words to look for and without a title takes every notification of the app.
+            recipe.recipe.sources.push.any { it.app == pkg && it.title == null && wantsAll(it) && use.reads(it) }
+        }
+    }
+
+    /** Whether the filter of [source] can leave nothing out ([RecipeReader.wants]). */
+    private fun wantsAll(source: RecipeSource): Boolean {
+        val filter = source.filter ?: return true
+        return filter.include == null && filter.exclude.isNullOrEmpty()
+    }
+
     /** The recipe in use that reads [m]; null when none does. */
     private fun byRecipe(settings: Settings, book: Book?, m: Incoming, hidden: Boolean): Sorted.ByRecipe? {
         if (book == null) return null
