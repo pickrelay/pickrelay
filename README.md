@@ -13,7 +13,7 @@ Forward only the SMS and app notifications you choose, to the server you choose.
 - 받는 서버를 만든다면: 보내는 모양과 서명 [contracts/](contracts/) · 받은 글을 다시 읽는 해석기(JavaScript · Python) [parsers/](parsers/) · 구글 시트로 받기 [receivers/google-sheets/](receivers/google-sheets/)
 - 어느 은행 · 앱을 어디까지 읽나: [현황표](recipes/STATUS.md) · 레시피를 고치거나 더하려면 [recipes/](recipes/README.md)
 - 홈페이지: <https://pickrelay.github.io/pickrelay/> — 날마다 새로 만드는 현황표 · 서명한 레시피 목록(아직 없다). 만드는 곳은 [site/](site/README.md)
-- 소개 홈페이지(아직 올리지 않았다): 앱을 처음 듣는 사람이 읽는 쪽 — 영어 메인과, 나라마다 그 나라 말로 쓴 쪽(한국부터). 만드는 곳은 [www/](www/README.md)
+- 소개 홈페이지(아직 열지 않았다 — 코드만 있다): 앱을 처음 듣는 사람이 읽는 쪽 — 영어 메인과, 나라마다 그 나라 말로 쓴 쪽(한국부터). 만드는 곳은 [www/](www/README.md)
 - 모양 기부: 폰에서 나가는 글의 약속 [contracts/contribution.md](contracts/contribution.md) · GitHub 계정 없이 올리는 길(익명 중계) [relay/](relay/README.md)
 - 보안 문제를 찾았다면: [SECURITY.md](SECURITY.md) — 누구나 보는 이슈 말고 따로 알리는 길
 - 나라별 레시피 조사: [docs/reports/나라별 문자 알림 레시피 조사.md](docs/reports/나라별%20문자%20알림%20레시피%20조사.md)
