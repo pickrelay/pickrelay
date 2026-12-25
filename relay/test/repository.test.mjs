@@ -3,7 +3,7 @@
 // but this test: it reads them as text and runs the workflow's script with a stand-in for the `gh` command.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -385,16 +385,146 @@ test('a check that stops is cut short, and its record says where every Gradle pr
   // the step after it runs only then: it writes down what the computer is, which test tasks had written their
   // results, and for every Java process that is still there which threads used the processor and what each thread
   // was doing (jstack, a tool of the JDK). After a build that ended by itself there is no process left.
+  const { job, limit, script } = afterTheTests()
+  assert.ok(limit >= 15 && limit < job, 'the step is cut before the job is, and not while it may still be working')
+  assert.match(script, /^ +for results in \*\/build\/test-results\/\*\/; do$/m, 'a task without result files had not ended')
+  assert.match(script, /^ +for pid in \$\(pgrep -x java\); do$/m, 'every Java process, whatever its command line looks like')
+  assert.match(script, /^ +timeout \d+ jstack "\$pid" \|\| true$/m, 'a process that is gone, or does not answer, does not hide the others')
+  assert.match(script, /^ +ps -L -o tid=,time=,stat=,comm= -p "\$pid" \| sort -k2,2r \| head -\d+ \|\| true$/m, 'when a process does not answer jstack, the processor time of its threads still shows which one runs')
+  // The errors of the failed tests are read from the result files before the processes are looked at (the test
+  // below), by a program that is handed to python3. Whatever becomes of it, the lines after it still run.
+  assert.ok(failedTestsProgram().length > 0)
+  assert.ok(script.indexOf("python3 - <<'EOF' || true\n") < script.search(/^ +for pid in /m), 'the errors come before the long lists of threads')
+  // "Ran after" is read from the result files too: the classes of a task by the time they started, the tests of a
+  // class in the order of its file. That is the order they ran in as long as a task runs its tests in one process.
+  for (const file of ['build.gradle.kts', 'app/build.gradle.kts', 'contracts/build.gradle.kts', 'build-logic/build.gradle.kts']) {
+    assert.ok(!read(`../../${file}`).includes('maxParallelForks'), `${file}: the tests of a task run one after the other`)
+  }
+})
+
+/**
+ * The step of the checks that runs Gradle and the step after it, which runs when the first one failed or was cut:
+ * the limit of the job, the limit of the first step, and the lines of the second.
+ */
+function afterTheTests() {
   const code = lines(readFileSync(new URL('checks.yml', WORKFLOWS), 'utf8')).join('\n')
   const app = code.slice(code.indexOf('\n  app:\n'), code.indexOf('\n  javascript:\n'))
-  const job = Number(app.match(/\n {4}timeout-minutes: (\d+)\n/)[1])
   const step = app.match(/\n {6}- name: [^\n]+\n {8}timeout-minutes: (\d+)\n {8}run: >-\n {10}\.\/gradlew\n(?: {10}[^\n]+\n)+ {6}- name: [^\n]+\n {8}if: failure\(\) \|\| cancelled\(\)\n {8}run: \|\n((?: {10}[^\n]*\n)+)/)
   assert.ok(step, 'the step that runs Gradle has a limit of its own, and the next step runs when it failed or was cut')
-  assert.ok(Number(step[1]) >= 15 && Number(step[1]) < job, 'the step is cut before the job is, and not while it may still be working')
-  assert.match(step[2], /^ +for results in \*\/build\/test-results\/\*\/; do$/m, 'a task without result files had not ended')
-  assert.match(step[2], /^ +for pid in \$\(pgrep -x java\); do$/m, 'every Java process, whatever its command line looks like')
-  assert.match(step[2], /^ +timeout \d+ jstack "\$pid" \|\| true$/m, 'a process that is gone, or does not answer, does not hide the others')
-  assert.match(step[2], /^ +ps -L -o tid=,time=,stat=,comm= -p "\$pid" \| sort -k2,2r \| head -\d+ \|\| true$/m, 'when a process does not answer jstack, the processor time of its threads still shows which one runs')
+  return { job: Number(app.match(/\n {4}timeout-minutes: (\d+)\n/)[1]), limit: Number(step[1]), script: step[2] }
+}
+
+/** The program of that step that reads the result files: the lines handed to python3, without their indent. */
+function failedTestsProgram() {
+  const found = afterTheTests().script.match(/^( +)python3 - <<'EOF' \|\| true\n((?:\1[^\n]*\n)+?)\1EOF\n/m)
+  assert.ok(found, 'the step reads the result files with python3, and goes on when that fails')
+  return found[2].split('\n').map((line) => line.slice(found[1].length)).join('\n')
+}
+
+/**
+ * A result file the way Gradle writes one for a class (looked at on 2026-12-25, Gradle 8.14.9, tests made to fail):
+ * the tests in the order they ran, each either passed (only a name), left out (null) or failed (its stack trace),
+ * and after them what the whole class printed.
+ */
+function resultFile(name, started, tests, { out = '', err = '' } = {}) {
+  const xml = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+  const cases = tests.map(([test, trace]) => {
+    const open = `  <testcase name="${test}" classname="${name}" time="0.01"`
+    if (trace === undefined) return `${open}/>\n`
+    if (trace === null) return `${open}>\n    <skipped/>\n  </testcase>\n`
+    const first = trace.split('\n')[0]
+    return `${open}>\n    <failure message="${xml(first)}" type="${first.split(': ')[0]}">${xml(trace)}\n</failure>\n  </testcase>\n`
+  })
+  const count = (kind) => tests.filter(([, trace]) => (kind === 'skipped' ? trace === null : typeof trace === 'string')).length
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    `<testsuite name="${name}" tests="${tests.length}" skipped="${count('skipped')}" failures="${count('failures')}" errors="0" timestamp="${started}" hostname="example" time="0.1">\n` +
+    `  <properties/>\n${cases.join('')}  <system-out><![CDATA[${out}]]></system-out>\n  <system-err><![CDATA[${err}]]></system-err>\n</testsuite>\n`
+  )
+}
+
+/** Runs the program in a folder that holds these result files, the way the step does: from the top of the repository. */
+function printFailedTests(files) {
+  const dir = mkdtempSync(join(tmpdir(), 'pickrelay-results-'))
+  try {
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(join(dir, path, '..'), { recursive: true })
+      writeFileSync(join(dir, path), text)
+    }
+    const done = spawnSync('python3', ['-'], { cwd: dir, input: failedTestsProgram(), encoding: 'utf8' })
+    assert.equal(done.status, 0, done.stderr)
+    return done.stdout
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/** The program needs what GitHub's machines have: python3. Where it is missing, running it is skipped. */
+const python = process.platform !== 'win32' && spawnSync('python3', ['--version']).status === 0
+
+test('the record of a failed check has the whole error of every failed test, and the test that ran before it', { skip: !python }, () => {
+  // Gradle prints one line for a failed test: the class of the exception and the line it was thrown at. The rest is
+  // in the result files, and they are gone with the machine. On 2026-12-25 a test failed once with
+  // UncaughtExceptionsBeforeTest (kotlinx-coroutines-test: an exception nobody caught had arrived before the test
+  // began). The exception itself hangs on that one as "Suppressed", so the record could not say what had gone wrong.
+  // The step now prints what the result file holds, and with it the test that ran before and what the class printed:
+  // an error like that one is left behind by an earlier test.
+  const wrapped =
+    'kotlinx.coroutines.test.UncaughtExceptionsBeforeTest: There were uncaught exceptions before the test started.\n' +
+    '\tat kotlinx.coroutines.test.TestScopeImpl.enter(TestScope.kt:231)\n' +
+    '\tSuppressed: java.lang.IllegalStateException: the real error <tag> & "quotes" 한글\n' +
+    '\t\tat sample.Screen.read(Screen.kt:7)\n' +
+    '\tCaused by: java.io.IOException: its cause'
+  const compared = 'org.junit.ComparisonFailure: expected:<line one\nline [two]> but was:<line one\nline [2]>\n\tat sample.AScreenTest.flipsTheSwitch(AScreenTest.kt:9)'
+  const direct = 'app/build/test-results/testDirectDefaultDebugUnitTest'
+  const printed = printFailedTests({
+    // By its name this class comes last, by the time it started first: it ran before the class that failed.
+    [`${direct}/TEST-sample.ZFirstTest.xml`]: resultFile('sample.ZFirstTest', '2026-12-25T09:21:30.250Z', [['leavesWorkBehind']], { err: 'printed by a class that passed\n' }),
+    [`${direct}/TEST-sample.AScreenTest.xml`]: resultFile(
+      'sample.AScreenTest',
+      '2026-12-25T09:21:31.500Z',
+      [['opensTheList', wrapped], ['isLeftOut', null], ['flipsTheSwitch', compared], ['passes']],
+      { out: Array.from({ length: 250 }, (_, i) => `line ${i + 1}\n`).join(''), err: 'one line\n' },
+    ),
+    [`${direct}/TEST-sample.Cut.xml`]: '<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="sample.Cut" tests="1"',
+    // Another task has result files of its own: what ran there did not run before the tests above, nor after them.
+    'contracts/build/test-results/test/TEST-sample.ContractTest.xml': resultFile('sample.ContractTest', '2026-12-25T09:20:00.000Z', [['keepsItsShape', 'java.lang.AssertionError: no\n\tat sample.ContractTest.keepsItsShape(ContractTest.kt:3)'], ['passes']]),
+  }).split('\n')
+  // A file that was cut in the middle is named, and does not keep the others from being read.
+  assert.match(printed[0], /^app\/build\/test-results\/testDirectDefaultDebugUnitTest\/TEST-sample\.Cut\.xml could not be read: \S/)
+  assert.deepEqual(printed.slice(1), [
+    '::group::failed: sample.AScreenTest > opensTheList (ran after sample.ZFirstTest > leavesWorkBehind)',
+    ...wrapped.split('\n'),
+    '::endgroup::',
+    // A test that was left out ran nothing: the one before it is the one that ran.
+    '::group::failed: sample.AScreenTest > flipsTheSwitch (ran after sample.AScreenTest > opensTheList)',
+    ...compared.split('\n'),
+    '::endgroup::',
+    '::group::system-out of sample.AScreenTest, the last 200 of 250 lines',
+    ...Array.from({ length: 200 }, (_, i) => `line ${i + 51}`),
+    '::endgroup::',
+    '::group::system-err of sample.AScreenTest',
+    'one line',
+    '::endgroup::',
+    '::group::failed: sample.ContractTest > keepsItsShape (ran first)',
+    'java.lang.AssertionError: no',
+    '\tat sample.ContractTest.keepsItsShape(ContractTest.kt:3)',
+    '::endgroup::',
+    '',
+  ])
+
+  // When nearly everything fails, the record stays one a person can read: twenty errors, and what a class printed once.
+  const play = 'app/build/test-results/testPlayDefaultDebugUnitTest'
+  const many = printFailedTests({
+    [`${play}/TEST-sample.ManyTest.xml`]: resultFile('sample.ManyTest', '2026-12-25T09:21:30.250Z', Array.from({ length: 23 }, (_, i) => [`fails${i}`, `java.lang.AssertionError: ${i}`]), { err: 'printed once\n' }),
+  }).split('\n')
+  assert.equal(many.filter((line) => line.startsWith('::group::failed: ')).length, 20)
+  assert.equal(many.filter((line) => line === 'printed once').length, 1)
+  assert.deepEqual(many.slice(-2), ['3 more failed tests are not printed: the step above names them', ''])
+
+  // Nothing failed, or nothing was written yet: nothing is printed, and the step goes on.
+  assert.equal(printFailedTests({ [`${play}/TEST-sample.FineTest.xml`]: resultFile('sample.FineTest', '2026-12-25T09:21:30.250Z', [['passes'], ['isLeftOut', null]], { out: 'said something\n' }) }), '')
+  assert.equal(printFailedTests({}), '')
 })
 
 test('every file the build downloads is checked against a fingerprint kept in the repository', () => {

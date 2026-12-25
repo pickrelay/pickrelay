@@ -72,11 +72,16 @@ jobs:
           :contracts:test :build-logic:test
           :app:assembleDirectDefaultDebug :app:assemblePlayDefaultDebug
           --console=plain --continue --no-daemon
-      # 위의 단계가 걸리거나 끊겼을 때만 돈다. 세 가지를 적는다 — ① 이 기계가 무엇인지(처리 장치 · 메모리 · 얼마나 바쁜지)
+      # 위의 단계가 걸리거나 끊겼을 때만 돈다. 네 가지를 적는다 — ① 이 기계가 무엇인지(처리 장치 · 메모리 · 얼마나 바쁜지)
       # ② 시험 묶음마다 결과 파일이 몇 개인지(0이면 그 묶음은 끝나지 못했다)
-      # ③ 그때까지 남아 있는 자바 프로그램(Gradle · 시험을 돌리는 것)마다, 처리 장치를 가장 많이 쓴 실(thread) 다섯과
+      # ③ 걸린 시험마다 오류 전체. 위의 단계는 오류의 첫 줄만 찍는데, 진짜 까닭이 그 아래에 붙어 오는 오류가 있다(Caused by · Suppressed).
+      #    전체는 결과 파일(TEST-*.xml)에만 있고, 그 파일은 이 기계와 함께 사라진다(2026-12-25에 그래서 걸린 까닭을 찾지 못했다).
+      #    그 시험 바로 앞에 돈 시험의 이름과, 그 시험이 든 클래스가 찍은 글(끝의 200줄까지)도 적는다 — 앞의 시험이 남긴 일 때문에 걸리는 시험이 있다.
+      #    앞에 돈 시험은 결과 파일에서 읽는다: 시험은 묶음마다 한 번에 하나씩 돌아서, 클래스가 시작한 때의 차례와 파일 안의 차례가 돈 차례다.
+      #    걸린 시험이 많으면 처음 20개만 적는다. 결과 파일은 이 기계에 깔려 있는 Python으로 읽는다 — 그것이 없거나 읽다가 멈춰도 ④는 적는다(|| true).
+      # ④ 그때까지 남아 있는 자바 프로그램(Gradle · 시험을 돌리는 것)마다, 처리 장치를 가장 많이 쓴 실(thread) 다섯과
       #    모든 실이 무엇을 하고 있었는지(jstack — 자바에 든 도구. 답이 없으면 60초 뒤에 그만두고 다음 프로그램으로 간다).
-      # 빌드가 스스로 끝났으면 남은 프로그램이 없어서 ③은 아무것도 적지 않는다. 비밀 값은 이 작업에 없다(위의 permissions).
+      # 빌드가 스스로 끝났으면 남은 프로그램이 없어서 ④는 아무것도 적지 않는다. 비밀 값은 이 작업에 없다(위의 permissions).
       - name: Where it stopped
         if: failure() || cancelled()
         run: |
@@ -85,6 +90,39 @@ jobs:
             [ -d "$results" ] || continue
             echo "$results $(find "$results" -maxdepth 1 -name 'TEST-*.xml' | wc -l) result files"
           done
+          python3 - <<'EOF' || true
+          import glob, xml.etree.ElementTree as ET
+          shown = 0
+          for folder in sorted(glob.glob('*/build/test-results/*/')):
+              suites = []
+              for path in sorted(glob.glob(folder + 'TEST-*.xml')):
+                  try:
+                      suites.append(ET.parse(path).getroot())
+                  except Exception as problem:
+                      print(f'{path} could not be read: {problem}')
+              before = None
+              for suite in sorted(suites, key=lambda suite: suite.get('timestamp', '')):
+                  failed = False
+                  for case in suite.iter('testcase'):
+                      name = case.get('classname', '') + ' > ' + case.get('name', '')
+                      for found in case.findall('failure'):
+                          shown += 1
+                          if shown <= 20:
+                              failed = True
+                              print(f'::group::failed: {name}' + (f' (ran after {before})' if before else ' (ran first)'))
+                              print((found.text or found.get('message') or '').rstrip())
+                              print('::endgroup::')
+                      if case.find('skipped') is None:
+                          before = name
+                  for stream in ('system-out', 'system-err'):
+                      printed = (suite.findtext(stream) or '').splitlines()
+                      if failed and printed:
+                          print(f"::group::{stream} of {suite.get('name')}" + (f', the last 200 of {len(printed)} lines' if len(printed) > 200 else ''))
+                          print('\n'.join(printed[-200:]))
+                          print('::endgroup::')
+          if shown > 20:
+              print(f'{shown - 20} more failed tests are not printed: the step above names them')
+          EOF
           for pid in $(pgrep -x java); do
             echo "::group::java $pid, running for $(ps -o etime= -p "$pid"): ...$(ps -o args= -p "$pid" | tail -c 120)"
             echo "the threads that used the processor most (thread, processor time, state, name):"
