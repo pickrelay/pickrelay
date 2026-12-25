@@ -36,6 +36,19 @@ class GivingTest {
     }
 
     @Test
+    fun anAppShowsConversationsWhenARecipeOrTheAppItselfSaysSo() {
+        // A messenger that a recipe for conversations reads, whatever one of its notifications came as.
+        assertTrue(Giving.showsConversations(book, messenger, chat = false))
+        // An app of a recipe of another kind: a bank that files its notices under messages shows none.
+        assertFalse(Giving.showsConversations(book, bankApp, chat = true))
+        // No recipe reads it: the app itself says it.
+        assertTrue(Giving.showsConversations(book, "com.example.chat", chat = true))
+        assertFalse(Giving.showsConversations(book, "com.example.shop", chat = false))
+        assertTrue(Giving.showsConversations(null, "com.example.chat", chat = true))
+        assertFalse(Giving.showsConversations(null, messenger, chat = false))
+    }
+
+    @Test
     fun aChannelARecipeNamesByItsTitleIsOffered() {
         // No recipe names a title today; this is one that does, in a messenger app.
         val json = RepoFiles.json(java.io.File(RepoFiles.root, "recipes/global/messenger/recipe.json"))

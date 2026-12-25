@@ -3,6 +3,7 @@ package io.github.pickrelay.give
 import io.github.pickrelay.recipe.Book
 import io.github.pickrelay.recipe.Channel
 import io.github.pickrelay.recipe.Incoming
+import io.github.pickrelay.recipe.LoadedRecipe
 import io.github.pickrelay.recipe.Reading
 import io.github.pickrelay.recipe.RecipeReader
 import kotlinx.serialization.json.JsonPrimitive
@@ -37,17 +38,30 @@ object Giving {
      * that reads the app (a bank's app that files its notices under messages).
      */
     fun refusal(book: Book?, app: String, title: String?, text: String, chat: Boolean): GiveNo? {
-        val naming = book?.recipes.orEmpty().filter { recipe -> recipe.recipe.sources.push.any { it.app == app } }
+        val naming = naming(book, app)
         val channel = naming.any { recipe -> recipe.recipe.sources.push.any { it.app == app && it.title != null && it.title == title } }
-        val conversation = when {
-            channel -> false
-            naming.any { it.recipe.category == MESSAGES } -> true
-            naming.isNotEmpty() -> false
-            else -> chat
-        }
-        if (conversation) return GiveNo.CHAT
+        if (!channel && conversations(naming, chat)) return GiveNo.CHAT
         if (isOneTimeCode(title, text)) return GiveNo.CODE
         return null
+    }
+
+    /**
+     * Whether [app] shows conversations with people, as far as that can be said of an app as a whole: as [refusal]
+     * sees one notification, but for the title a recipe may name.
+     *
+     * @param chat one of its notifications came as a conversation
+     */
+    fun showsConversations(book: Book?, app: String, chat: Boolean): Boolean = conversations(naming(book, app), chat)
+
+    /** The recipes of the list that read [app]. */
+    private fun naming(book: Book?, app: String): List<LoadedRecipe> =
+        book?.recipes.orEmpty().filter { recipe -> recipe.recipe.sources.push.any { it.app == app } }
+
+    /** A recipe for conversations among [naming] says yes, a recipe of another kind no; with no recipe, the app itself ([chat]). */
+    private fun conversations(naming: List<LoadedRecipe>, chat: Boolean): Boolean = when {
+        naming.any { it.recipe.category == MESSAGES } -> true
+        naming.isNotEmpty() -> false
+        else -> chat
     }
 
     private val CODE_WORDS = listOf(

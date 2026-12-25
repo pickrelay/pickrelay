@@ -122,9 +122,10 @@ fun KeepScreen(empty: Boolean = false) {
  * changes at once what is sent, as [Chooser] decides it. While there is nothing to list, it is the view of
  * screen 23, where keeping is turned on and off.
  *
- * An app of which only some titles are sent (screen 9, [Settings.onlyTitles]) has an arrow to that screen where its
- * switch would be, and says which titles; an app that a recipe of the list reads, and that recipe is not in use,
- * offers the recipe.
+ * The name of an app opens its own screen (9), where its notifications are chosen by title and the format of one can
+ * be contributed; the switch stays a switch, as on the list of senders (7). An app of which only some titles are
+ * sent ([Settings.onlyTitles]) has an arrow to that screen where its switch would be, and says which titles; an app
+ * that a recipe of the list reads, and that recipe is not in use, offers the recipe.
  */
 @Composable
 private fun KeepLiveView(live: Live) {
@@ -347,7 +348,8 @@ private fun KeepListView() {
                     recipe = if (app.hasRecipe) orderRecipe else null,
                     sending = sending and bit != 0,
                     onSend = { on -> sending = if (on) sending or bit else sending and bit.inv() },
-                    onOpen = { nav.go(Route.AppDetail()) },
+                    // The design draws one app's own screen: the one of the row with the arrow.
+                    onOpen = if (app.onlyTitle != null) ({ nav.go(Route.AppDetail()) }) else null,
                     onRecipe = { nav.go(Route.MyRecipes(MyRecipesView.New)) },
                 )
             }
@@ -399,6 +401,8 @@ internal fun KeepHeader(
  * @param noneYet the titles to send are still to be chosen: nothing of the app is sent yet
  * @param hidden how many came with their text hidden by Android
  * @param recipe the name of a recipe that reads this app, if the list has one
+ * @param onOpen opens the app's own screen. A row with the arrow opens it wherever it is pressed; on a row with a
+ *   switch the words open it and the switch stays a switch
  */
 @Composable
 private fun KeepAppRow(
@@ -410,14 +414,14 @@ private fun KeepAppRow(
     noneYet: Boolean = false,
     hidden: Int = 0,
     recipe: String? = null,
-    onOpen: () -> Unit = {},
+    onOpen: (() -> Unit)? = null,
     onRecipe: () -> Unit = {},
 ) {
     val opensDetail = onlyTitle != null || noneYet
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (opensDetail) Modifier.pressable(onClick = onOpen) else Modifier)
+            .then(if (opensDetail && onOpen != null) Modifier.pressable(onClick = onOpen) else Modifier)
             .bottomLine(Pick.colors.line)
             .heightIn(min = 76.dp)
             // 1 more under the text for the divider, which takes room in the design.
@@ -426,15 +430,21 @@ private fun KeepAppRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Txt(name, style = ts(17, 600))
-            Txt(sub, style = ts(14), color = Pick.colors.sub)
-            if (onlyTitle != null) {
-                Txt(t(R.string.saved_some, "title" to onlyTitle), style = ts(14, 600), color = Pick.colors.blue)
-            } else if (noneYet) {
-                Txt(t(R.string.one_nothing), style = ts(14, 600), color = Pick.colors.blue)
-            }
-            if (hidden > 0) {
-                Txt(t(R.string.saved_hidden, "n" to hidden), style = ts(14, 600), color = Pick.colors.orange)
+            Column(
+                // Next to a switch the words are what opens the app's own screen; the link to a recipe under them is not part of that.
+                modifier = Modifier.fillMaxWidth().then(if (!opensDetail && onOpen != null) Modifier.pressable(onClick = onOpen) else Modifier),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Txt(name, style = ts(17, 600))
+                Txt(sub, style = ts(14), color = Pick.colors.sub)
+                if (onlyTitle != null) {
+                    Txt(t(R.string.saved_some, "title" to onlyTitle), style = ts(14, 600), color = Pick.colors.blue)
+                } else if (noneYet) {
+                    Txt(t(R.string.one_nothing), style = ts(14, 600), color = Pick.colors.blue)
+                }
+                if (hidden > 0) {
+                    Txt(t(R.string.saved_hidden, "n" to hidden), style = ts(14, 600), color = Pick.colors.orange)
+                }
             }
             if (recipe != null) {
                 Row(

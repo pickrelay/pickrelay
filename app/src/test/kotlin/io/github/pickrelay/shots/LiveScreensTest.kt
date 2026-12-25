@@ -19,6 +19,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -655,6 +657,64 @@ class LiveScreensTest {
         until { shown(word(R.string.one_app_some)) }
         // A chosen title of which nothing is saved any more stays on the list, so that it can be switched off.
         sees("우체국")
+    }
+
+    @Test
+    fun theNameOfASavedAppOpensItsOwnScreenWhereTheFirstSwitchChoosesIt() {
+        val now = System.currentTimeMillis()
+        chosen { it.copy(keep = Keeping(on = true)) }
+        compose.await { relay.names.update { AppNameList(mapOf(shop to "Example Shop")) } }
+        keep(shop, "k1", now - 60_000, "Order", "Your order 1024 was received")
+        keep(shop, "k2", now, "Parcel", "Your parcel is on its way")
+
+        // The words of the row open the app's own screen. Its switch is still there, and off.
+        show(Route.Keep())
+        until { clickable("Example Shop") }
+        val send = hasContentDescription(word(R.string.common_send_label).replace("{name}", "Example Shop"))
+        assertEquals(1, nodes(send and isOff()).size)
+        press("Example Shop")
+        until { shown(word(R.string.one_app_some)) }
+
+        // Nothing of the app is sent, and the screen says so. It is no messenger: nothing is said of other people's words.
+        until { shown(plural(R.plurals.one_app_sub_plain, 2, "n" to 2)) }
+        notShown(word(R.string.one_app_all_warn))
+        sees(word(R.string.one_nothing))
+        val all = hasContentDescription(word(R.string.one_app_all))
+        val orders = hasContentDescription(word(R.string.common_send_label).replace("{name}", "Order"))
+        val parcels = hasContentDescription(word(R.string.common_send_label).replace("{name}", "Parcel"))
+        assertEquals(1, nodes(all and isOff()).size)
+        assertEquals(1, nodes(orders and isOff()).size)
+        assertEquals(1, nodes(parcels and isOff()).size)
+        assertEquals("looking chose nothing", Reading(), stored().apps)
+
+        // One title on: the app is chosen by hand, with that title only.
+        compose.onNode(orders).performSemanticsAction(SemanticsActions.OnClick)
+        until { stored().onlyTitles == mapOf(shop to setOf("Order")) }
+        assertEquals(Reading(Mode.PICKED, picked = setOf(shop)), stored().apps)
+        until { shown(word(R.string.one_app_from_now)) }
+        assertEquals(1, nodes(orders and isOn()).size)
+        assertEquals(1, nodes(parcels and isOff()).size)
+
+        // Off again: nothing of the app is sent, so it is no longer chosen, and no empty choice is left behind.
+        compose.onNode(orders).performSemanticsAction(SemanticsActions.OnClick)
+        until { stored().apps.picked.isEmpty() }
+        assertEquals(emptyMap<String, Set<String>>(), stored().onlyTitles)
+        until { shown(word(R.string.one_nothing)) }
+
+        // "Send all" on: the app is sent whole. Off: it is not sent.
+        compose.onNode(all).performSemanticsAction(SemanticsActions.OnClick)
+        until { stored().apps.picked == setOf(shop) }
+        assertEquals(emptyMap<String, Set<String>>(), stored().onlyTitles)
+        until { nodes(all and isOn()).size == 1 }
+        compose.onNode(all).performSemanticsAction(SemanticsActions.OnClick)
+        until { stored().apps.picked.isEmpty() }
+        assertEquals(emptyMap<String, Set<String>>(), stored().onlyTitles)
+        until { shown(word(R.string.one_nothing)) }
+
+        // Back on the list the app has its switch, and it is off.
+        press(word(R.string.one_done))
+        until { shown(plural(R.plurals.saved_title, 2, "n" to 2)) }
+        until { nodes(send and isOff()).size == 1 }
     }
 
     @Test

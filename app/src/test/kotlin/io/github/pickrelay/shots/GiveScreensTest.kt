@@ -40,7 +40,9 @@ import io.github.pickrelay.recipe.RecipeBook
 import io.github.pickrelay.recipe.RecipeChoices
 import io.github.pickrelay.recipe.Recipes
 import io.github.pickrelay.recipe.RepoFiles
+import io.github.pickrelay.relay.Keeping
 import io.github.pickrelay.relay.KeptWords
+import io.github.pickrelay.relay.Reading
 import io.github.pickrelay.relay.RecipeUse
 import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.relay.Way
@@ -263,6 +265,26 @@ class GiveScreensTest {
     }
 
     @Test
+    fun theNameOfAnAppOnTheSavedListLeadsToThePreviewOfItsFormat() {
+        chosen { it.copy(keep = Keeping(on = true)) }
+        keep(shop, "k1", System.currentTimeMillis() - 60_000, "Order", "Your order 1024 has shipped")
+
+        // The way a person takes: the saved notifications, the name of an app, its own screen, the preview.
+        show(Route.Keep())
+        until { clickable(shop) }
+        press(shop)
+        until { clickable(word(R.string.one_app_contribute)) }
+        press(word(R.string.one_app_contribute))
+        until { shown(word(R.string.give_title)) }
+        sees(shop)
+        assertTrue(hasWord("shipped"))
+
+        // Looking chose nothing, and nothing left the phone.
+        assertEquals(Reading(), compose.await { relay.settings.read() }.apps)
+        assertEquals(0, asked.size)
+    }
+
+    @Test
     fun postedWithTheGitHubNameAfterTheCodeWasApproved() {
         keep(shop, "k1", System.currentTimeMillis(), "Order", "Your order 1024 has shipped")
         show(Route.Donate(shop))
@@ -333,17 +355,23 @@ class GiveScreensTest {
         until { shown(word(R.string.give_no_chat)) }
         sees(word(R.string.give_no_why))
         notShown(word(R.string.one_app_contribute))
+        // Of such an app the screen says what the design says of a messenger: other people's words are in it.
+        sees(korean.resources.getQuantityString(R.plurals.one_app_sub, 1).replace("{n}", "1"))
+        sees(word(R.string.one_app_all_warn))
 
         // A messenger a recipe for conversations reads: whatever the app says about one notification.
         keep(talk, "k2", now, "CJ대한통운", "고객님의 상품이 오늘 도착할 예정입니다.")
         show(Route.AppDetail(talk))
         until { shown(word(R.string.give_no_chat)) }
+        sees(word(R.string.one_app_all_warn))
 
-        // A one-time code.
+        // A one-time code. The app shows no conversations, and that is not said of it.
         keep(shop, "k3", now, "Example", "[Example] 인증번호 [482913]를 입력해 주세요")
         show(Route.AppDetail(shop))
         until { shown(word(R.string.give_no_code)) }
         sees(word(R.string.give_no_why))
+        until { shown(korean.resources.getQuantityString(R.plurals.one_app_sub_plain, 1).replace("{n}", "1")) }
+        notShown(word(R.string.one_app_all_warn))
 
         // Opened all the same, the preview has nothing to show and gives way.
         show(Route.Donate(shop))

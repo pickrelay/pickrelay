@@ -175,4 +175,76 @@ class ChoicesTest {
         assertTrue("the recipe reads it: nothing is added by hand", on.texts.picked.isEmpty())
         assertTrue(Chooser.textChosen(on, "15882100"))
     }
+
+    // ── the titles of one app (screen 9) ──
+
+    private val shop = "com.example.shop"
+
+    @Test
+    fun theTitlesOfAnAppAreChosenTogetherWithTheApp() {
+        // Nothing of the app is sent. One title is switched on: the app is chosen by hand, with only that title.
+        val one = Choices.appTitles(picked, shop, setOf("Order"))
+        assertTrue(Chooser.appChosen(one, shop))
+        assertEquals(setOf(shop), one.apps.picked)
+        assertEquals(mapOf(shop to setOf("Order")), one.onlyTitles)
+        assertEquals(mapOf(shop to setOf("Order", "Parcel")), Choices.appTitles(one, shop, setOf("Order", "Parcel")).onlyTitles)
+
+        // All of it: no titles are kept for it.
+        val whole = Choices.appTitles(one, shop, null)
+        assertTrue(Chooser.appByHand(whole, shop))
+        assertTrue(whole.onlyTitles.isEmpty())
+        assertSame(whole, Choices.appTitles(whole, shop, null))
+
+        // None of it: as its switch turned off. No empty choice is left behind, so its switch sends all of it again.
+        val none = Choices.appTitles(one, shop, emptySet())
+        assertFalse(Chooser.appChosen(none, shop))
+        assertEquals(picked, none)
+        assertSame(none, Choices.appTitles(none, shop, emptySet()))
+        assertEquals(whole, Choices.app(none, shop, send = true))
+    }
+
+    @Test
+    fun choosingTitlesOfAnAppThatIsNotSentTurnsItOnAsItsSwitchDoes() {
+        // App notifications are off: the first choice turns them on as "only chosen".
+        val off = Settings()
+        assertEquals(Choices.app(off, shop, send = true), Choices.appTitles(off, shop, null))
+        assertEquals(Reading(Mode.PICKED, picked = setOf(shop)), Choices.appTitles(off, shop, setOf("Order")).apps)
+        // Titles left from an earlier choice are not what is chosen now.
+        val stale = off.copy(onlyTitles = mapOf(shop to setOf("Old")))
+        assertTrue(Choices.appTitles(stale, shop, null).onlyTitles.isEmpty())
+        assertEquals(mapOf(shop to setOf("Order")), Choices.appTitles(stale, shop, setOf("Order")).onlyTitles)
+        assertEquals(off, Choices.appTitles(stale, shop, emptySet()))
+
+        // With "all" the app comes off the ones left out, and none of it puts it there again.
+        val left = all.copy(apps = Reading(Mode.ALL, skipped = setOf(shop)))
+        val back = Choices.appTitles(left, shop, setOf("Order"))
+        assertTrue(back.apps.skipped.isEmpty())
+        assertEquals(mapOf(shop to setOf("Order")), back.onlyTitles)
+        assertEquals(left, Choices.appTitles(back, shop, emptySet()))
+    }
+
+    @Test
+    fun anAppARecipeReadsKeepsTheEmptyChoice() {
+        val talk = "com.example.talk"
+        val messenger = RecipeUse(id = "global.messenger.chat", apps = setOf(talk))
+        val s = picked.copy(recipes = listOf(messenger), onlyTitles = mapOf(talk to setOf("Parcel")))
+
+        // The last chat is switched off: the messenger waits for its chats again, and its recipe still reads it.
+        val none = Choices.appTitles(s, talk, emptySet())
+        assertEquals(mapOf(talk to emptySet<String>()), none.onlyTitles)
+        assertEquals(listOf(messenger), none.recipes)
+        assertTrue(Chooser.appChosen(none, talk))
+
+        // All of it: the titles go, and it is still the recipe that reads it.
+        val whole = Choices.appTitles(s, talk, null)
+        assertTrue(whole.onlyTitles.isEmpty())
+        assertEquals(listOf(messenger), whole.recipes)
+        assertFalse(Chooser.appByHand(whole, talk))
+
+        // An app the recipe was told not to read is no longer the recipe's: none of it is simply off.
+        val declined = Choices.app(s, talk, send = false)
+        val one = Choices.appTitles(declined, talk, setOf("Parcel"))
+        assertEquals("on again, the recipe reads it again", s, one)
+        assertEquals(declined.copy(onlyTitles = emptyMap()), Choices.appTitles(declined, talk, emptySet()))
+    }
 }

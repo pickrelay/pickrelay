@@ -106,6 +106,29 @@ object Choices {
         val apps = a.copy(mode = Mode.PICKED, picked = if (byRecipe) a.picked else a.picked + pkg)
         return if (apps == a && recipes == settings.recipes) settings else settings.copy(apps = apps, recipes = recipes)
     }
+
+    /**
+     * Which notifications of the app [pkg] are sent (screen 9): all of them ([titles] null), none of them (empty), or
+     * only the ones with these titles ([Settings.onlyTitles]).
+     *
+     * - All: the app is sent, as the switch of its line turned on ([app]) unless it is sent already, and no titles are
+     *   kept for it.
+     * - Some: the app is sent in the same way, and only these titles of it.
+     * - None: an app that a recipe in use reads keeps the empty choice. That is how a messenger waits for its chats to
+     *   be chosen, and it goes with the recipe (recipe/RecipeChoices). Any other app is as the switch of its line
+     *   turned off, and no titles are kept for it: left behind, the empty choice would hold everything back when the
+     *   person chooses the app again.
+     */
+    fun appTitles(settings: Settings, pkg: String, titles: Set<String>?): Settings {
+        val none = titles != null && titles.isEmpty()
+        if (none && settings.recipes.none { pkg in it.apps }) {
+            val off = app(settings, pkg, send = false)
+            return if (pkg in off.onlyTitles) off.copy(onlyTitles = off.onlyTitles - pkg) else off
+        }
+        val sent = if (none || Chooser.appChosen(settings, pkg)) settings else app(settings, pkg, send = true)
+        val kept = if (titles == null) sent.onlyTitles - pkg else sent.onlyTitles + (pkg to titles)
+        return if (kept == sent.onlyTitles) sent else sent.copy(onlyTitles = kept)
+    }
 }
 
 /**

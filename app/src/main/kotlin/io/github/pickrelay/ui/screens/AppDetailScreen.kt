@@ -18,10 +18,13 @@ import io.github.pickrelay.app.LocalNav
 import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.app.Route
 import io.github.pickrelay.app.appNamer
+import io.github.pickrelay.app.bookNow
 import io.github.pickrelay.app.fromDb
 import io.github.pickrelay.app.settingsNow
 import io.github.pickrelay.give.GiveNo
 import io.github.pickrelay.give.Giving
+import io.github.pickrelay.relay.Choices
+import io.github.pickrelay.relay.Chooser
 import io.github.pickrelay.relay.KeptWords
 import io.github.pickrelay.relay.Settings
 import io.github.pickrelay.security.unwrapString
@@ -47,9 +50,15 @@ private val AppDetailGroups = listOf(
     DetailChoiceGroup("토요 등산 모임", 43, "이번 주는 쉬어 갑니다"),
 )
 
-private val AppDetailWords = DetailChoiceWords(
+/** The words as the design draws them: for an app that shows conversations with people (a messenger). */
+private val AppDetailWords = appDetailWords(allWarn = R.string.one_app_all_warn)
+
+/** The words for any other app: that the chats with friends go too is not said where there are none. */
+private val AppDetailPlainWords = appDetailWords(allWarn = null)
+
+private fun appDetailWords(allWarn: Int?) = DetailChoiceWords(
     all = R.string.one_app_all,
-    allWarn = R.string.one_app_all_warn,
+    allWarn = allWarn,
     some = R.string.one_app_some,
     someNote = null,
     past = R.plurals.one_app_past,
@@ -105,8 +114,12 @@ fun AppDetailScreen(app: String? = null) {
     )
 }
 
-/** What is kept of one app: its titles with how many of each and the newest as an example, and how many in all. */
-private class KeptTitles(val groups: List<DetailChoiceGroup>, val total: Int)
+/**
+ * What is kept of one app: its titles with how many of each and the newest as an example, and how many in all.
+ *
+ * @param chat one of them came as a conversation (relay/Opened)
+ */
+private class KeptTitles(val groups: List<DetailChoiceGroup>, val total: Int, val chat: Boolean)
 
 /** More kept notifications of one app than this are not looked through for titles. */
 private const val AppDetailLook = 2000
@@ -119,6 +132,7 @@ private fun keptTitles(live: Live, db: RelayDb, app: String): KeptTitles {
     val box = live.relay.box
     val rows = db.keptOf(app, AppDetailLook)
     val texts = LinkedHashMap<String, ArrayList<String>>()
+    var chat = false
     for (row in rows) {
         if (row.redacted) continue
         val words = try {
@@ -126,18 +140,23 @@ private fun keptTitles(live: Live, db: RelayDb, app: String): KeptTitles {
         } catch (e: IllegalArgumentException) {
             null
         }
+        if (words?.chat == true) chat = true
         val title = words?.title
         if (title.isNullOrEmpty()) continue
         texts.getOrPut(title) { ArrayList() } += words.text.orEmpty()
     }
-    return KeptTitles(texts.map { (title, list) -> DetailChoiceGroup(title, list.size, list.first()) }, rows.size)
+    return KeptTitles(texts.map { (title, list) -> DetailChoiceGroup(title, list.size, list.first()) }, rows.size, chat)
 }
 
 /**
  * Screen 9 in the real app: which notifications of one app are sent — all of them, or only the titles (chats,
  * channels) the person switches on ([Settings.onlyTitles], relay/Sorting). The titles are those of the notifications
  * kept on this phone; one that is chosen stays on the list when nothing of it is kept any more. Every switch changes
- * the settings at once. What was kept before is not sent.
+ * the settings at once ([Choices.appTitles]). What was kept before is not sent.
+ *
+ * Every app of the saved notifications (screen 8) opens here, also one that is not sent: then nothing is switched
+ * on, and the first switch turned on is what makes the app sent. The design draws a messenger; of any other app it
+ * is not said that other people's words are in it ([Giving.showsConversations]).
  *
  * At the bottom the format of a notification can be contributed, when this build names a place for contributions
  * and a kept notification of the app may be contributed. When none may (conversations with people, one-time codes),
@@ -147,6 +166,7 @@ private fun keptTitles(live: Live, db: RelayDb, app: String): KeptTitles {
 private fun AppDetailLive(live: Live, app: String) {
     val nav = LocalNav.current
     val settings = live.settingsNow()
+    val book = live.bookNow()
     val nameOf = live.appNamer()
     val kept = live.fromDb(app) { db -> keptTitles(live, db, app) }
     val offer = live.giveOffer(app)
@@ -157,15 +177,21 @@ private fun AppDetailLive(live: Live, app: String) {
         PickScaffold(topColor = Pick.colors.yellow) {}
         return
     }
-    val chosen = settings.onlyTitles[app]
+    val sent = Chooser.appChosen(settings, app)
+    // Titles chosen for an app say something only while the app is sent: of one that is not, nothing is switched on.
+    val chosen = settings.onlyTitles[app]?.takeIf { sent }
     val groups = remember(kept, chosen) {
         kept.groups + chosen.orEmpty().filter { title -> kept.groups.none { it.title == title } }.sorted().map { DetailChoiceGroup(it, 0, "") }
     }
-    val state = remember(groups, chosen) { DetailChoiceState(all = chosen == null, picked = groups.map { chosen != null && it.title in chosen }) }
+    val state = remember(groups, chosen, sent) {
+        DetailChoiceState(all = sent && chosen == null, picked = groups.map { chosen != null && it.title in chosen })
+    }
+    // Until the recipes are read it is not known what the app is, and the words stay the design's.
+    val plain = book != null && !Giving.showsConversations(book, app, kept.chat)
     DetailChoiceScreen(
         title = nameOf(app),
-        sub = count(R.plurals.one_app_sub, kept.total),
-        words = AppDetailWords,
+        sub = count(if (plain) R.plurals.one_app_sub_plain else R.plurals.one_app_sub, kept.total),
+        words = if (plain) AppDetailPlainWords else AppDetailWords,
         groups = groups,
         total = kept.total,
         state = state,
@@ -201,7 +227,9 @@ private fun AppDetailLive(live: Live, app: String) {
             if (chosen != null) before = ArrayList(chosen)
             val back = before.toSet()
             live.change { now ->
-                if (now.onlyTitles[app] == null) now.copy(onlyTitles = now.onlyTitles + (app to back)) else now.copy(onlyTitles = now.onlyTitles - app)
+                val all = Chooser.appChosen(now, app) && now.onlyTitles[app] == null
+                // Off: back to the titles that were on before. On: the app is sent, whole.
+                Choices.appTitles(now, app, if (all) back else null)
             }
         },
         onToggle = { index ->
@@ -210,12 +238,14 @@ private fun AppDetailLive(live: Live, app: String) {
             live.change { now ->
                 val titles = now.onlyTitles[app]
                 val next = when {
+                    // Nothing of the app was sent: from now on this title is.
+                    !Chooser.appChosen(now, app) -> setOf(title)
                     // Everything was sent: turning one off keeps the others on.
                     titles == null -> listed - title
                     title in titles -> titles - title
                     else -> titles + title
                 }
-                now.copy(onlyTitles = now.onlyTitles + (app to next))
+                Choices.appTitles(now, app, next)
             }
         },
     )

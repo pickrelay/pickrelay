@@ -62,7 +62,8 @@ internal data class DetailChoiceGroup(val title: String, val count: Int, val sam
 /** The words that differ between a sender's texts (screen 14) and an app's notifications (screen 9). */
 internal class DetailChoiceWords(
     @param:StringRes val all: Int,
-    @param:StringRes val allWarn: Int,
+    /** What sending everything takes along, under [all]; none where that is not known of the place. */
+    @param:StringRes val allWarn: Int?,
     @param:StringRes val some: Int,
     /** A line under [some], or none. */
     @param:StringRes val someNote: Int?,
@@ -169,7 +170,7 @@ internal fun DetailChoiceScreen(
         val allTitle = t(words.all)
         DetailSwitchRow(
             title = allTitle,
-            sub = t(words.allWarn),
+            sub = words.allWarn?.let { t(it) },
             checked = state.all,
             onChange = { if (onAll != null) onAll() else state.toggleAll() },
             switchLabel = allTitle,
