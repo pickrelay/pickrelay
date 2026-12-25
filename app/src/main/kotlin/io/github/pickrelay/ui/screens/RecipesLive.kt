@@ -65,7 +65,8 @@ internal class HomeCountry(val code: String, @param:StringRes val note: Int)
 
 /**
  * The country whose recipes come first: the SIM's or, without a SIM, the region the phone is set to (docs/구상.md
- * §13-2). Neither needs a permission, and neither leaves the phone.
+ * §13-2). Neither needs a permission. It leaves the phone in one case only: a format the person contributes names
+ * its country (give/Giving.country), which the preview shows before anything is posted.
  */
 internal fun homeCountry(context: Context): HomeCountry {
     val sim = try {

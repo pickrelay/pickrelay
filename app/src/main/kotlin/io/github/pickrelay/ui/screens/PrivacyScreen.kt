@@ -54,7 +54,7 @@ fun PrivacyScreen() {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Txt(t(R.string.about_privacy), style = Type.title, modifier = Modifier.semantics { heading() })
             Txt(
-                t(R.string.policy_date, "date" to SampleTime.fullDate(2026, 12, 20, locale)),
+                t(R.string.policy_date, "date" to SampleTime.fullDate(2026, 12, 25, locale)),
                 style = Type.titleSub,
                 color = Pick.colors.sub,
             )
@@ -78,13 +78,20 @@ fun PrivacyScreen() {
             PolicyItem(t(R.string.policy_here_waiting), t(R.string.policy_here_waiting_why), titleColor = ink, textColor = sub)
             PolicyItem(t(R.string.policy_here_rest), t(R.string.policy_here_rest_why), titleColor = ink, textColor = sub)
             Txt(t(R.string.policy_here_safe), style = PolicyItemTextStyle, color = sub)
+            // The one thing that is not encrypted comes after the sentence it is the exception to.
+            PolicyItem(t(R.string.policy_here_file), t(R.string.policy_here_file_why), titleColor = ink, textColor = sub)
         }
 
         // The sentence about "All" belongs to what is read: it follows closer than a new part would.
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             PolicySection(t(R.string.policy_reads), gap = 10.dp) {
                 // The Play edition never reads texts, so it has no line about them.
-                if (Edition.readsTexts) PolicyItem(t(R.string.common_texts), t(R.string.perm_texts_why))
+                if (Edition.readsTexts) {
+                    PolicyItem(
+                        t(R.string.common_texts),
+                        t(R.string.perm_texts_why) + " " + t(R.string.policy_reads_picking),
+                    )
+                }
                 PolicyItem(
                     t(R.string.common_notifications),
                     t(R.string.perm_apps_why) + " " + t(R.string.policy_reads_saving),
