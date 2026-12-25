@@ -210,7 +210,7 @@ test('the checks only read: they run the code of a pull request without a right 
   for (const task of ['testDirectDefaultDebugUnitTest', 'testPlayDefaultDebugUnitTest', ':contracts:test', ':build-logic:test', ':app:assembleDirectDefaultDebug', ':app:assemblePlayDefaultDebug']) {
     assert.ok(code.includes(task), task)
   }
-  for (const folder of ['parsers/js', 'receivers/google-sheets', 'relay', 'tools/status-table', 'site', 'parsers/python']) {
+  for (const folder of ['parsers/js', 'receivers/google-sheets', 'relay', 'tools/status-table', 'tools/release', 'site', 'parsers/python']) {
     assert.ok(code.includes(`working-directory: ${folder}\n`), folder)
   }
 })
@@ -270,7 +270,7 @@ test('the checks try the versions the packages say they run on', () => {
   assert.equal(node[0], least(parser.engines.node), 'the oldest Node.js the parser names is tried')
   assert.ok(node.includes(least(relay.engines.node)), 'the oldest Node.js the relay names is tried')
   // The folders that need more than the oldest one are skipped on it, and only on it.
-  assert.equal([...code.matchAll(/if: \$\{\{ matrix\.node != '18' \}\}/g)].length, 4)
+  assert.equal([...code.matchAll(/if: \$\{\{ matrix\.node != '18' \}\}/g)].length, 5)
   const python = read('../../parsers/python/pyproject.toml').match(/^requires-python = ">=(\d+\.\d+)"$/m)[1]
   assert.equal(list('python')[0], python, 'the oldest Python the parser names is tried')
   // The tests read src/ without installing the package, so what the package would bring along is installed by name.

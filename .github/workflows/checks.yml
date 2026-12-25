@@ -125,6 +125,11 @@ jobs:
         if: ${{ matrix.node != '18' }}
         working-directory: tools/status-table
         run: node --test
+      # 내놓는 판을 다루는 도구의 시험 — 서명한 앱이 '서명 없는 파일 + 서명'인지 가려내는지, 키가 저장소 안에 있으면 거절하는지.
+      - name: tools/release
+        if: ${{ matrix.node != '18' }}
+        working-directory: tools/release
+        run: node --test
       # 홈페이지를 만드는 도구의 시험 — 남이 쓴 글(이슈 제목)이 글자로만 나오는지, 앱이 받아들일 레시피 목록만 내보내는지.
       - name: site
         if: ${{ matrix.node != '18' }}
