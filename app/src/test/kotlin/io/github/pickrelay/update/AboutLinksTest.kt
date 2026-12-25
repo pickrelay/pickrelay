@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What the About screen points to, as the brand names it. */
+/** What the About screen and the privacy policy point to, as the brand names it. */
 class AboutLinksTest {
     private fun links(about: String) = AboutLinks.parse("""{"about":$about}""".toByteArray(Charsets.UTF_8))
 
@@ -20,6 +20,12 @@ class AboutLinksTest {
         assertEquals("https://github.com/example-org/example-repo", links.sourceUrl.toString())
         assertEquals("https://github.com/example-org/example-repo/issues", links.issuesUrl.toString())
         assertEquals("https://github.com/example-org/example-repo/releases", links.updatesUrl.toString())
+        assertNull(links.privacyUrl)
+        assertEquals("help@example.com", links.email)
+
+        val policy = links("""{"privacyUrl":"https://example.com/privacy","email":"privacy+app@mail.example.org"}""")
+        assertEquals("https://example.com/privacy", policy.privacyUrl.toString())
+        assertEquals("privacy+app@mail.example.org", policy.email)
     }
 
     @Test
@@ -31,11 +37,34 @@ class AboutLinksTest {
         assertNull(links.updatesUrl)
         assertNull(links("""{"sourceUrl":7}""").sourceUrl)
         assertNull(links("""{"sourceUrl":"intent://example.com/#Intent;end"}""").sourceUrl)
+        assertNull(links("""{"privacyUrl":"http://example.com/privacy"}""").privacyUrl)
+        assertNull(links("""{"privacyUrl":"example.com/privacy"}""").privacyUrl)
         for (broken in listOf("", "[]", "{", """{"about":"https://example.com"}""", """{"about":null}""")) {
             val none = AboutLinks.parse(broken.toByteArray(Charsets.UTF_8))
             assertNull(broken, none.sourceUrl)
             assertNull(broken, none.issuesUrl)
             assertNull(broken, none.updatesUrl)
+            assertNull(broken, none.privacyUrl)
+            assertNull(broken, none.email)
+        }
+    }
+
+    @Test
+    fun onlyAMailAddressIsShownAsOne() {
+        // 64 letters before the "@" and 254 in all are the most an address may have.
+        val longest = "a".repeat(64) + "@" + "b".repeat(63) + "." + "c".repeat(63) + "." + "d".repeat(61)
+        assertEquals(254, longest.length)
+        for (mail in listOf("help@example.com", "first.last@mail.example.org", "privacy+app@mail.example.org", "o'neil@example.com", "a@b.example", longest)) {
+            assertEquals(mail, links("""{"email":"$mail"}""").email)
+        }
+        // Not a text, not an address, more than an address, or letters that only look like those of one.
+        for (not in listOf(
+            "7", "null", "[\"help@example.com\"]", "\"\"", "\"help at example.com\"", "\"help@example\"", "\"@example.com\"", "\"help@\"",
+            "\"help@example.com \"", "\"help@example.com\\nmore\"", "\"Help <help@example.com>\"", "\"mailto:help@example.com\"",
+            "\"help@@example.com\"", "\"help.@example.com\"", "\"help@example..com\"", "\"help@-example.com\"", "\"h\u0435lp@example.com\"",
+            "\"a$longest\"", "\"${longest}e\"",
+        )) {
+            assertNull(not, links("""{"email":$not}""").email)
         }
     }
 

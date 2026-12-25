@@ -9,15 +9,23 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
 
 /**
- * What the About screen (50) points to outside the app: `about` in the brand's brand.json, which the build copies into
- * the app (contracts/brand). Every address is opened in the browser, so the app itself connects to none of them. Only
- * https addresses are used, and a row without an address is not shown.
+ * What the About screen (50) and the privacy policy (51) point to outside the app: `about` in the brand's brand.json,
+ * which the build copies into the app (contracts/brand). Every address is opened in the browser, so the app itself
+ * connects to none of them. Only https addresses are used, and a row without an address is not shown.
  *
  * @param sourceUrl where the published code is
  * @param issuesUrl where a problem is reported
  * @param updatesUrl where a new version of the direct edition is downloaded; the Play edition never uses it
+ * @param privacyUrl the privacy policy on a website
+ * @param email where to ask about privacy. The policy shows it as text: the app never writes to it
  */
-class AboutLinks(val sourceUrl: HttpUrl?, val issuesUrl: HttpUrl?, val updatesUrl: HttpUrl?) {
+class AboutLinks(
+    val sourceUrl: HttpUrl?,
+    val issuesUrl: HttpUrl?,
+    val updatesUrl: HttpUrl?,
+    val privacyUrl: HttpUrl? = null,
+    val email: String? = null,
+) {
     /**
      * The page a problem is reported on.
      *
@@ -53,6 +61,20 @@ class AboutLinks(val sourceUrl: HttpUrl?, val issuesUrl: HttpUrl?, val updatesUr
         private const val BRAND = "brand.json"
         private const val GITHUB = "github.com"
 
+        /**
+         * A mail address as the screen can show it: a name, "@" and a host with a dot, written in the letters, digits
+         * and signs such an address is made of (what the contract calls the `email` format). A second line, a space or
+         * a letter that only looks like another makes it no address.
+         */
+        private val MAIL = Regex(
+            """[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*""" +
+                """@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+""",
+        )
+
+        /** The longest a mail address may be, and the longest its part before the "@". */
+        private const val MAIL_LENGTH = 254
+        private const val MAIL_NAME_LENGTH = 64
+
         /** How a place is named on a row: a name people know, else the host of the address. Never translated. */
         fun nameOf(url: HttpUrl): String = if (url.host == GITHUB) "GitHub" else url.host.removePrefix("www.")
 
@@ -63,9 +85,12 @@ class AboutLinks(val sourceUrl: HttpUrl?, val issuesUrl: HttpUrl?, val updatesUr
             } catch (e: IllegalArgumentException) {
                 null
             } ?: return NONE
-            fun url(key: String): HttpUrl? =
-                (about[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.toHttpUrlOrNull()?.takeIf { it.isHttps }
-            return AboutLinks(url("sourceUrl"), url("issuesUrl"), url("updatesUrl"))
+            fun text(key: String): String? = (about[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            fun url(key: String): HttpUrl? = text(key)?.toHttpUrlOrNull()?.takeIf { it.isHttps }
+            val email = text("email")?.takeIf {
+                it.length <= MAIL_LENGTH && it.substringBefore('@').length <= MAIL_NAME_LENGTH && MAIL.matches(it)
+            }
+            return AboutLinks(url("sourceUrl"), url("issuesUrl"), url("updatesUrl"), url("privacyUrl"), email)
         }
 
         fun of(context: Context): AboutLinks = try {

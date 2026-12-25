@@ -70,8 +70,9 @@ import java.util.concurrent.TimeUnit
 
 /**
  * "About" (50) with the real app behind it: what it tells about newer versions, where its rows lead, and the licences
- * of what this very build holds. Nothing here leaves the test: the only server is one this test runs itself, and an
- * address that would open in the phone's internet app is only looked at. Both editions run it.
+ * of what this very build holds; and what the privacy policy (51) takes from the build. Nothing here leaves the test:
+ * the only server is one this test runs itself, and an address that would open in the phone's internet app is only
+ * looked at. Both editions run it.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -114,9 +115,10 @@ class AboutScreensTest {
     /**
      * The real app of a build that points to [about].
      *
+     * @param about null: what this very build names (its brand.json)
      * @param downloads the build downloads its recipe list, from this test's server
      */
-    private fun start(about: AboutLinks = links, downloads: Boolean = true) {
+    private fun start(about: AboutLinks? = links, downloads: Boolean = true) {
         Relay.forgetForTests()
         val fetch = ListFetch(
             ListFetch.client().newBuilder().readTimeout(1, TimeUnit.SECONDS).callTimeout(5, TimeUnit.SECONDS).build(),
@@ -320,6 +322,54 @@ class AboutScreensTest {
         // Nowhere to get a version from: nothing is said about versions (the Play edition says its own line).
         notShown(word(R.string.about_check))
         sees(word(R.string.about_licenses))
+    }
+
+    // ── the privacy policy (51) ──
+
+    @Test
+    fun thePolicyNamesWhereToAskAndOpensItsPageOnTheWeb() {
+        start(about = AboutLinks(null, null, null, privacyUrl = "https://example.com/privacy".toHttpUrl(), email = "privacy@example.com"))
+        show(Route.Privacy)
+        until { clickable(word(R.string.policy_web)) }
+        sees(word(R.string.policy_ask))
+        sees(word(R.string.policy_ask_why))
+        sees("privacy@example.com")
+        // The address on the samples of the design is not this build's.
+        assertFalse(anyWith("help@example.com"))
+
+        press(word(R.string.policy_web))
+        val page = shadowOf(compose.activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, page.action)
+        assertEquals("https://example.com/privacy", page.dataString)
+        assertNull(shadowOf(compose.activity).nextStartedActivity)
+        assertEquals("nothing was sent by the app itself", 0, server.requestCount)
+    }
+
+    @Test
+    fun aPolicyWithNowhereToAskAndNoPageOnTheWebShowsNeither() {
+        start(about = AboutLinks.NONE)
+        show(Route.Privacy)
+        until { shown(word(R.string.policy_change)) }
+        sees(word(R.string.policy_change_why))
+        notShown(word(R.string.policy_ask))
+        notShown(word(R.string.policy_ask_why))
+        notShown(word(R.string.policy_web))
+        assertFalse(anyWith("@"))
+        // The rest of the policy is there as ever.
+        sees(word(R.string.policy_lead))
+        sees(word(R.string.policy_delete))
+    }
+
+    @Test
+    fun thePolicyOfThisBuildShowsWhatItsBrandNames() {
+        // Read the way the app reads it, so this holds whatever the brand of this build names.
+        val named = app.assets.open("brand.json").use { AboutLinks.parse(it.readBytes()) }
+        start(about = null)
+        show(Route.Privacy)
+        until { shown(word(R.string.policy_change)) }
+        val mail = named.email
+        if (mail != null) sees(mail) else notShown(word(R.string.policy_ask))
+        assertEquals(named.privacyUrl != null, clickable(word(R.string.policy_web)))
     }
 
     // ── licences ──

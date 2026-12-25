@@ -1,13 +1,17 @@
 package io.github.pickrelay.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -15,7 +19,9 @@ import androidx.compose.ui.unit.dp
 import io.github.pickrelay.R
 import io.github.pickrelay.app.Edition
 import io.github.pickrelay.app.LocalNav
+import io.github.pickrelay.app.LocalWorld
 import io.github.pickrelay.fake.SampleTime
+import io.github.pickrelay.permission.Permissions
 import io.github.pickrelay.ui.kit.BoxTone
 import io.github.pickrelay.ui.kit.ExternalLinkIcon
 import io.github.pickrelay.ui.kit.OutlineButton
@@ -28,9 +34,10 @@ import io.github.pickrelay.ui.kit.t
 import io.github.pickrelay.ui.theme.Pick
 import io.github.pickrelay.ui.theme.Type
 import io.github.pickrelay.ui.theme.ts
+import okhttp3.HttpUrl
 
-/** Where to ask about privacy. The design shows this example; the real address comes before the app is released. */
-private const val PolicyMail = "help@example.com"
+/** Where to ask about privacy on the samples of the design. The real app shows the address its build names. */
+private const val PolicySampleMail = "help@example.com"
 
 private val PolicyHeadingStyle = ts(18, 700, 1.4)
 private val PolicyItemTitleStyle = ts(16, 600, 1.45)
@@ -44,6 +51,30 @@ private val PolicyTextStyle = ts(15, 400, 1.55)
  */
 @Composable
 fun PrivacyScreen() {
+    val live = LocalWorld.current.live
+    if (live == null) {
+        // The sample of the design: its example address, and a button that only acts.
+        PrivacyPage(mail = PolicySampleMail, onWeb = {})
+        return
+    }
+    // The real screen. Where to ask and where the policy is on the web come from the build (the brand's brand.json),
+    // as the rows of screen 50 do: what the build does not name is not shown.
+    val context = LocalContext.current
+    val links = remember(live) { live.relay.aboutLinks }
+    fun open(url: HttpUrl) {
+        Permissions.open(context, Intent(Intent.ACTION_VIEW, Uri.parse(url.toString())), fallback = null)
+    }
+    PrivacyPage(mail = links.email, onWeb = links.privacyUrl?.let { url -> { open(url) } })
+}
+
+/**
+ * The screen as it is drawn, for the samples of the design and for the real app.
+ *
+ * @param mail where to ask about privacy; null leaves that part out, since it would have nowhere to send the person
+ * @param onWeb opens this policy on the web, in the browser; null leaves the button out
+ */
+@Composable
+private fun PrivacyPage(mail: String?, onWeb: (() -> Unit)?) {
     val nav = LocalNav.current
     val locale = currentLocale
     PickScaffold(
@@ -111,22 +142,25 @@ fun PrivacyScreen() {
             PolicyItem(t(R.string.policy_delete_give), t(R.string.policy_delete_give_why))
         }
 
-        PolicySection(t(R.string.policy_ask), gap = 8.dp) {
-            Txt(t(R.string.policy_ask_why), style = PolicyTextStyle)
-            Txt(PolicyMail, style = ts(16, 600, 1.5))
+        if (mail != null) {
+            PolicySection(t(R.string.policy_ask), gap = 8.dp) {
+                Txt(t(R.string.policy_ask_why), style = PolicyTextStyle)
+                Txt(mail, style = ts(16, 600, 1.5))
+            }
         }
 
         PolicySection(t(R.string.policy_change), gap = 8.dp) {
             Txt(t(R.string.policy_change_why), style = PolicyTextStyle)
-            // Will open this policy on the project's website, where every earlier version is kept.
-            OutlineButton(
-                text = t(R.string.policy_web),
-                onClick = {},
-                modifier = Modifier.padding(top = 4.dp),
-                minHeight = 48.dp,
-                // 10 between the words and the arrow: the button itself gives 6.
-                trailing = { ExternalLinkIcon(modifier = Modifier.padding(start = 4.dp)) },
-            )
+            if (onWeb != null) {
+                OutlineButton(
+                    text = t(R.string.policy_web),
+                    onClick = onWeb,
+                    modifier = Modifier.padding(top = 4.dp),
+                    minHeight = 48.dp,
+                    // 10 between the words and the arrow: the button itself gives 6.
+                    trailing = { ExternalLinkIcon(modifier = Modifier.padding(start = 4.dp)) },
+                )
+            }
         }
     }
 }
