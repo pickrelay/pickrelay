@@ -1,0 +1,40 @@
+PickRelay sends only the app notifications you choose to a server you choose.
+There is no account and no sign-in. Notifications go straight from your phone to your server, and everything you didn’t choose stays on your phone.
+
+What people use it for
+• Letting a shop’s order system know the moment a bank transfer arrives
+• Keeping bank and card alerts as rows in a spreadsheet or a budget tool
+• Forwarding one chat from a messenger, and nothing else from it
+
+How it works
+1. Pick a recipe and it fills in the settings for you, or choose the apps yourself with “Custom setup”.
+2. Enter your server’s address. The app shows what your server will receive, and “Send a test” lets you try it before anything real goes out.
+3. Allow notification access. From then on the notifications you chose are sent. Anything that fails is tried again later.
+
+Only what you choose leaves the phone
+• Home shows how many of today’s alerts were sent and how many stayed.
+• Not sure what to choose? Turn on “Save first, choose later”. Notifications are kept on this phone only, and you pick apps and chats from what actually arrived. Saved notifications are deleted automatically after 7 days.
+• Notifications go only to the address you entered yourself. A recipe can’t change it.
+• No ads, no usage stats, no crash reports. “Where this app connects” shows every place the app has connected to.
+
+Recipes available now
+• Bank transactions (South Korea): NH Bank, NH local co-ops, KB Kookmin Bank, Woori Bank, IBK. Money in or out, the amount and the name are sent as separate fields. For some banks the original text is sent instead.
+• Card payments (South Korea): sent as the original text.
+• Messenger notifications: KakaoTalk, sent as the original text.
+Any other app works through “Custom setup”: its notifications are sent as the original text. New recipes arrive without an app update, and anyone can contribute one.
+
+For developers
+• One notification is one HTTPS request (POST, JSON).
+• Set a secret key and every request is signed (HMAC-SHA256), so your server can check that it came from your phone.
+• Each one is marked so it isn’t saved twice.
+• The formats and a Google Sheets receiver are documented in the repository.
+
+Good to know
+• The app you get from Google Play reads app notifications only. It doesn’t read texts (SMS) or the notifications of your texting app.
+• It needs notification access. It checks the app first and only opens notifications from apps you chose. While “Save first, choose later” is on, notifications from every app are saved on this phone.
+• A notification you choose is sent as it is written, and chat notifications include other people’s words. Choose only what you are comfortable sending.
+• You can contribute a sample notification to help build recipes. Only the one you decide to post goes public on GitHub, after you have seen it with digits changed and names hidden.
+• PickRelay is an independent open-source project. It isn’t affiliated with or endorsed by any bank, card company or messenger.
+
+All the code is open (Apache-2.0).
+https://github.com/pickrelay/pickrelay

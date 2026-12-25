@@ -163,6 +163,9 @@ android {
                 test.systemProperty("pickrelay.shots.only", providers.gradleProperty("pickrelay.shots").getOrElse(""))
                 // -Ppickrelay.sets=1 이면 모든 화면을 영어 · 어두운 화면 · 큰 글씨로도 찍는다(시안에 없는 모습).
                 test.systemProperty("pickrelay.shots.sets", providers.gradleProperty("pickrelay.sets").getOrElse(""))
+                // -Ppickrelay.store=<스토어 글이 있는 폴더> 이면 스토어에 올릴 화면 사진을 찍어 그 폴더에 둔다
+                // (shots/StoreShotsTest — tools/store-shots.sh가 두 판에 하나씩 쓴다).
+                test.systemProperty("pickrelay.shots.store", providers.gradleProperty("pickrelay.store").getOrElse(""))
                 // 모든 화면을 살펴본 결과(잘린 글 · 겹친 글 · 작은 누르는 자리)를 적어 두는 곳.
                 test.systemProperty("pickrelay.reports.dir", layout.buildDirectory.dir("reports/screens").get().asFile.absolutePath)
                 // 엔진 시험은 저장소의 레시피와 약속 파일을 읽는다. 그 파일이 바뀌면 시험을 다시 돌린다.

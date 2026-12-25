@@ -1,0 +1,1 @@
+Sends only the notifications you choose to your own server. Open source.
