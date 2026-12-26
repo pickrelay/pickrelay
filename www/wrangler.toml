@@ -1,0 +1,36 @@
+# 소개 홈페이지를 Cloudflare Workers에 올릴 때의 설정 (www/README.md의 '올리기').
+# 도는 프로그램이 없다 — 만든 파일(dist/)을 그대로 내보낸다. 그래서 `main`이 없다.
+name = "pickyrelay-www"
+compatibility_date = "2026-12-01"
+
+# 주소는 아래 [[routes]]의 하나뿐이다. <name>.<계정의 하위 도메인>.workers.dev 주소와 올릴 때마다 생기는 미리 보기 주소는 열지 않는다 —
+# 같은 쪽이 다른 주소에서도 열리면 검색 엔진이 같은 글을 두 번 본다.
+workers_dev = false
+preview_urls = false
+
+# 올리는 도구(wrangler)가 쓰임새 통계를 Cloudflare에 보내지 않게 한다. 이 폴더에서 돌리는 명령에만 해당한다.
+send_metrics = false
+
+# 찾아온 사람의 기록을 따로 저장하지 않는다 — 접속 기록 저장(Workers Logs)과 기록 내보내기(Logpush)를 모두 끈다.
+# 검사(test/hosting.test.mjs)가 이 값을 본다.
+logpush = false
+
+# 홈페이지의 주소. Cloudflare가 이 주소를 이 프로그램에 잇는다(Custom Domain) — DNS 기록 하나와 인증서를 Cloudflare가 만든다.
+# 도메인이 같은 Cloudflare 계정에 있어야 한다. `www.`이 붙은 주소는 여기에 적지 않는다 — 이 주소로 넘기는 규칙을 Cloudflare에 따로 둔다(README).
+[[routes]]
+pattern = "pickyrelay.com"
+custom_domain = true
+
+[assets]
+directory = "./dist"
+# 끝의 `/`가 빠진 주소(/ko)는 붙은 주소(/ko/)로 넘긴다. 기본값이지만 적어 둔다 — 쪽의 주소가 모두 `/`로 끝난다.
+html_handling = "auto-trailing-slash"
+# 없는 주소에는 404.html을 404로 보여 준다.
+not_found_handling = "404-page"
+
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false

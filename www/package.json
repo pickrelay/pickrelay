@@ -12,6 +12,7 @@
     "preview": "node tools/astro.mjs preview",
     "pretest": "node tools/astro.mjs test-build",
     "test": "node --test \"test/*.test.mjs\"",
+    "check-live": "node tools/check-live.mjs",
     "fonts": "node tools/astro.mjs test-build && python3 tools/make-fonts.py dist-test",
     "og": "python3 tools/make-og.py"
   },
