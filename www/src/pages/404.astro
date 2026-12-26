@@ -1,6 +1,6 @@
 ---
-// What a visitor sees at an address that has no page. One page for every language, so it is in English and
-// offers the way to each language's first page.
+// What a visitor sees at an address that has no page. One page for every country, so it is the main page's:
+// in English, with the way to each country's page, named as the main page names it.
 import Base from '../layouts/Base.astro'
 import { fallback, pages } from '../pages.mjs'
 import { NAME } from '../site.mjs'
@@ -21,7 +21,7 @@ const others = pages.filter((other) => other.path !== fallback.path)
     <p class="lead">{notFound.text}</p>
     <div class="actions">
       <a class="btn" href={fallback.path}>{notFound.home}</a>
-      {others.map((other) => <a class="txt" href={other.path} lang={other.lang} hreflang={other.hreflang}>{other.label}</a>)}
+      {others.map((other) => <a class="txt" href={other.path} hreflang={other.hreflang}>{fallback.ui.pages[other.path]}</a>)}
     </div>
   </section>
 </Base>

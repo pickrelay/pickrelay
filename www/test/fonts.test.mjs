@@ -28,12 +28,13 @@ for (const path of [...pages.map((page) => page.path), '/404.html']) {
     const html = read(path)
     const lang = named(html, 'html')[0].lang
     const korean = lang.split('-')[0] === 'ko'
-    const absent = [...lettersOf(html)].filter((one) => {
-      if (letters.missing.includes(one)) return false
-      if (korean) return !letters.ko.includes(one)
-      const code = one.codePointAt(0)
-      return !(code >= KOREAN_FROM && code <= KOREAN_TO ? letters['ko-few'] : letters.latin).includes(one)
-    })
+    const all = [...lettersOf(html)]
+    if (!korean) {
+      // a page that is not in Korean is written with another country's examples: it has no Korean letter to draw
+      const strays = all.filter((one) => one.codePointAt(0) >= KOREAN_FROM && one.codePointAt(0) <= KOREAN_TO)
+      assert.equal(strays.length, 0, `${shown(strays)} — Korean letters on a page that is not in Korean`)
+    }
+    const absent = all.filter((one) => !letters.missing.includes(one) && !(korean ? letters.ko : letters.latin).includes(one))
     assert.equal(absent.length, 0, `${shown(absent)} — not in the font files. ${HOW_TO_FIX}`)
   })
 }
@@ -45,7 +46,7 @@ test('the font of the app can draw every letter of the pages', () => {
 })
 
 test('there is a file for every weight and every part', () => {
-  const expected = WEIGHTS.flatMap((weight) => ['latin', 'ko-few', 'ko'].map((part) => `relay-sans-${weight}-${part}.woff2`))
+  const expected = WEIGHTS.flatMap((weight) => ['latin', 'ko'].map((part) => `relay-sans-${weight}-${part}.woff2`))
   const found = readdirSync(fonts('')).filter((name) => name.endsWith('.woff2'))
   assert.deepEqual(found.sort(), expected.sort())
   for (const name of expected) {
@@ -64,17 +65,16 @@ test('the built styles point at font files that exist, split where the files are
   }
   assert.doesNotMatch(css, /@import/)
   const faces = css.match(/@font-face\s*{[^}]*}/g) ?? []
-  assert.equal(faces.length, WEIGHTS.length * 3)
+  assert.equal(faces.length, WEIGHTS.length * 2)
   for (const face of faces) {
     const file = face.match(/url\(["']?([^"')]+)["']?\)/)[1]
-    assert.match(file, /^\/_astro\/relay-sans-\d+-(latin|ko-few|ko)\.[\w-]+\.woff2$/)
+    assert.match(file, /^\/_astro\/relay-sans-\d+-(latin|ko)\.[\w-]+\.woff2$/)
     assert.ok(existsSync(dist(file.slice(1))), `${file} is not in the built site`)
     assert.match(face, /font-display:\s*swap/)
     // "U+0-2FFF" → [0, 0x2fff] (a build may write the numbers shorter)
     const written = /unicode-range:\s*u\+([0-9a-f]+)-([0-9a-f]+)\s*[;}]/i.exec(face)
     const range = written && [parseInt(written[1], 16), parseInt(written[2], 16)]
     if (file.includes('-latin.')) assert.deepEqual(range, [0, KOREAN_FROM - 1], file)
-    else if (file.includes('-ko-few.')) assert.deepEqual(range, [KOREAN_FROM, KOREAN_TO], file)
     else assert.doesNotMatch(face, /unicode-range/, `${file}: the Korean family is one file, without a range`)
     // the files are renamed parts of IBM Plex Sans KR; the licence reserves the name "Plex" for the original
     assert.doesNotMatch(face, /plex/i)

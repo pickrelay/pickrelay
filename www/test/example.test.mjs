@@ -1,123 +1,186 @@
-// The one example every page shows. It has to stay true in three places at once: the app (the text of its test
-// send), the recipe (what the text is read as) and the pages (what they say the server receives).
+// The example of each page: one alert of the page's country (src/countries/). It has to stay true in every place
+// it is told. In South Korea: the app (the text of its test send), the recipe (what the text is read as) and the
+// page. In the United States, where no recipe reads an alert yet: the contract (what goes out for an alert as it
+// arrived) and the page.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 
-import { sample, texts } from '../src/app-texts.mjs'
+import { address, texts } from '../src/app-texts.mjs'
+import kr from '../src/countries/kr.mjs'
+import us, { sources } from '../src/countries/us.mjs'
 import { requestBody, requestHead, snippet } from '../src/lib/code.mjs'
-import { dashed } from '../src/lib/coverage.mjs'
-import { body, example, readFromText } from '../src/lib/example.mjs'
 import { bank } from '../src/lib/recipes.mjs'
 import { pages } from '../src/pages.mjs'
 import { decode, inside, read, repo, words } from './support/built.mjs'
 
 // the parser of this repository, the one the pages tell servers to use
 const { parse } = createRequire(import.meta.url)(repo('parsers/js/index.js'))
+// what the app may send (contracts/event/)
+const contract = JSON.parse(readFileSync(repo('contracts/event/event.schema.json'), 'utf8'))
 
 const plain = (html) => decode(html.replace(/<[^>]*>/g, ''))
 
-test('the example is the text of the app’s test send', () => {
+// ---- South Korea: the app's own test send, read by the recipe ----------------------------------------------------
+
+test('South Korea: the example is the text of the app’s test send', () => {
   const source = readFileSync(repo('app/src/main/kotlin/io/github/pickyrelay/send/TestSend.kt'), 'utf8')
   const constant = (name) => new RegExp(`const val ${name} = "([^"]*)"`).exec(source)?.[1]
-  assert.equal(example.text, constant('TEST_TEXT'))
-  assert.equal(example.from, constant('TEST_FROM'))
+  assert.equal(kr.example.text, constant('TEST_TEXT'))
+  assert.equal(kr.example.from, constant('TEST_FROM'))
 })
 
-test('the recipe reads the example as the pages say', () => {
+test('South Korea: the recipe reads the example as the page says', () => {
+  const { example } = kr
   const read = parse({ via: 'sms', from: example.from, text: example.text, receivedAt: example.receivedAt })
   assert.deepEqual(read.recipe, example.recipe)
   assert.deepEqual(read.parsed, example.parsed)
+  assert.equal(example.parsed.direction, 'in')
 })
 
-test('the time in the header is the moment the text arrived', () => {
-  assert.equal(example.timestamp, Date.parse(example.receivedAt) / 1000)
+test('South Korea: the example is one of the recipe’s own senders', () => {
+  const { example } = kr
+  const source = bank.sources.sms.find((one) => one.from === example.from)
+  assert.ok(source, `${example.from} is not a number of ${bank.id}`)
+  assert.equal(source.institution, example.parsed.institution)
+  assert.equal(bank.id, example.recipe.id)
+  for (const field of kr.readFromText) assert.ok(field in example.parsed, field)
 })
 
-test('the request on the page is the request', () => {
-  assert.deepEqual(JSON.parse(plain(requestBody(body, readFromText))), body)
-  assert.deepEqual(plain(requestHead(example)).split('\n'), [
-    `POST ${example.address}`,
-    'Content-Type: application/json',
-    `Idempotency-Key: ${example.eventId}`,
-    `X-PickyRelay-Timestamp: ${example.timestamp}`,
-    'X-PickyRelay-Signature: v1=…',
-  ])
-  assert.equal(body.eventId, example.eventId)
-  assert.equal(example.address, sample.address)
+// ---- the United States: an alert as it arrived --------------------------------------------------------------------
+
+test('the United States: no recipe reads the example, as the page says', () => {
+  // The page says that no recipe sorts US alerts into fields yet. When one does, this fails: the page, the screens
+  // it shows and src/countries/us.mjs have to be written again.
+  const read = parse(us.body)
+  assert.equal(read.recipe, null)
+  assert.equal(read.parsed.type, 'unparsed')
+  assert.equal(us.example.recipe, null)
+  assert.ok(!('parsed' in us.body))
 })
 
-test('the fields shown in blue are fields of the request, read from the text', () => {
-  const html = requestBody(body, readFromText)
-  const strong = [...html.matchAll(/"(\w+)": <b>/g)].map((match) => match[1])
-  assert.deepEqual(strong, readFromText)
-  for (const field of readFromText) assert.ok(field in example.parsed, field)
+test('the United States: the request is one the contract allows for an app notification', () => {
+  const { raw } = us.body
+  const shape = contract.$defs.raw
+  assert.deepEqual(Object.keys(raw).sort(), [...shape.required].sort())
+  assert.equal(raw.type, shape.properties.type.const)
+  assert.ok(shape.properties.source.enum.includes(raw.source))
+  // an app notification names its app and has no sender; the time carries its offset
+  assert.equal(raw.source, 'push')
+  assert.equal(raw.from, null)
+  assert.match(raw.app, /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/)
+  assert.match(raw.receivedAt, new RegExp(contract.$defs.time.pattern))
+  assert.equal(raw.redacted, false)
+  for (const field of us.readFromText) assert.ok(field in raw, field)
 })
+
+test('the United States: the app of the example is in the page’s own list, under the name Google Play gives it', () => {
+  const listed = sources.find((one) => one.app.id === us.example.app)
+  assert.ok(listed, `${us.example.app} is not in the list of src/countries/us.mjs`)
+  assert.ok(listed.app.title.startsWith(us.sender), `"${us.sender}" is not how "${listed.app.title}" begins`)
+})
+
+// ---- every page ---------------------------------------------------------------------------------------------------
 
 test('code on a page cannot become markup', () => {
-  const html = snippet({ alertLabel: 'An <alert>:', alert: 'a <b> & "c"', pattern: '/<(.+)>/', found: ['<x>'] })
+  const html = snippet({ alertLabel: 'An <alert>:', alert: 'a <b> & "c"', pattern: '/<(.+)>/', found: ['<x>'], names: ['a<b'] })
   assert.doesNotMatch(html.replace(/<\/?[bi]>/g, ''), /<|>/)
   assert.ok(plain(html).includes('// "a <b> & \\"c\\""'))
   assert.ok(plain(html).includes('/<(.+)>/'))
+  assert.ok(plain(html).includes('const [, a<b] = hit'))
 })
 
-// What the recipe read, said for people, in the words of each page.
+// What a server receives for the example, said for people, in the words of each page.
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const grouped = (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ',')
-const [, month, day, time] = /^\d{4}-(\d\d)-(\d\d)T(\d\d:\d\d)/.exec(example.parsed.occurredAt)
-const institution = bank.institutions.find((one) => one.id === example.parsed.institution)
+const clock = (moment) => /^\d{4}-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(moment).slice(1).map(Number)
+
 const said = {
-  ko: [
-    texts.ko.money_in,
-    `${grouped(example.parsed.amount)}원`,
-    example.parsed.counterparty,
-    institution.name.ko,
-    `${grouped(example.parsed.balance)}원`,
-    `${Number(month)}월 ${Number(day)}일 ${time}`,
-  ],
-  en: [
-    texts.en.money_in,
-    `${grouped(example.parsed.amount)} ${example.parsed.currency}`,
-    example.parsed.counterparty,
-    institution.name.en,
-    `${grouped(example.parsed.balance)} ${example.parsed.currency}`,
-    `${MONTHS[Number(month) - 1]} ${Number(day)}, ${time}`,
-  ],
+  // South Korea: what the recipe read, with the 24-hour clock of the alert itself
+  KR: () => {
+    const { parsed } = kr.example
+    const [month, day] = clock(parsed.occurredAt)
+    const institution = bank.institutions.find((one) => one.id === parsed.institution)
+    return [
+      texts.ko.money_in,
+      `${grouped(parsed.amount)}원`,
+      parsed.counterparty,
+      institution.name.ko,
+      `${grouped(parsed.balance)}원`,
+      `${month}월 ${day}일 ${parsed.occurredAt.slice(11, 16)}`,
+    ]
+  },
+  // the United States: the alert as it arrived, with the 12-hour clock people there read
+  US: () => {
+    const { raw } = us.body
+    const [month, day, hour, minute] = clock(raw.receivedAt)
+    return [
+      'App notification',
+      sources.find((one) => one.app.id === raw.app).app.title,
+      raw.title,
+      raw.text,
+      `${MONTHS[month - 1]} ${day}, ${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`,
+    ]
+  },
 }
 
 for (const page of pages) {
-  test(`${page.path} shows what the recipe read from the example`, () => {
-    const expected = said[page.lang]
-    assert.ok(expected, `no way to say the example in "${page.lang}" yet: add it to this test`)
-    assert.deepEqual(page.what.rows.map((row) => row.v), expected)
-    assert.equal(example.parsed.direction, 'in')
+  const { country } = page
+  const { example, body, readFromText } = country
+
+  test(`${page.path}: the time in the header is the moment the alert arrived`, () => {
+    assert.equal(example.timestamp, Date.parse(example.receivedAt) / 1000)
   })
 
-  test(`${page.path} shows the example text, its sender and the request`, () => {
+  test(`${page.path}: the request on the page is the request`, () => {
+    assert.deepEqual(JSON.parse(plain(requestBody(body, readFromText))), body)
+    assert.deepEqual(plain(requestHead(example)).split('\n'), [
+      `POST ${example.address}`,
+      'Content-Type: application/json',
+      `Idempotency-Key: ${example.eventId}`,
+      `X-PickyRelay-Timestamp: ${example.timestamp}`,
+      'X-PickyRelay-Signature: v1=…',
+    ])
+    assert.equal(body.eventId, example.eventId)
+    assert.equal(example.address, address.url)
+    // what every request carries, and the alert in one of the two places the contract gives it
+    for (const name of contract.required) assert.ok(name in body, name)
+    assert.ok('parsed' in body || 'raw' in body)
+  })
+
+  test(`${page.path}: the fields shown in blue are fields of the request`, () => {
+    const html = requestBody(body, readFromText)
+    const strong = [...html.matchAll(/"(\w+)": <b>/g)].map((match) => match[1])
+    assert.deepEqual(strong, readFromText)
+  })
+
+  test(`${page.path} says what its server receives for the example`, () => {
+    const expected = said[country.code]
+    assert.ok(expected, `no way to say the example of ${country.code} yet: add it to this test`)
+    assert.deepEqual(page.what.rows.map((row) => row.v), expected())
+  })
+
+  test(`${page.path} shows the example, where it came from and the request`, () => {
     const html = read(page.path)
     const text = words(html)
     assert.ok(text.includes(example.text), 'the text of the example')
-    assert.ok(text.includes(dashed(example.from)), 'the number it came from')
+    if (example.title) assert.ok(text.includes(example.title), 'the title of the notification')
+    assert.ok(text.includes(country.sender), 'the number or the app it came from')
+    assert.ok(text.includes(country.sample.heroLine), 'the line that leaves')
     const blocks = inside(html, 'pre').map(plain)
     assert.equal(blocks.length, 3, 'the head of the request, its body, and the code that reads an alert')
     assert.deepEqual(JSON.parse(blocks[1]), body)
   })
 
   test(`${page.path}: the code that reads an alert finds what it says it finds`, () => {
-    const { alert, pattern, found } = page.dev.diy
+    const { alert, pattern, found, names = ['amount', 'name'] } = page.dev.diy
     const [, source, flags] = /^\/(.*)\/([a-z]*)$/.exec(pattern)
     const hit = (alert ?? example.text).match(new RegExp(source, flags))
     assert.ok(hit, `${pattern} does not match the alert`)
     assert.deepEqual(hit.slice(1), found)
+    assert.equal(names.length, found.length, 'a name for everything the expression finds')
     // and the page shows that same expression
     assert.ok(inside(read(page.path), 'pre').map(plain)[2].includes(pattern))
   })
 }
-
-test('the example is one of the recipe’s own senders', () => {
-  const source = bank.sources.sms.find((one) => one.from === example.from)
-  assert.ok(source, `${example.from} is not a number of ${bank.id}`)
-  assert.equal(source.institution, example.parsed.institution)
-  assert.equal(bank.id, example.recipe.id)
-})

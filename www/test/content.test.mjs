@@ -1,12 +1,15 @@
-// The words of the pages (src/content/): every page has the same parts, plain fields stay plain, and what
-// search results show fits where it is shown.
+// The words of the pages (src/content/) and what each country brings to its page (src/countries/): every page has
+// the same parts, plain fields stay plain, what search results show fits where it is shown, and a page shows
+// nothing of another country.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { bankTable, dashed, isSorted, sortedBanks, sortedIds } from '../src/lib/coverage.mjs'
-import { bank, suggested } from '../src/lib/recipes.mjs'
+import kr from '../src/countries/kr.mjs'
+import us, { sources } from '../src/countries/us.mjs'
+import { bankTable, dashed, isSorted, sortedIds } from '../src/lib/coverage.mjs'
+import { bank, suggestedIn } from '../src/lib/recipes.mjs'
 import { fallback, pages } from '../src/pages.mjs'
-import { columns, read, words } from './support/built.mjs'
+import { columns, read, tags, words } from './support/built.mjs'
 
 // Every string of a page with the names that lead to it: ['faq', 'items', 0, 'q'] → 'Does PickyRelay…'
 function* strings(value, trail = []) {
@@ -15,25 +18,46 @@ function* strings(value, trail = []) {
   else if (value && typeof value === 'object') for (const [name, one] of Object.entries(value)) yield* strings(one, [...trail, name])
 }
 
-// The parts a page is made of. A country page lists its banks; the main page lists countries.
-const PARTS = ['meta', 'ui', 'hero', 'what', 'how', 'control', 'dev', 'open', 'faq', 'end', 'notFound']
+// The parts a page is made of.
+const PARTS = ['meta', 'ui', 'hero', 'what', 'how', 'control', 'banks', 'dev', 'open', 'faq', 'end', 'notFound']
+
+// Everything of a built page that a reader can meet: its words, and what is read aloud or shown elsewhere
+// (the labels of the pictures, the descriptions for search results and shared links).
+const shown = (html) =>
+  [words(html), ...tags(html).flatMap(({ attributes }) => [attributes.content ?? '', attributes['aria-label'] ?? ''])].join('\n')
 
 for (const page of pages) {
   test(`${page.path} has every part of a page`, () => {
-    for (const name of ['path', 'lang', 'hreflang', 'ogLocale', 'label', 'appName']) assert.equal(typeof page[name], 'string', name)
+    for (const name of ['path', 'lang', 'hreflang', 'ogLocale', 'appName']) assert.equal(typeof page[name], 'string', name)
     for (const part of PARTS) assert.equal(typeof page[part], 'object', part)
-    assert.ok(page === fallback ? page.countries : page.banks, 'the list of countries (main page) or of banks (country page)')
     assert.equal(page.how.steps.length, 3, 'three steps, one for each screen of the app')
-    assert.equal(page.what.rows.length, 6)
+    assert.ok(page.what.rows.length >= 4)
+    assert.ok(page.banks.rows.length > 0, 'the table of banks')
     assert.ok(page.faq.items.length >= 6)
     assert.match(page.ogLocale, /^[a-z]{2}_[A-Z]{2}$/)
     assert.match(page.image.src, /^\/[\w-]+\.png$/)
   })
 
+  test(`${page.path} is the page of one country`, () => {
+    const { country } = page
+    assert.match(country.code, /^[A-Z]{2}$/)
+    assert.equal(page.ogLocale.slice(3), country.code, 'the locale of the page names its country')
+    assert.equal(typeof country.name[page.lang], 'string', 'the name of the country in the language of the page')
+    assert.equal(typeof country.sample.heroLine, 'string')
+    assert.equal(typeof country.example, 'object')
+    assert.equal(typeof country.body, 'object')
+    // a country without a recipe shows the list of saved notifications and a list of its own banks instead
+    assert.ok(country.recipe || (country.saved && country.sources), 'a recipe, or what is shown without one')
+    assert.ok(country.marks.length > 0, 'the words that are only this country’s')
+    // the way to every other country's page has words in the language of this page
+    for (const other of pages.filter((one) => one !== page)) assert.equal(typeof page.ui.pages[other.path], 'string', other.path)
+  })
+
   test(`${page.path}: only the fields named …Html hold markup`, () => {
     for (const [trail, text] of strings(page)) {
       const name = String(trail.at(-1))
-      if (trail.includes('recipe') || trail.includes('rows') && trail[0] === 'banks') continue // read from the recipe files
+      // read from the recipe files and the country's list, and written out by the components
+      if (trail[0] === 'country' || (trail[0] === 'banks' && trail.includes('rows'))) continue
       if (name.endsWith('Html')) {
         assert.doesNotMatch(text, /<script|<style|style=|\son\w+=|javascript:/i, trail.join('.'))
         // only links inside the site or to https, and strong words
@@ -72,9 +96,48 @@ for (const page of pages) {
       assert.ok(item.a.length > 20, item.q)
     }
   })
+
+  test(`${page.path}: the first screen in the phone suggests what the app suggests in that country`, () => {
+    const { country } = page
+    assert.deepEqual(country.suggested, suggestedIn(country.code))
+    assert.ok(country.suggested.length > 0)
+    const text = words(read(page.path))
+    for (const recipe of country.suggested) assert.ok(text.includes(recipe.name[page.lang]), `${recipe.name[page.lang]} on ${page.path}`)
+    assert.ok(text.includes(country.name[page.lang]), 'the name of the country, as the phone writes it')
+  })
+
+  test(`${page.path} shows nothing of another country`, () => {
+    // The first rule of these pages: a reader sees the banks, the alerts and the examples of their own country,
+    // and nothing of another one. Each country lists the words that are only its own (src/countries/).
+    const text = shown(read(page.path))
+    for (const other of pages.filter((one) => one.country !== page.country)) {
+      for (const mark of other.country.marks) {
+        assert.ok(!text.includes(mark), `"${mark}" belongs to ${other.country.code} and is on ${page.path}`)
+      }
+    }
+    // (and its own list is not empty words: the page does show some of them)
+    assert.ok(page.country.marks.some((mark) => text.includes(mark)), `none of the words of ${page.country.code} is on its own page`)
+  })
 }
 
-test('the table of banks is the recipe, nothing more and nothing less', () => {
+test('a page that is not in Korean shows no Korean letter', () => {
+  // Hangul letters and syllables. Looked for in the whole file, so that a label or a description counts too.
+  const korean = /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff]/g
+  for (const path of [...pages.filter((page) => page.lang !== 'ko').map((page) => page.path), '/404.html']) {
+    const found = [...new Set(read(path).match(korean) ?? [])].join('')
+    assert.equal(found, '', `${path} shows Korean letters: ${found}`)
+  }
+})
+
+test('what the app suggests is read from the list of recipes, as the app reads it', () => {
+  // the same two lists the app's own test names (RecipesLiveTest.kt)
+  assert.deepEqual(suggestedIn('KR').map((recipe) => recipe.id), ['kr.bank.transactions', 'kr.card.payments', 'global.messenger.chat'])
+  assert.deepEqual(suggestedIn('US').map((recipe) => recipe.id), ['global.messenger.chat'], 'a country without recipes of its own')
+  assert.equal(kr.recipe, bank)
+  assert.equal(us.recipe, null, 'there is no recipe for US banks: the page may not show one')
+})
+
+test('the table of banks in South Korea is the recipe, nothing more and nothing less', () => {
   const rows = bankTable(bank, 'ko')
   assert.deepEqual(rows.map((row) => row.name), bank.institutions.map((one) => one.name.ko))
   for (const [index, one] of bank.institutions.entries()) {
@@ -94,12 +157,26 @@ test('the table of banks is the recipe, nothing more and nothing less', () => {
 
 test('a bank counts as read when one of its numbers or apps is sorted into fields', () => {
   const ready = sortedIds(bank)
-  assert.equal(sortedBanks(bank), bank.institutions.filter((one) => ready.has(one.id)).length)
-  assert.ok(sortedBanks(bank) > 0)
-  // the main page says the number in words of its own
-  const { countries } = fallback
-  assert.ok(words(read(fallback.path)).includes(countries.banks(sortedBanks(bank))))
-  assert.equal(countries.banks(1), '1 bank')
+  assert.ok(ready.size > 0)
+  for (const id of ready) assert.ok(bank.institutions.some((one) => one.id === id), id)
+})
+
+test('the table of the United States is the list of the country, and promises no sorting', () => {
+  const page = pages.find((one) => one.country === us)
+  assert.deepEqual(page.banks.rows.map((row) => row.name), sources.map((one) => one.name))
+  const text = words(read(page.path))
+  for (const [index, one] of sources.entries()) {
+    const row = page.banks.rows[index]
+    // an app is named as Google Play names it, and by a package name that could be one
+    assert.match(one.app.id, /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/, one.name)
+    assert.deepEqual(row.apps.map((line) => line.name), [one.app.title])
+    assert.equal(row.texts.length, one.texts ? 1 : 0, one.name)
+    assert.ok(text.includes(one.name), one.name)
+    assert.ok(text.includes(one.app.title), one.app.title)
+    // no recipe reads US alerts, so no line of the table may say that amounts are read
+    for (const line of [...row.texts, ...row.apps]) assert.equal(line.sorted, false, `${one.name}: ${line.name}`)
+  }
+  assert.equal(new Set(sources.map((one) => one.app.id)).size, sources.length, 'an app is listed once')
 })
 
 test('service numbers are written the way people write them', () => {
@@ -108,15 +185,7 @@ test('service numbers are written the way people write them', () => {
   assert.equal(dashed('NHBank'), 'NHBank')
 })
 
-test('the first screen in the phone suggests the recipes the app suggests', () => {
-  assert.deepEqual(suggested.map((recipe) => recipe.id), ['kr.bank.transactions', 'kr.card.payments', 'global.messenger.chat'])
-  for (const page of pages) {
-    const text = words(read(page.path))
-    for (const recipe of suggested) assert.ok(text.includes(recipe.name[page.lang]), `${recipe.name[page.lang]} on ${page.path}`)
-  }
-})
-
-test('a country page is found from the main page', () => {
-  const linked = fallback.countries.rows.filter((row) => row.page).map((row) => row.page.href)
-  assert.deepEqual(linked.sort(), pages.filter((page) => page !== fallback).map((page) => page.path).sort())
+test('the main page is the page of the United States', () => {
+  assert.equal(fallback.country, us)
+  assert.equal(fallback.path, '/')
 })

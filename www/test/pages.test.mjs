@@ -17,6 +17,12 @@ const one = (list, what) => {
   return list[0]
 }
 const meta = (html, key, value) => named(html, 'meta').filter((tag) => tag[key] === value).map((tag) => tag.content)
+// every link of a page with its words: { attributes, text }
+const anchors = (html) =>
+  [...html.matchAll(/<a\s((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/a>/g)].map(([, attributes, text]) => ({
+    attributes: tags(`<a ${attributes}>`)[0].attributes,
+    text: words(text),
+  }))
 const links = (html, rel) => named(html, 'link').filter((tag) => tag.rel === rel)
 
 // Width and height of a PNG file, from its first chunk.
@@ -49,7 +55,7 @@ for (const page of pages) {
       if (index > 0) assert.ok(level - levels[index - 1] <= 1, `heading ${index + 1} jumps from h${levels[index - 1]} to h${level}`)
     })
     const parts = inside(html, 'h2').map(words)
-    for (const part of ['what', 'how', 'control', 'dev', 'open', 'faq', 'end']) {
+    for (const part of ['what', 'how', 'control', 'banks', 'dev', 'open', 'faq', 'end']) {
       assert.ok(parts.includes(page[part].title.join(' ')), `the heading of "${part}" is missing`)
     }
   })
@@ -134,14 +140,16 @@ for (const page of pages) {
     }
   })
 
-  test(`${page.path}: a link to another language names that language`, () => {
+  test(`${page.path}: a link to another country’s page says where it leads, in the words of this page`, () => {
     const others = pages.filter((other) => other.path !== page.path)
     for (const other of others) {
-      const to = named(html, 'a').filter((link) => link.href === other.path)
+      const to = anchors(html).filter((link) => link.attributes.href === other.path)
       assert.ok(to.length > 0, `no link to ${other.path}`)
       for (const link of to) {
-        assert.equal(link.lang, other.lang)
-        assert.equal(link.hreflang, other.hreflang)
+        assert.equal(link.attributes.hreflang, other.hreflang)
+        // the words of the link are in the language of this page, so they are not marked as another one
+        assert.equal(link.attributes.lang, undefined)
+        assert.equal(link.text, page.ui.pages[other.path])
       }
     }
   })
@@ -167,6 +175,12 @@ test('the page for an address that does not exist stays out of search results', 
     if (href.startsWith('#')) assert.ok(ids.has(href.slice(1)), `nothing on the page is called ${href}`)
     else assert.match(href, /^(\/|https:\/\/)/, `${href} would lead nowhere from another address`)
   }
+  // it is the main page's, and offers the way to every other country's page in the main page's words
+  for (const other of pages.filter((page) => page !== fallback)) {
+    const to = anchors(html).filter((link) => link.attributes.href === other.path)
+    assert.ok(to.length > 0, `no link to ${other.path}`)
+    for (const link of to) assert.equal(link.text, fallback.ui.pages[other.path])
+  }
 })
 
 test('the sitemap lists every page with its other languages, and nothing else', () => {
@@ -185,7 +199,8 @@ test('robots.txt lets every page be read and names the sitemap', () => {
 })
 
 test('the addresses of the pages are the ones the site promises', () => {
-  // '/' is the main page; a country page is '/<language>/'. Addresses are never renamed once they are public.
+  // '/' is the main page, the page of the United States; every other country's page is '/<language>/' or
+  // '/<language>-<country>/'. Addresses are never renamed once they are public.
   assert.equal(fallback.path, '/')
   assert.equal(new Set(pages.map((page) => page.path)).size, pages.length)
   assert.equal(new Set(pages.map((page) => page.hreflang)).size, pages.length)

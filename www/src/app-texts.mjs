@@ -56,6 +56,12 @@ export const texts = {
     home_sent_today: '6 sent today',
     saved_title: '412 saved notifications',
     home_saved_sub: 'From 23 apps, only on this phone',
+    common_only_here: 'Only on this phone.',
+    common_days_left: 'Deleted automatically after 7 days.',
+    saved_list: '23 apps, most first',
+    saved_send: 'Send',
+    saved_row: '{n} · {when}',
+    common_delete_all: 'Delete all',
   },
   ko: {
     app_name: '피키릴레이',
@@ -107,10 +113,17 @@ export const texts = {
     home_sent_today: '오늘 6건 보냈어요',
     saved_title: '모은 알림 412건',
     home_saved_sub: '앱 23개, 이 폰에만 있어요',
+    common_only_here: '이 폰에만 있어요.',
+    common_days_left: '7일이 지나면 저절로 지워져요.',
+    saved_list: '앱 23개, 많이 온 순서',
+    saved_send: '보내기',
+    saved_row: '{n}건 · {when}',
+    common_delete_all: '모두 지우기',
   },
 }
 
-// What was put into the sentences above. The numbers are the sample day of the home screen (lib/day.mjs).
+// What was put into the sentences above. The numbers are the sample day of the home screen (lib/day.mjs) and the
+// sample list of saved notifications (screen 8).
 export const filled = {
   home_last: { when: { en: '3 minutes ago', ko: '3분 전' } },
   home_today: { n: 48, sent: 6 },
@@ -120,26 +133,25 @@ export const filled = {
   home_sent_today: { n: 6 },
   saved_title: { n: 412 },
   home_saved_sub: { n: 23 },
+  saved_list: { n: 23 },
+  common_days_left: { n: 7, days: 7 },
 }
 
-// What Android itself writes in the phone's language: the name of the country, the hours under the chart and
-// 'three minutes ago'. The app's home screen leaves noon out when it would touch 'Now' (HomeAxis in
-// ui/screens/HomeParts.kt); that happens with the longer English hours.
+// Sentences the pages fill in themselves, once for each thing they show: the sample alert on the line that leaves
+// (components/Flow.astro) and a row of the saved list (components/screens/SavedScreen.astro).
+export const filledByPage = { main_flow: ['sample'], saved_row: ['n', 'when'] }
+
+// What Android itself writes in the phone's language: the hours under the chart. The app's home screen leaves noon
+// out when it would touch 'Now' (HomeAxis in ui/screens/HomeParts.kt); that happens with the longer English hours.
+// (The name of the country and 'three minutes ago' are Android's too: they are with the country, src/countries/.)
 export const fromAndroid = {
-  en: { country: 'South Korea', midnight: '12 AM', noon: '12 PM', noonOnHome: false },
-  ko: { country: '대한민국', midnight: '0시', noon: '12시', noonOnHome: true },
+  en: { midnight: '12 AM', noon: '12 PM', noonOnHome: false },
+  ko: { midnight: '0시', noon: '12시', noonOnHome: true },
 }
 
-// Sample data. A screen shows an alert the way its sender wrote it, so these do not follow the phone's language
-// (app/…/fake/Samples.kt and the preview in ui/screens/DestinationParts.kt).
-export const sample = {
-  heroLine: '입금 73,000원',
-  address: 'https://example.com/hook',
-  host: 'example.com',
-  amount: '73,000원',
-  name: '홍길동',
-  bank: '농협은행',
-}
+// The address in the app's sample screens (app/…/fake/Samples.kt). The sample alerts are not here: they differ from
+// country to country (src/countries/).
+export const address = { url: 'https://example.com/hook', host: 'example.com' }
 
 // A sentence of the table marks strong words with **…**. This gives it back as HTML: the strong word that is the
 // number of sent alerts is blue, as in the app.

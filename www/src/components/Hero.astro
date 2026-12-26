@@ -23,7 +23,7 @@ const { hero } = page
     <p class="hero-note">{hero.note}</p>
   </div>
   <div class="stage">
-    <Phone label={hero.phone}><MainScreen lang={page.lang} /></Phone>
-    <div class="go" aria-hidden="true"><Flow lang={page.lang} /></div>
+    <Phone label={hero.phone}><MainScreen page={page} /></Phone>
+    <div class="go" aria-hidden="true"><Flow page={page} /></div>
   </div>
 </section>

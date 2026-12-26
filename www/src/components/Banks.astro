@@ -1,6 +1,7 @@
 ---
-// A country's page: the banks its recipe reads today, with the numbers and the apps. The rows come from the recipe
-// file (lib/coverage.mjs); the two words for how an alert goes out are the app's own.
+// The banks of a country, with their numbers and their apps. In a country with a recipe the rows come from the
+// recipe file (lib/coverage.mjs); in one without, from the list of the country (src/countries/). The two words for
+// how an alert goes out are the app's own.
 import Notes from './Notes.astro'
 import Title from './Title.astro'
 import { texts } from '../app-texts.mjs'
@@ -32,7 +33,7 @@ const [bank, viaTexts, viaApps] = banks.head
                 [viaTexts, row.texts],
                 [viaApps, row.apps],
               ].map(([label, sources]) => (
-                <td data-l={label}>
+                <td data-l={label} class={sources.length === 0 ? 'none' : undefined}>
                   {sources.map((source) => (
                     <div class="src">
                       <span>{source.name}</span>

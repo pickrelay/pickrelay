@@ -103,7 +103,7 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c')
           {page.ui.nav.map((link) => <a href={link.href}>{link.text}</a>)}
         </nav>
         <a class="gh" href={REPO_URL}>GitHub</a>
-        {others.map((other) => <a class="other" href={other.path} lang={other.lang} hreflang={other.hreflang}>{other.label}</a>)}
+        {others.map((other) => <a class="other" href={other.path} hreflang={other.hreflang}>{page.ui.pages[other.path]}</a>)}
       </header>
 
       <main id="main">
@@ -118,7 +118,7 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c')
             <li><a href={REPO_URL}>{page.ui.code}</a></li>
             <li><a href={STATUS_URL}>{page.ui.status}</a></li>
             <li><a href={LINKS.www}>{page.ui.fix}</a></li>
-            {others.map((other) => <li><a href={other.path} lang={other.lang} hreflang={other.hreflang}>{other.label}</a></li>)}
+            {others.map((other) => <li><a href={other.path} hreflang={other.hreflang}>{page.ui.pages[other.path]}</a></li>)}
           </ul>
         </nav>
       </footer>

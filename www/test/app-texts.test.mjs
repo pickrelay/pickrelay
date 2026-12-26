@@ -4,7 +4,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { filled, fromAndroid, sample, strong, texts } from '../src/app-texts.mjs'
+import { address, filled, filledByPage, fromAndroid, strong, texts } from '../src/app-texts.mjs'
+import kr from '../src/countries/kr.mjs'
+import us from '../src/countries/us.mjs'
 import { came, sent } from '../src/lib/day.mjs'
 import { repo } from './support/built.mjs'
 
@@ -51,13 +53,29 @@ test('both languages have the same words', () => {
   assert.deepEqual(Object.keys(texts.en).sort(), Object.keys(texts.ko).sort())
 })
 
-test('no value is left unfilled', () => {
+test('no value is left unfilled, but the ones a page fills in itself', () => {
   for (const lang of ['ko', 'en']) {
     for (const [key, text] of Object.entries(texts[lang])) {
-      // {sample} is put in by the page (components/Flow.astro), with the language of the sample marked
-      assert.doesNotMatch(text.replace('{sample}', ''), /[{}]/, `"${key}" (${lang})`)
+      // the sample alert on the line that leaves, and the count and the time of a row of the saved list
+      const open = [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1])
+      assert.deepEqual(open.sort(), [...(filledByPage[key] ?? [])].sort(), `"${key}" (${lang})`)
+      assert.doesNotMatch(text.replace(/\{\w+\}/g, ''), /[{}]/, `"${key}" (${lang})`)
     }
   }
+})
+
+test('the saved list in the phone is the sample list of its sentences', () => {
+  // the title and the two lines that count apps say the same numbers as the list of the country
+  const { saved } = us
+  assert.deepEqual(filled.saved_title, { n: saved.total })
+  assert.deepEqual(filled.saved_list, { n: saved.apps })
+  assert.deepEqual(filled.home_saved_sub, { n: saved.apps })
+  // the apps whose notifications are sent are the apps the home screen counts
+  assert.equal(saved.rows.filter((row) => row.on).length, filled.common_apps.n)
+  // most first, as the list says
+  const counts = saved.rows.map((row) => row.count)
+  assert.deepEqual(counts, [...counts].sort((a, b) => b - a))
+  assert.ok(counts.reduce((sum, count) => sum + count, 0) <= saved.total)
 })
 
 test('the numbers in the sentences are the sample day of the home screen', () => {
@@ -73,16 +91,29 @@ test('the strong words of a sentence come out as HTML, the sent ones in blue', (
   assert.equal(strong('Only **6** of today’s **64** alerts', 6), 'Only <b class="sent">6</b> of today’s <b>64</b> alerts')
 })
 
-test('the sample data is the sample data of the app', () => {
-  const samples = readFileSync(repo('app/src/main/kotlin/io/github/pickyrelay/fake/Samples.kt'), 'utf8')
-  const preview = readFileSync(repo('app/src/main/kotlin/io/github/pickyrelay/ui/screens/DestinationParts.kt'), 'utf8')
-  for (const value of [sample.heroLine, sample.address, sample.host]) assert.ok(samples.includes(`"${value}"`), `${value} is not in Samples.kt`)
+const samples = readFileSync(repo('app/src/main/kotlin/io/github/pickyrelay/fake/Samples.kt'), 'utf8')
+const preview = readFileSync(repo('app/src/main/kotlin/io/github/pickyrelay/ui/screens/DestinationParts.kt'), 'utf8')
+
+test('the address in the phones is the address of the app’s sample screens', () => {
+  for (const value of [address.url, address.host]) assert.ok(samples.includes(`"${value}"`), `${value} is not in Samples.kt`)
+})
+
+test('South Korea: the sample alert in the phones is the sample alert of the app', () => {
+  const { sample } = kr
+  assert.ok(samples.includes(`"${sample.heroLine}"`), `${sample.heroLine} is not in Samples.kt`)
   for (const value of [sample.amount, sample.name, sample.bank]) assert.ok(preview.includes(`"${value}"`), `${value} is not in DestinationParts.kt`)
+})
+
+// The app shows its Korean sample on every phone today. Its samples are to follow the country of the phone
+// (docs/이어서-개발하기.md); until they do, the page of the United States draws the screens the app is to show.
+// When the app has the sample, this passes: take the word "todo" away then.
+test('the United States: the sample alert in the phones is the sample alert of the app', { todo: 'the app has no sample for the United States yet' }, () => {
+  assert.ok(samples.includes(`"${us.sample.heroLine}"`), `${us.sample.heroLine} is not in Samples.kt`)
 })
 
 test('what Android writes itself is there for every language', () => {
   assert.deepEqual(Object.keys(fromAndroid).sort(), Object.keys(texts).sort())
   for (const words of Object.values(fromAndroid)) {
-    assert.deepEqual(Object.keys(words).sort(), ['country', 'midnight', 'noon', 'noonOnHome'])
+    assert.deepEqual(Object.keys(words).sort(), ['midnight', 'noon', 'noonOnHome'])
   }
 })

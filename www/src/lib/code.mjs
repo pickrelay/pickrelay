@@ -26,19 +26,20 @@ const inline = (value) => {
   return fields.length ? `{ ${fields.join(', ')} }` : '{}'
 }
 
-// The body of the request as JSON, laid out for reading: `parsed` one field to a line, and the fields named in
-// `picked` (the ones the recipe read out of the text) strong.
+// The body of the request as JSON, laid out for reading: the part that carries the alert (`parsed` when a recipe
+// read it, `raw` when it goes out as it arrived) one field to a line, and the fields named in `picked` strong.
 export function requestBody(body, picked) {
   const lines = ['{']
   const names = Object.keys(body)
+  const open = 'parsed' in body ? 'parsed' : 'raw'
   names.forEach((name, index) => {
     const comma = index === names.length - 1 ? '' : ','
-    if (name !== 'parsed') {
+    if (name !== open) {
       lines.push(`  ${esc(JSON.stringify(name))}: ${esc(inline(body[name]))}${comma}`)
       return
     }
-    lines.push(`  "parsed": {`)
-    const fields = Object.entries(body.parsed)
+    lines.push(`  ${esc(JSON.stringify(name))}: {`)
+    const fields = Object.entries(body[name])
     fields.forEach(([field, value], at) => {
       const shown = picked.includes(field) ? strong(inline(value)) : esc(inline(value))
       lines.push(`    ${esc(JSON.stringify(field))}: ${shown}${at === fields.length - 1 ? '' : ','}`)
@@ -49,11 +50,19 @@ export function requestBody(body, picked) {
   return lines.join('\n')
 }
 
-// A server that reads the alert itself: one regular expression and what it finds. `alert` is the text it reads,
-// shown as a comment; a page whose example text is already on screen leaves it out.
-export function snippet({ alertLabel, alert, pattern, found }) {
+// the longest line of code that fits the block on a wide screen
+const WIDTH = 64
+
+// A server that reads the alert itself: one regular expression and what it finds. `names` are the names the code
+// gives to what the expression finds, in order. `alert` is the text it reads, shown as a comment; a page whose
+// example is already on screen leaves it out.
+export function snippet({ alertLabel, alert, pattern, found, names = ['amount', 'name'] }) {
   const lines = []
   if (alert) lines.push(quiet(`// ${alertLabel}`), quiet(`// ${JSON.stringify(alert)}`))
+  const call = `    markAsPaid(${names.join(', ')})`
+  const values = `// ${found.map((value) => JSON.stringify(value)).join(', ')}`
+  // what was found is said beside the call; when that line would run out of the block, above it
+  const beside = `${call}   ${values}`.length <= WIDTH
   lines.push(
     esc("app.post('/hook', (req, res) => {"),
     '  const { raw } = req.body',
@@ -61,8 +70,8 @@ export function snippet({ alertLabel, alert, pattern, found }) {
     `    ${strong(pattern)}`,
     '  )',
     '  if (hit) {',
-    '    const [, amount, name] = hit',
-    `    markAsPaid(amount, name)   ${quiet(`// ${found.map((value) => JSON.stringify(value)).join(', ')}`)}`,
+    `    const [, ${esc(names.join(', '))}] = hit`,
+    ...(beside ? [`${esc(call)}   ${quiet(values)}`] : [`    ${quiet(values)}`, esc(call)]),
     '  }',
     '  res.sendStatus(200)',
     '})',

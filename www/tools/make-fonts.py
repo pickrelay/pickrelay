@@ -13,9 +13,11 @@ test/fonts.test.mjs fails, and names the letters, when a page uses a letter the 
 
 What it writes, for each of the four weights:
   relay-sans-<weight>-latin.woff2    Latin letters, figures and signs: for pages in other languages
-  relay-sans-<weight>-ko-few.woff2   the few Korean letters those pages show (the example text)
   relay-sans-<weight>-ko.woff2       everything a page written in Korean uses, in one file
 and letters.json, the list of letters in each, which the test reads.
+
+A page that is not in Korean shows no Korean letter: every country's page is written with that country's own
+examples (README.md). This stops when one does, instead of making a file for those letters.
 
 The same pages always give the same bytes: nothing here depends on the day or the computer.
 """
@@ -145,24 +147,27 @@ def main():
         has = set(TTFont(source, lazy=True).getBestCmap()) | set(ALIASES)
 
         is_korean = lambda one: KOREAN_FROM <= one <= KOREAN_TO
+        strays = sorted(one for one in other_pages if is_korean(one))
+        if strays:
+            sys.exit('A page that is not in Korean shows Korean letters: ' + ''.join(chr(one) for one in strays)
+                     + '\nEvery page is written with the examples of its own country (README.md).')
         latin = {one for one in set(ALWAYS) | other_pages | korean_pages if one < KOREAN_FROM and one in has}
-        few = {one for one in other_pages if is_korean(one) and one in has}
         korean = latin | {one for one in korean_pages if is_korean(one) and one in has}
         # letters of a page that the font cannot draw: the browser draws them in another font
         missing = {one for one in other_pages | korean_pages if one >= 0x20 and one not in has}
 
-        for part, letters, family in (('latin', latin, 'Relay Sans'), ('ko-few', few, 'Relay Sans'), ('ko', korean, 'Relay Sans KR')):
+        for part, letters, family in (('latin', latin, 'Relay Sans'), ('ko', korean, 'Relay Sans KR')):
             font = cut(source, letters, family, style)
             target = OUT / f'relay-sans-{weight}-{part}.woff2'
             font.save(target)
             sizes[target.name] = target.stat().st_size
-        lists = {'latin': as_text(latin), 'ko-few': as_text(few), 'ko': as_text(korean), 'missing': as_text(missing)}
+        lists = {'latin': as_text(latin), 'ko': as_text(korean), 'missing': as_text(missing)}
 
     (OUT / 'letters.json').write_text(json.dumps(lists, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     for name, size in sizes.items():
         print(f'{size / 1024:7.1f} KB  {name}')
     print(f'{sum(sizes.values()) / 1024:7.1f} KB  in all')
-    print(f"Korean letters: {sum(1 for one in lists['ko'] if ord(one) >= KOREAN_FROM)} on Korean pages, {len(lists['ko-few'])} on the others")
+    print(f"Korean letters: {sum(1 for one in lists['ko'] if ord(one) >= KOREAN_FROM)}, all on pages in Korean")
     if lists['missing']:
         print('Not in the font, drawn in another one: ' + ' '.join(f'{one} (U+{ord(one):04X})' for one in lists['missing']))
 

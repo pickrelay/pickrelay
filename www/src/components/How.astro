@@ -1,14 +1,16 @@
 ---
-// Setting it up, in three screens of the app: choose the banks, enter the address, and it runs.
+// Setting it up, in three screens of the app. With a recipe: choose the banks, enter the address, and it runs.
+// In a country without one the first screen is the list of saved notifications, where the apps are chosen by hand.
 import Phone from './Phone.astro'
 import Title from './Title.astro'
 import DestinationScreen from './screens/DestinationScreen.astro'
 import HomeScreen from './screens/HomeScreen.astro'
 import RecipeScreen from './screens/RecipeScreen.astro'
+import SavedScreen from './screens/SavedScreen.astro'
 
 const { page } = Astro.props
 const { how } = page
-const screens = [RecipeScreen, DestinationScreen, HomeScreen]
+const screens = [page.country.recipe ? RecipeScreen : SavedScreen, DestinationScreen, HomeScreen]
 ---
 
 <section id="how" class="band">
@@ -22,7 +24,7 @@ const screens = [RecipeScreen, DestinationScreen, HomeScreen]
           return (
             <figure>
               <Phone label={step.phone}>
-                <Screen lang={page.lang} />
+                <Screen page={page} />
               </Phone>
               <figcaption>
                 <h3 class="h3">{step.title}</h3>

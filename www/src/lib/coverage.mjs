@@ -14,11 +14,6 @@ export function sortedIds(recipe) {
   return new Set(all(recipe).filter(isSorted).map((source) => source.institution))
 }
 
-export function sortedBanks(recipe) {
-  const ready = sortedIds(recipe)
-  return recipe.institutions.filter((bank) => ready.has(bank.id)).length
-}
-
 // Numbers that are read the same way share a line; every app has its own.
 function joined(sources) {
   const lines = []

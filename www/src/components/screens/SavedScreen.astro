@@ -1,0 +1,37 @@
+---
+// Screen 8 of the app, 'Saved notifications': what the phone has kept without sending it, app by app, each with a
+// switch that starts sending that app. This is how a country without a recipe chooses: by the names on its own phone.
+import Icon from '../Icon.astro'
+import { texts } from '../../app-texts.mjs'
+
+const { page } = Astro.props
+const t = texts[page.lang]
+const { saved } = page.country
+---
+
+<div class="app">
+  <div class="app-saved-head">
+    <div class="app-bar"><span class="app-back"><Icon name="back" /></span></div>
+    <div class="app-group">
+      <div class="app-title">{t.saved_title}</div>
+      <div class="app-sub">{t.common_only_here} {t.common_days_left}</div>
+    </div>
+  </div>
+  <div class="app-body app-saved">
+    <div class="app-saved-top"><span>{t.saved_list}</span><span>{t.saved_send}</span></div>
+    {
+      saved.rows.map((row) => (
+        <div class="app-saved-row">
+          <div>
+            <b>{row.name}</b>
+            <span>{t.saved_row.replace('{n}', row.count).replace('{when}', row.when)}</span>
+          </div>
+          <i class:list={['app-switch', { on: row.on }]}></i>
+        </div>
+      ))
+    }
+  </div>
+  <div class="app-foot">
+    <div class="app-btn app-btn-line">{t.common_delete_all}</div>
+  </div>
+</div>

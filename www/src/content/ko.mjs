@@ -4,17 +4,17 @@
 //
 // 이름이 Html로 끝나는 칸에만 꾸밈(링크 · 굵은 글)을 쓸 수 있다. 나머지는 글자 그대로 나온다.
 // 폰 안의 화면에 나오는 글은 여기가 아니라 app-texts.mjs에 있다 — 앱의 글 그대로다.
+import kr from '../countries/kr.mjs'
 import { bankTable } from '../lib/coverage.mjs'
 import { bank } from '../lib/recipes.mjs'
 import { LINKS, MIN_ANDROID, REPO_URL, STATUS_URL } from '../site.mjs'
 
 export default {
   path: '/ko/',
+  country: kr,
   lang: 'ko',
   hreflang: 'ko',
   ogLocale: 'ko_KR',
-  // 다른 쪽에서 이 쪽으로 오는 링크의 글
-  label: '한국어',
   appName: '피키릴레이',
   image: { src: '/og-ko.png', alt: '피키릴레이. 은행 입금 알림을 내 서버로 바로.' },
 
@@ -25,6 +25,8 @@ export default {
   },
 
   ui: {
+    // 다른 나라 쪽으로 가는 링크의 글
+    pages: { '/': '미국 (English)' },
     skip: '본문으로 건너뛰기',
     menu: '이 쪽의 차례',
     more: '더 보기',
@@ -56,7 +58,7 @@ export default {
     lead: '돈이 들어오면 은행은 이미 내 폰에 알려 줘요. 피키릴레이는 그 글에서 금액, 이름, 잔액, 시각을 골라내요. 은행마다 글이 달라도 내 서버가 받는 모양은 같아요.',
     text: '폰에 온 문자',
     server: '내 서버가 받는 것',
-    // 예시 글(lib/example.mjs)을 읽은 값을 사람이 읽는 말로 적은 것
+    // 예시 글(countries/kr.mjs)을 읽은 값을 사람이 읽는 말로 적은 것
     rows: [
       { k: '종류', v: '입금' },
       { k: '금액', v: '73,000원' },

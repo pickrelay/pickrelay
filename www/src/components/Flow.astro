@@ -1,11 +1,12 @@
 ---
 // The words on the line that leaves: the app's own 'sample → your server' (main_flow). The sample alert stays in
-// the language it was written in, as on the app's screen.
-import { sample, texts } from '../app-texts.mjs'
-import { example, marked } from '../lib/example.mjs'
+// the language it was written in, as on the app's screen; it is the sample of the page's country.
+import { texts } from '../app-texts.mjs'
+import { marked } from '../lib/lang.mjs'
 
-const { lang } = Astro.props
-const [before, after] = texts[lang].main_flow.split('{sample}')
+const { page } = Astro.props
+const { sample } = page.country
+const [before, after] = texts[page.lang].main_flow.split('{sample}')
 ---
 
-<span>{before}<span lang={marked(example.lang, lang)}>{sample.heroLine}</span>{after}</span>
+<span>{before}<span lang={marked(sample.lang, page.lang)}>{sample.heroLine}</span>{after}</span>

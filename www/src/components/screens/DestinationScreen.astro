@@ -1,11 +1,14 @@
 ---
-// Screen 3 of the app, 'Where should it go?': the address, and what will be sent for the example text.
+// Screen 3 of the app, 'Where should it go?': the address, and what will be sent for the example of the country.
+// With a recipe that reads amounts the preview shows the fields; without one it shows the alert as it will go out.
 import Icon from '../Icon.astro'
-import { sample, texts } from '../../app-texts.mjs'
-import { example } from '../../lib/example.mjs'
+import { address, texts } from '../../app-texts.mjs'
 
-const { lang } = Astro.props
+const { page } = Astro.props
+const { lang, country } = page
 const t = texts[lang]
+const { sample, example } = country
+const sorted = country.recipe?.readiness === 'parsed'
 ---
 
 <div class="app">
@@ -20,7 +23,7 @@ const t = texts[lang]
     </div>
     <div class="app-group">
       <div class="app-label">{t.dest_address}</div>
-      <div class="app-field">{sample.address}</div>
+      <div class="app-field">{address.url}</div>
     </div>
     <div class="app-options">
       <div class="app-more"><span>{t.dest_no_server}</span><Icon name="down" /></div>
@@ -29,13 +32,25 @@ const t = texts[lang]
     </div>
     <div class="app-group">
       <div class="app-label">{t.preview_title}</div>
-      <div class="app-preview">
-        <div><span>{t.preview_type}</span><b>{t.money_in}</b></div>
-        <div><span>{t.preview_amount}</span><b>{sample.amount}</b></div>
-        <div><span>{t.preview_name}</span><b>{sample.name}</b></div>
-        <div><span>{t.preview_bank}</span><b>{sample.bank}</b></div>
-        <span class="app-preview-raw">{example.text}</span>
-      </div>
+      {
+        sorted ? (
+          <div class="app-preview">
+            <div><span>{t.preview_type}</span><b>{t.money_in}</b></div>
+            <div><span>{t.preview_amount}</span><b>{sample.amount}</b></div>
+            <div><span>{t.preview_name}</span><b>{sample.name}</b></div>
+            <div><span>{t.preview_bank}</span><b>{sample.bank}</b></div>
+            <span class="app-preview-raw">{example.text}</span>
+          </div>
+        ) : (
+          <div class="app-preview">
+            <div><span>{t.common_original}</span><b>{country.sender}</b></div>
+            <span class="app-preview-raw">
+              {example.title && <b>{example.title}</b>}
+              {example.text}
+            </span>
+          </div>
+        )
+      }
     </div>
   </div>
   <div class="app-foot">

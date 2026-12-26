@@ -4,11 +4,11 @@
 import Icon from './Icon.astro'
 import Title from './Title.astro'
 import { requestBody, requestHead, snippet } from '../lib/code.mjs'
-import { body, example, readFromText } from '../lib/example.mjs'
 import { LINKS } from '../site.mjs'
 
 const { page } = Astro.props
 const { dev } = page
+const { body, example, readFromText } = page.country
 ---
 
 <section id="dev" class="wrap sec">

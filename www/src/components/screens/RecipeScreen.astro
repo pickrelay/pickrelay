@@ -3,13 +3,13 @@
 import Icon from '../Icon.astro'
 import { texts } from '../../app-texts.mjs'
 import { sortedIds } from '../../lib/coverage.mjs'
-import { bank } from '../../lib/recipes.mjs'
 
-const { lang } = Astro.props
+const { page } = Astro.props
+const { lang, country } = page
 const t = texts[lang]
+const bank = country.recipe
 const sorted = sortedIds(bank)
-// the two banks of the app's sample screen
-const chosen = ['nh', 'woori']
+const chosen = country.chosenBanks
 ---
 
 <div class="app">

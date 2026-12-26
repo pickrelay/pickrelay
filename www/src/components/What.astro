@@ -1,11 +1,12 @@
 ---
-// One text from a bank, and the record a server gets for it. Both are the one example of lib/example.mjs.
+// One alert from a bank, and what a server gets for it. Both are the example of the page's country
+// (src/countries/): a text in one country, an app notification in another.
 import Title from './Title.astro'
-import { dashed } from '../lib/coverage.mjs'
-import { example, marked } from '../lib/example.mjs'
+import { marked } from '../lib/lang.mjs'
 
 const { page } = Astro.props
 const { what } = page
+const { example, sender } = page.country
 const foreign = marked(example.lang, page.lang)
 ---
 
@@ -14,8 +15,10 @@ const foreign = marked(example.lang, page.lang)
   <p class="lead">{what.lead}</p>
   <div class="morph below">
     <div class="morph-in">
-      <div class="morph-head"><span>{what.text}</span><span>{dashed(example.from)}</span></div>
+      <div class="morph-head"><span>{what.text}</span><span>{sender}</span></div>
       <p class="sms" lang={foreign}>
+        {example.title && <b>{example.title}</b>}
+        {/* words are kept whole: a line never breaks inside an amount or an account number */}
         {example.text.split(' ').map((part, index) => <Fragment>{index > 0 && ' '}<span>{part}</span></Fragment>)}
       </p>
     </div>

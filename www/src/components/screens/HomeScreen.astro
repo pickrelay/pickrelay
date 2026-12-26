@@ -2,18 +2,19 @@
 // Screen 10 of the app, home: 'Sending as usual', and the day's alerts on one line.
 import Icon from '../Icon.astro'
 import Ticks from '../Ticks.astro'
-import { fromAndroid, sample, strong, texts } from '../../app-texts.mjs'
+import { address, fromAndroid, strong, texts } from '../../app-texts.mjs'
 import { sent } from '../../lib/day.mjs'
-import { bank } from '../../lib/recipes.mjs'
 
-const { lang } = Astro.props
+const { page } = Astro.props
+const { lang, country } = page
 const t = texts[lang]
 const hours = fromAndroid[lang]
 const rows = [
   [t.common_texts, t.common_senders],
   [t.common_notifications, t.common_apps],
-  [t.common_recipe, bank.name[lang]],
-  [t.common_destination, sample.host],
+  // a country without a recipe was set up by hand, and the home screen says so
+  [t.common_recipe, country.recipe ? country.recipe.name[lang] : t.common_custom],
+  [t.common_destination, address.host],
   [t.common_history, t.home_sent_today],
 ]
 ---

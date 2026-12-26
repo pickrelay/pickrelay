@@ -2,7 +2,7 @@
 // something its page does not. tools/make-og.py runs this and draws what it prints.
 //
 //   node tools/og-words.mjs
-import { sample, texts } from '../src/app-texts.mjs'
+import { texts } from '../src/app-texts.mjs'
 import { pages } from '../src/pages.mjs'
 
 const words = pages.map((page) => ({
@@ -10,8 +10,8 @@ const words = pages.map((page) => ({
   lang: page.lang,
   name: page.appName,
   title: page.hero.title,
-  // the line that leaves, as the app's first screen draws it
-  flow: texts[page.lang].main_flow.replace('{sample}', sample.heroLine),
+  // the line that leaves, as the app's first screen draws it on a phone of the page's country
+  flow: texts[page.lang].main_flow.replace('{sample}', page.country.sample.heroLine),
 }))
 
 console.log(JSON.stringify(words, null, 2))

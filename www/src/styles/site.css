@@ -11,7 +11,7 @@
   The font of the app, IBM Plex Sans KR, cut down to the letters these pages use and renamed, as its licence asks of
   a changed copy (src/fonts/OFL.txt). tools/make-fonts.py makes the files.
 
-  "Relay Sans" is for pages in other languages: Latin letters, and the few Korean letters of the examples.
+  "Relay Sans" is for pages in other languages: Latin letters, figures and signs.
   "Relay Sans KR" is for pages written in Korean: one file for each weight, with everything in it.
 */
 
@@ -21,13 +21,6 @@
   font-display: swap;
   src: url("../fonts/relay-sans-400-latin.woff2") format("woff2");
   unicode-range: U+0000-2FFF;
-}
-@font-face {
-  font-family: "Relay Sans";
-  font-weight: 400;
-  font-display: swap;
-  src: url("../fonts/relay-sans-400-ko-few.woff2") format("woff2");
-  unicode-range: U+3000-D7FF;
 }
 @font-face {
   font-family: "Relay Sans KR";
@@ -44,13 +37,6 @@
   unicode-range: U+0000-2FFF;
 }
 @font-face {
-  font-family: "Relay Sans";
-  font-weight: 500;
-  font-display: swap;
-  src: url("../fonts/relay-sans-500-ko-few.woff2") format("woff2");
-  unicode-range: U+3000-D7FF;
-}
-@font-face {
   font-family: "Relay Sans KR";
   font-weight: 500;
   font-display: swap;
@@ -65,13 +51,6 @@
   unicode-range: U+0000-2FFF;
 }
 @font-face {
-  font-family: "Relay Sans";
-  font-weight: 600;
-  font-display: swap;
-  src: url("../fonts/relay-sans-600-ko-few.woff2") format("woff2");
-  unicode-range: U+3000-D7FF;
-}
-@font-face {
   font-family: "Relay Sans KR";
   font-weight: 600;
   font-display: swap;
@@ -84,13 +63,6 @@
   font-display: swap;
   src: url("../fonts/relay-sans-700-latin.woff2") format("woff2");
   unicode-range: U+0000-2FFF;
-}
-@font-face {
-  font-family: "Relay Sans";
-  font-weight: 700;
-  font-display: swap;
-  src: url("../fonts/relay-sans-700-ko-few.woff2") format("woff2");
-  unicode-range: U+3000-D7FF;
 }
 @font-face {
   font-family: "Relay Sans KR";
@@ -466,6 +438,11 @@ p {
 .sms span {
   white-space: nowrap;
 }
+/* the title of an app notification, on a line of its own above its text */
+.sms b {
+  display: block;
+  font-weight: 700;
+}
 .pipe {
   height: 12px;
   background: var(--blue);
@@ -482,11 +459,13 @@ p {
   padding: 7px 0;
 }
 .kv dt {
+  flex: none;
   color: var(--blue-sub);
 }
 .kv dd {
   font-weight: 600;
   text-align: right;
+  overflow-wrap: anywhere;
 }
 .caption {
   margin-top: 18px;
@@ -1062,7 +1041,7 @@ p {
     display: none;
   }
 
-  /* the table becomes a list: one bank or one country at a time */
+  /* the table becomes a list: one bank at a time */
   .cover thead {
     display: none;
   }
@@ -1087,11 +1066,9 @@ p {
     color: var(--sub);
     margin-bottom: 4px;
   }
-  .world td {
-    margin-top: 6px;
-  }
-  .world td::before {
-    content: none;
+  /* nothing to list under a label: a payment app that sends no texts */
+  .cover td.none {
+    display: none;
   }
 
   .way {
