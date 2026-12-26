@@ -27,7 +27,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "pickrelay"
+rootProject.name = "pickyrelay"
 
 include(":app")
 include(":contracts")

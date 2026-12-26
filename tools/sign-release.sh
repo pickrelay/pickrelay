@@ -4,7 +4,7 @@
 #   tools/sign-release.sh <키 파일>
 #
 # tools/build-release.sh 가 지금 커밋으로 만들어 둔 서명 없는 APK(build/release/<버전>/)에 서명해서, 그 옆에
-# pickrelay-<버전>.apk 를 만든다. 어디에도 올리지 않는다.
+# pickyrelay-<버전>.apk 를 만든다. 어디에도 올리지 않는다.
 # 키 파일은 비밀번호가 걸린 채로 USB 메모리에 있는 것을 그대로 가리킨다. 이 컴퓨터로 복사하지 않는다.
 # 비밀번호는 안드로이드의 서명 도구(apksigner)가 직접 묻는다 — 이 스크립트도 빌드도 비밀번호나 키를 읽거나 적어 두지 않는다.
 #
@@ -98,8 +98,8 @@ case "$version_name" in
 esac
 out="build/release/$version_name"
 record="$out/built-from.txt"
-unsigned_name="pickrelay-$version_name-unsigned.apk"
-signed_name="pickrelay-$version_name.apk"
+unsigned_name="pickyrelay-$version_name-unsigned.apk"
+signed_name="pickyrelay-$version_name.apk"
 unsigned="$out/$unsigned_name"
 signed="$out/$signed_name"
 
@@ -136,7 +136,7 @@ if "$apksigner" sign --help 2>&1 | grep -q -- '--alignment-preserved'; then
 fi
 # 서명 도구는 걸리면 까닭 한 줄 뒤에 자바의 긴 줄들을 붙인다. 그 줄들은 빼고 까닭만 보여 준다.
 # (비밀번호를 묻는 글은 이 길로 나오지 않는다 — 터미널에 바로 나온다.)
-errors=$(mktemp "${TMPDIR:-/tmp}/pickrelay-sign.XXXXXX")
+errors=$(mktemp "${TMPDIR:-/tmp}/pickyrelay-sign.XXXXXX")
 trap 'rm -f "$errors"' EXIT
 trap 'exit 130' INT TERM
 if ! "$apksigner" "$@" --out "$signed" "$unsigned" 2>"$errors"; then

@@ -14,7 +14,7 @@
 
 MPL 2.0은 받는 사람에게 이 라이선스로 나온 것이라는 것과 원본이 있는 곳을 알리라고 한다.
 그래서 빌드가 아래 고지를 앱의 `assets/licenses/publicsuffix.txt`로 넣는다
-(`build-logic/src/main/java/io/github/pickrelay/buildlogic/CopyLicenseTextsTask.java`). 저장소 맨 위의 `NOTICE`에도 적었다.
+(`build-logic/src/main/java/io/github/pickyrelay/buildlogic/CopyLicenseTextsTask.java`). 저장소 맨 위의 `NOTICE`에도 적었다.
 
 > OkHttp, the library this app sends with, puts the Public Suffix List into the app as PublicSuffixDatabase.list.
 > The list is subject to the terms of the Mozilla Public License, v. 2.0. A copy of the licence is at

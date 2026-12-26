@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 import repo
-from pickrelay_parser import Parsed, RecipeBook, parse
+from pickyrelay_parser import Parsed, RecipeBook, parse
 
 BANK = "kr.bank.transactions"
 TEXT = "농협 입금150,000원 12/03 09:12 351-****-5678-90 김철수 잔액1,204,500원"

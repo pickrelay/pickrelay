@@ -73,7 +73,7 @@
 
 ```json
 "releases": {
-  "io.github.pickrelay": {
+  "io.github.pickyrelay": {
     "version": "1.1.0",
     "code": 2,
     "notes": { "ko": "보낼 곳이 답하지 않을 때 더 빨리 다시 보내요.", "en": "Retries sooner when your server doesn’t answer." }
@@ -112,7 +112,7 @@
 ### 확인하는 법
 
 1. `list`를 Base64로 풀어 목록의 바이트를 얻는다.
-2. **확인할 바이트**는 `pickrelay-recipes/1` 한 줄(글자 19개와 줄바꿈 U+000A 하나, 모두 20바이트) 뒤에 목록의 바이트를 이은 것이다.
+2. **확인할 바이트**는 `pickyrelay-recipes/1` 한 줄(글자 20개와 줄바꿈 U+000A 하나, 모두 21바이트) 뒤에 목록의 바이트를 이은 것이다.
    앞에 이 줄을 붙이는 까닭: 같은 키로 서명한 다른 종류의 파일을 목록이라고 내밀 수 없게 하려는 것이다.
 3. `signatures`의 서명 가운데 하나라도, 앱이 가진 공개키 가운데 하나로 **ECDSA P-256 · SHA-256** 확인을 통과하면 받는다.
    그렇지 않으면 **통째로 버리고 가진 목록을 그대로 쓴다.** 일부만 받는 일은 없다.

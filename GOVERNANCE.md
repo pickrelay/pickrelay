@@ -1,6 +1,6 @@
 # 결정 규칙 · How decisions are made
 
-PickRelay에서 무엇을 받아들이고 무엇을 받아들이지 않을지, 누가 어떻게 정하는지 적은 글입니다.
+PickyRelay에서 무엇을 받아들이고 무엇을 받아들이지 않을지, 누가 어떻게 정하는지 적은 글입니다.
 
 ## 누가 정하나
 
@@ -59,7 +59,7 @@ PR이 어떤 이슈를 풀려고 낸 것이면 그 이슈의 👍도 봅니다 �
 
 ---
 
-This page says who decides what PickRelay takes in and what it doesn't, and how.
+This page says who decides what PickyRelay takes in and what it doesn't, and how.
 
 ## Who decides
 

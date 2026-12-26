@@ -28,9 +28,9 @@ recipes/
 - 규칙(`parse`의 한 줄)마다 라이선스를 적는 칸(`license`)이 있다. 이 프로젝트에서 새로 쓴 규칙은 `CC0-1.0`이다.
   **다른 공개 프로젝트에서 가져온 규칙만** 그 프로젝트의 라이선스를 그대로 적고, 그 규칙은 그 라이선스를 따른다. 지금은 그런 규칙이 없다.
 - **이 폴더를 고치는 PR을 보내면, 보낸 것을 같은 CC0로 내놓는 데 동의하는 것이다.**
-- CC0는 상표와 특허에는 닿지 않는다. 은행 · 앱의 이름은 그 주인의 것이고, 'PickRelay'라는 이름도 따로 지킨다.
+- CC0는 상표와 특허에는 닿지 않는다. 은행 · 앱의 이름은 그 주인의 것이고, 'PickyRelay'라는 이름도 따로 지킨다.
 
-> To the extent possible under law, the PickRelay contributors have waived all copyright and related or neighboring rights
+> To the extent possible under law, the PickyRelay contributors have waived all copyright and related or neighboring rights
 > to the recipe data in this folder and to the recipe list built from it (CC0 1.0 Universal).
 > A rule that names another licence in its `license` field is under that licence instead.
 
@@ -52,7 +52,7 @@ recipes/
 5. 검사를 돌린다 — 세 엔진(앱 · JavaScript · Python)이 모두 시험 글을 적힌 대로 읽어야 한다. 한 줄씩 차례로 돌린다.
 
    ```bash
-   ./gradlew :contracts:test :build-logic:test :app:testDirectDefaultDebugUnitTest --tests 'io.github.pickrelay.recipe.*'
+   ./gradlew :contracts:test :build-logic:test :app:testDirectDefaultDebugUnitTest --tests 'io.github.pickyrelay.recipe.*'
    ```
 
    ```bash
@@ -76,7 +76,7 @@ recipes/
    (cd tools/status-table && node --test)
    ```
 
-7. PR을 보낸다. 4에서 바뀐 두 파일(`parsers/js/recipe-list.json` · `parsers/python/src/pickrelay_parser/recipe-list.json`)과
+7. PR을 보낸다. 4에서 바뀐 두 파일(`parsers/js/recipe-list.json` · `parsers/python/src/pickyrelay_parser/recipe-list.json`)과
    6에서 바뀐 `recipes/STATUS.md`도 함께 넣는다.
 
 지킬 것(자세한 것은 [`contracts/README.md`](../contracts/README.md)):
@@ -181,7 +181,7 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
 2. 키가 든 USB 메모리를 꽂고 실행한다. 키 파일은 USB에 둔 채로 가리킨다(컴퓨터로 복사하지 않는다).
 
    ```bash
-   tools/sign-recipe-list.sh /Volumes/<USB 이름>/pickrelay-recipes-<날짜>.key.pem
+   tools/sign-recipe-list.sh /Volumes/<USB 이름>/pickyrelay-recipes-<날짜>.key.pem
    ```
 
    이 명령이 하는 일: ① 검사를 돌리고 목록 파일을 만든다 — 앱의 검사에 더해 서버 쪽 해석기 둘의 시험도 돌리고,
@@ -201,7 +201,7 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
 
 ```json
 "releases": {
-  "io.github.pickrelay": {
+  "io.github.pickyrelay": {
     "version": "1.1.0",
     "code": 2,
     "notes": { "ko": "보낼 곳이 답하지 않을 때 더 빨리 다시 보내요.", "en": "Retries sooner when your server doesn’t answer." }

@@ -63,14 +63,14 @@ for tool in node python3; do
 done
 
 echo "1/3 레시피를 검사하고 목록 파일을 만듭니다…"
-if ! ./gradlew --quiet :contracts:test :build-logic:test :app:testDirectDefaultDebugUnitTest --tests 'io.github.pickrelay.recipe.*' :app:recipeList; then
+if ! ./gradlew --quiet :contracts:test :build-logic:test :app:testDirectDefaultDebugUnitTest --tests 'io.github.pickyrelay.recipe.*' :app:recipeList; then
   echo >&2
   echo "검사에서 걸렸습니다. 위에 나온 까닭을 고친 뒤 다시 실행해 주세요. 서명은 하지 않았습니다." >&2
   exit 1
 fi
 
 # 해석기에 넣어 둔 목록이 방금 만든 것과 같아야 한다: 폰과 서버가 같은 레시피로 읽는다.
-for copy in parsers/js/recipe-list.json parsers/python/src/pickrelay_parser/recipe-list.json; do
+for copy in parsers/js/recipe-list.json parsers/python/src/pickyrelay_parser/recipe-list.json; do
   if ! cmp -s "$list" "$root/$copy"; then
     echo >&2
     echo "$copy 이(가) recipes/ 와 다릅니다." >&2
@@ -96,7 +96,7 @@ fi
 mkdir -p "$signatures"
 to_sign="$out/to-sign.bin"
 # 서명하는 바이트: 정해 둔 첫 줄 + 목록 파일 (contracts/list.md §3).
-{ printf 'pickrelay-recipes/1\n'; cat "$list"; } > "$to_sign"
+{ printf 'pickyrelay-recipes/1\n'; cat "$list"; } > "$to_sign"
 
 echo
 echo "서명할 목록:"

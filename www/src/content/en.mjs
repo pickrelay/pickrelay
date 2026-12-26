@@ -15,11 +15,11 @@ export default {
   ogLocale: 'en_US',
   // what a link to this page says on the other pages
   label: 'English',
-  appName: 'PickRelay',
-  image: { src: '/og.png', alt: 'PickRelay. Your bank alerts, straight to your own server.' },
+  appName: 'PickyRelay',
+  image: { src: '/og.png', alt: 'PickyRelay. Your bank alerts, straight to your own server.' },
 
   meta: {
-    title: 'PickRelay — Forward bank SMS and app notifications to your own server',
+    title: 'PickyRelay — Forward bank SMS & app notifications to your own server',
     description:
       'An open source Android app that forwards only the SMS and app notifications you choose, like bank transaction alerts, to your own webhook. No account, no server in between.',
   },
@@ -49,7 +49,7 @@ export default {
     secondary: 'See how it works',
     note: 'Not released yet. All of the code is public today.',
     // what a screen reader says for the picture of the phone
-    phone: 'PickRelay’s first screen. What do you want to send? Suggested recipes: Bank transactions, Card payments, Messenger notifications.',
+    phone: 'PickyRelay’s first screen. What do you want to send? Suggested recipes: Bank transactions, Card payments, Messenger notifications.',
   },
 
   what: {
@@ -118,7 +118,7 @@ export default {
 
   countries: {
     title: ['It works in any country.', 'Recipes come one by one.'],
-    lead: 'PickRelay reads whatever text or app notification reaches your phone, so it doesn’t depend on a country or a bank. What differs is the recipe: with one, your server gets sorted fields; without one, it gets the text as it arrived.',
+    lead: 'PickyRelay reads whatever text or app notification reaches your phone, so it doesn’t depend on a country or a bank. What differs is the recipe: with one, your server gets sorted fields; without one, it gets the text as it arrived.',
     head: ['Country', 'For example', 'Today'],
     // A country with a recipe names it (the number of banks is counted from the recipe file) and, when it has one,
     // its own page. The examples are the alerts people in that country usually get; ask someone who lives there.
@@ -193,8 +193,8 @@ export default {
     title: ['Questions'],
     items: [
       {
-        q: 'Does PickRelay see my messages?',
-        a: 'No. What you choose goes straight from your phone to the address you entered. There’s no PickRelay server in between, no account, and no usage stats or crash reports.',
+        q: 'Does PickyRelay see my messages?',
+        a: 'No. What you choose goes straight from your phone to the address you entered. There’s no PickyRelay server in between, no account, and no usage stats or crash reports.',
       },
       {
         q: 'Why not use my bank’s API?',
@@ -218,7 +218,7 @@ export default {
       },
       {
         q: 'Does it work on iPhone?',
-        a: 'No. iOS doesn’t let an app read texts or other apps’ notifications. PickRelay is an Android app.',
+        a: 'No. iOS doesn’t let an app read texts or other apps’ notifications. PickyRelay is an Android app.',
       },
       { q: 'Which Android versions?', a: `Android ${MIN_ANDROID} and later. No root needed.` },
       { q: 'Is it free?', a: 'Yes. It’s open source: the code is Apache-2.0 and the recipes are CC0 1.0.' },

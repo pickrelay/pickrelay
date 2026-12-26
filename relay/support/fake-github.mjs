@@ -165,7 +165,7 @@ export function post(path, body, headers = {}) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'User-Agent': 'PickRelay',
+      'User-Agent': 'PickyRelay',
       'CF-Connecting-IP': '203.0.113.7',
       'X-Forwarded-For': '203.0.113.7',
       'X-Real-IP': '203.0.113.7',

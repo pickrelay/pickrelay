@@ -2,7 +2,7 @@
   "type": "settings.v1",
   "made": "2026-12-23T09:12:00Z",
   "app": {
-    "id": "io.github.pickrelay.play",
+    "id": "io.github.pickyrelay.play",
     "version": "0.1.0",
     "edition": "play"
   },

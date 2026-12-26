@@ -16,7 +16,7 @@ const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' }
 let args = [command, ...rest]
 if (command === 'test-build') {
   // an address that can never be a real site (.test is kept for testing), so a test build is never taken for one
-  env.PICKRELAY_SITE_URL = 'https://pickrelay.test'
+  env.PICKYRELAY_SITE_URL = 'https://pickyrelay.test'
   args = ['build', '--outDir', 'dist-test', ...rest]
 }
 

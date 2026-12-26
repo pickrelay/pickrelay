@@ -15,7 +15,7 @@
 {
   "type": "settings.v1",
   "made": "2026-12-23T09:12:00Z",
-  "app": { "id": "io.github.pickrelay", "version": "0.1.0", "edition": "direct" },
+  "app": { "id": "io.github.pickyrelay", "version": "0.1.0", "edition": "direct" },
   "options": { "keep": true, "keepDays": 7, "listAuto": true },
   "choices": {
     "texts": { "mode": "picked", "picked": ["15885000"], "skipped": [] },
@@ -32,7 +32,7 @@
   ],
   "onlyTitles": { "com.kakao.talk": ["가족"] },
   "onlyKinds": { "15885000": ["in"] },
-  "destination": { "url": "https://hooks.example.com/pickrelay", "signed": true, "headers": ["Authorization"] },
+  "destination": { "url": "https://hooks.example.com/pickyrelay", "signed": true, "headers": ["Authorization"] },
   "secrets": { "key": "k7Qm 2xLd 9RtA c4Zs", "headers": { "Authorization": "Bearer made-up-token-1" } },
   "contributions": [ … ],
   "saved": { "notifications": [ … ], "history": [ … ] }

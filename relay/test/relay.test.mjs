@@ -67,7 +67,7 @@ test('nothing about the phone is passed on to GitHub', async () => {
       Object.keys(request.headers).filter((name) => name !== 'content-type').sort(),
       ['accept', 'authorization', 'user-agent', 'x-github-api-version'],
     )
-    assert.equal(request.headers['user-agent'], 'pickrelay-relay')
+    assert.equal(request.headers['user-agent'], 'pickyrelay-relay')
     const whole = JSON.stringify(request)
     assert.ok(!whole.includes('203.0.113.7'))
     assert.ok(!whole.includes('who=someone'))
@@ -169,7 +169,7 @@ test('only the two paths take a POST, and the front page says what this is', asy
   const { github, call } = setUp()
   const front = await call(new Request('https://relay.example/'))
   assert.equal(front.status, 200)
-  assert.equal(await front.text(), 'PickRelay contribution relay. Nothing is stored.\n')
+  assert.equal(await front.text(), 'PickyRelay contribution relay. Nothing is stored.\n')
   assert.equal((await call(new Request('https://relay.example/', { method: 'POST', body: 'x' }))).status, 405)
   const get = await call(new Request('https://relay.example/v1/contributions'))
   assert.equal(get.status, 405)

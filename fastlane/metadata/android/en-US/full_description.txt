@@ -1,4 +1,4 @@
-PickRelay sends only the texts and app notifications you choose to a server you choose.
+PickyRelay sends only the texts and app notifications you choose to a server you choose.
 There is no account and no sign-in. Texts and notifications go straight from your phone to your server, and everything you didn’t choose stays on your phone.
 
 What people use it for
@@ -35,7 +35,7 @@ Good to know
 • What you choose is sent as it is written, and chat notifications include other people’s words. Choose only what you are comfortable sending.
 • You can contribute a sample notification to help build recipes. Only the one you decide to post goes public on GitHub, after you have seen it with digits changed and names hidden.
 • The edition on Google Play reads app notifications only. It doesn’t read texts.
-• PickRelay is an independent open-source project. It isn’t affiliated with or endorsed by any bank, card company or messenger.
+• PickyRelay is an independent open-source project. It isn’t affiliated with or endorsed by any bank, card company or messenger.
 
 All the code is open (Apache-2.0).
 https://github.com/pickrelay/pickrelay

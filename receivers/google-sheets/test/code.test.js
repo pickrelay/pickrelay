@@ -12,8 +12,8 @@ const repo = require("../support/repo.js");
  */
 
 const KEY = "K7QF2M4X9RTD7Q2F";
-const MAIN = "PickRelay";
-const TESTS = "PickRelay test";
+const MAIN = "PickyRelay";
+const TESTS = "PickyRelay test";
 const COLUMNS = [
   "added", "occurredAt", "receivedAt", "type", "institution", "direction", "amount", "currency", "counterparty", "balance", "accountMask",
   "source", "from", "title", "text", "redacted", "recipe", "rule", "confidence", "extra", "dedupeKey", "eventId",
@@ -73,7 +73,7 @@ test("the test values of the contract fit (contracts/signing/vectors.json)", () 
     const script = deploy({ key: v.key, now: Number(v.timestamp) * 1000 });
     const answer = script.post(v.body, null, {});
     assert.equal(answer.error, "no-signature", v.name);
-    const taken = script.raw({ parameter: { pickrelay_ts: v.timestamp, pickrelay_sig: v.signature }, postData: { contents: v.body } });
+    const taken = script.raw({ parameter: { pickyrelay_ts: v.timestamp, pickyrelay_sig: v.signature }, postData: { contents: v.body } });
     assert.deepEqual(taken, { ok: true }, v.name);
     // and the stand-in's own signing is the contract's
     assert.equal(sign(v.key, v.timestamp, v.body), v.signature, v.name);
@@ -282,8 +282,8 @@ test("the titles are written once, in the language of the spreadsheet", () => {
   }
   assert.deepEqual(korean.sheet(MAIN).rows[0].slice(0, 8), ["적은 시각", "거래 시각", "받은 시각", "종류", "기관", "구분", "금액", "통화"]);
   assert.deepEqual(english.sheet(MAIN).rows[0].slice(0, 8), ["Added", "Occurred", "Received", "Type", "Institution", "Direction", "Amount", "Currency"]);
-  assert.match(korean.post("x", null).message, /PickRelay 앱이 보내는 모양이 아니에요/);
-  assert.match(english.post("x", null).message, /not what the PickRelay app sends/);
+  assert.match(korean.post("x", null).message, /PickyRelay 앱이 보내는 모양이 아니에요/);
+  assert.match(english.post("x", null).message, /not what the PickyRelay app sends/);
 });
 
 test("what is not an event of the app is refused", () => {

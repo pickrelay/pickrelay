@@ -212,7 +212,7 @@ test('bytes that are no APK are refused and never called the same', () => {
 })
 
 test('the commands answer with their exit code: yes, no, could not tell', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'pickrelay-apk-'))
+  const folder = mkdtempSync(join(tmpdir(), 'pickyrelay-apk-'))
   try {
     const paths = {}
     const files = { plain, signed: sign(plain), moved: sign(zip(FILES.map((file) => ({ ...file, extra: 8 })))), text: Buffer.from('hello\n') }

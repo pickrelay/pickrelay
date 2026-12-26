@@ -1,6 +1,6 @@
 # 기여 안내 · Contributing
 
-PickRelay는 누구나 보탤 수 있는 공개 소스 앱입니다. 코드를 몰라도 보탤 수 있습니다.
+PickyRelay는 누구나 보탤 수 있는 공개 소스 앱입니다. 코드를 몰라도 보탤 수 있습니다.
 무엇을 어떻게 보내면 되는지 적었습니다. 글은 한국어나 영어로 써 주세요.
 
 ## 보태는 길
@@ -74,7 +74,7 @@ GPL · AGPL이거나 라이선스가 없는 곳의 코드는 가져오지 않습
 
 ---
 
-PickRelay is an open-source app that anyone can help with. You don't need to write code to help.
+PickyRelay is an open-source app that anyone can help with. You don't need to write code to help.
 This page says what to send and how. Write in Korean or English.
 
 ## Ways to help

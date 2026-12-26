@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 // the address tools/astro.mjs gives a test build
-export const SITE = 'https://pickrelay.test'
+export const SITE = 'https://pickyrelay.test'
 
 // a file of the built site, and a file of the repository this site is part of
 export const dist = (path) => fileURLToPath(new URL(`../../dist-test/${path}`, import.meta.url))

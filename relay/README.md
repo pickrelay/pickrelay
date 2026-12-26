@@ -12,6 +12,11 @@ GitHub 계정이 없는 사람도 알림의 모양을 기부할 수 있게 하�
 
 > **2026-12-24에 올렸다.** 주소는 `https://pickrelay-give.pickrelay.workers.dev`이고, 이슈는 봇 `pickrelay[bot]`(GitHub App 'PickRelay')의 이름으로
 > [pickrelay/pickrelay](https://github.com/pickrelay/pickrelay/issues)에 생긴다. 올린 차례는 [아래](#올리는-차례)에 있다.
+>
+> **올려 둔 중계는 앱 이름을 바꾸기 전의 코드다(2026-12-26).** 이 폴더의 코드는 새 이름(PickyRelay)을 쓰지만 아직 다시 올리지 않았다 —
+> 지금 주소를 열면 옛 이름의 한 줄(`PickRelay contribution relay. Nothing is stored.`)이 나오고, 이름 없이 올린 기부의 이슈는 옛 첫 줄(`<!-- pickrelay:contribution.v1 -->`)로 생긴다.
+> 이 저장소의 이름표 붙이기 · 현황표 · 새 중계는 새 첫 줄만 알아본다. 다시 올리면 맞는다(관리자의 허락을 받고 — [아래](#올리는-차례)).
+> 주소 · 프로그램 이름(`pickrelay-give`) · 봇의 이름은 바꾸지 않았다 — 내놓는 앱 안에 들어가는 값이라 관리자가 정할 때까지 그대로 둔다.
 > 올린 날 시험 기부 둘(이름 없이 하나 · 내 GitHub 이름으로 하나)로 확인했다 — 본 것과 아직 보지 못한 것은 [맨 아래](#올린-뒤에-확인할-것)에 적었다.
 > 이 폴더의 시험은 GitHub를 흉내 낸 대역 위에서 돈다 — 무엇을 받고 무엇을 거절하는지, GitHub에 무엇을 보내는지는 그 시험이 지킨다.
 > 시험은 진짜 중계나 진짜 GitHub로 나가지 않는다.
@@ -22,7 +27,7 @@ GitHub 계정이 없는 사람도 알림의 모양을 기부할 수 있게 하�
 |---|---|
 | `POST /v1/contributions` | 가린 글을 받아 규칙대로 검사하고, 봇의 이름으로 이슈를 만든다. 이슈 번호를 답한다 |
 | `POST /v1/removals` | 올린 사람이 "지워 주세요"라고 할 때. 이슈 번호와 **지움 값**을 받아, 맞으면 이슈의 글을 비우고 닫고 이름표를 붙인다 |
-| `GET /` | `PickRelay contribution relay. Nothing is stored.` 한 줄. 올라가 있는지 볼 때 쓴다 |
+| `GET /` | `PickyRelay contribution relay. Nothing is stored.` 한 줄. 올라가 있는지 볼 때 쓴다 |
 
 - 받는 글은 16 KiB까지다. 약속에 없는 칸이 하나라도 있거나, 링크 · 메일 주소가 들어 있으면 받지 않는다.
 - 한 시간에 받는 수는 **모두 합쳐 30건**이다(`HOURLY_CAP`). 폰마다 세지 않는다 — 세려면 폰의 인터넷 주소를 적어 둬야 하기 때문이다.
@@ -161,7 +166,7 @@ Cloudflare를 이미 쓰고 있으면 새로 가입하지 않아도 된다 — �
 
 5. **내려받은 `.pem` 파일을 지운다.** 따로 간직할 까닭이 없다 — 잃어버려도 GitHub에서 새 키를 만들고 옛 키를 지우면 된다.
    키는 Cloudflare 안에만 있고, 저장소에도 늘 쓰는 컴퓨터에도 남기지 않는다.
-6. 브라우저로 주소를 열어 `PickRelay contribution relay. Nothing is stored.` 한 줄이 보이는지 본다.
+6. 브라우저로 주소를 열어 `PickyRelay contribution relay. Nothing is stored.` 한 줄이 보이는지 본다.
 7. Cloudflare 대시보드의 **Workers & Pages** → `pickrelay-give` → **Settings** → Observability에서 Logs와 Traces가 꺼져 있는지 본다.
    첫 화면(Overview)에도 'Workers Logs · Disabled'로 보인다.
 
@@ -170,7 +175,7 @@ Cloudflare를 이미 쓰고 있으면 새로 가입하지 않아도 된다 — �
 (2026-12-24, wrangler 4.176.2 — `auth` 명령은 이 판에서 '시험 중'으로 표시되어 있다. 달라졌으면 `npx wrangler auth --help`를 본다).
 
 ```bash
-npx wrangler auth create pickrelay --scopes account:read user:read workers:write workers_scripts:write
+npx wrangler auth create pickyrelay --scopes account:read user:read workers:write workers_scripts:write
 ```
 
 브라우저에 뜨는 허락 화면에서 'Grant access to all accounts'를 끄고 **이 프로젝트의 계정만** 고른 다음 **Review permissions** → **Authorize**를 누른다
@@ -178,15 +183,15 @@ npx wrangler auth create pickrelay --scopes account:read user:read workers:write
 아래의 `<계정 번호>`는 대시보드의 주소(`dash.cloudflare.com/<계정 번호>/…`)에 보이는 서른두 글자다.
 
 ```bash
-CLOUDFLARE_ACCOUNT_ID=<계정 번호> npx wrangler deploy --profile pickrelay
+CLOUDFLARE_ACCOUNT_ID=<계정 번호> npx wrangler deploy --profile pickyrelay
 ```
 
 ```bash
-cat 봇-키.pem | CLOUDFLARE_ACCOUNT_ID=<계정 번호> npx wrangler secret put GITHUB_APP_PRIVATE_KEY --profile pickrelay
+cat 봇-키.pem | CLOUDFLARE_ACCOUNT_ID=<계정 번호> npx wrangler secret put GITHUB_APP_PRIVATE_KEY --profile pickyrelay
 ```
 
 ```bash
-npx wrangler auth delete pickrelay
+npx wrangler auth delete pickyrelay
 ```
 
 마지막 명령은 이 컴퓨터에 둔 허락을 지우고 Cloudflare 쪽에서도 거둔다. 다시 올릴 일이 생기면 허락부터 다시 받는다.

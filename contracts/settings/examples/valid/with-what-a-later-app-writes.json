@@ -2,7 +2,7 @@
   "type": "settings.v1",
   "made": "2026-12-23T09:12:00Z",
   "app": {
-    "id": "io.github.pickrelay",
+    "id": "io.github.pickyrelay",
     "version": "0.1.0",
     "edition": "direct"
   },
@@ -83,7 +83,7 @@
     ]
   },
   "destination": {
-    "url": "https://hooks.example.com/pickrelay",
+    "url": "https://hooks.example.com/pickyrelay",
     "signed": true,
     "headers": [
       "Authorization",

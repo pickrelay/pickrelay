@@ -51,7 +51,7 @@ KOREAN_FROM, KOREAN_TO = 0x3000, 0xD7FF
 ALIASES = {0x2011: 0x2D}
 
 NAME_IDS = [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 16, 17]
-DESCRIPTION = ('A part of IBM Plex Sans KR, cut down to the letters the PickRelay website uses, '
+DESCRIPTION = ('A part of IBM Plex Sans KR, cut down to the letters the PickyRelay website uses, '
                'and renamed as the SIL Open Font License asks of modified versions.')
 
 
@@ -118,7 +118,7 @@ def cut(source, letters, family, style):
         elif record.nameID in (2, 17):
             text = style
         elif record.nameID == 3:
-            text = f'PickRelay;{compact}-{style}'
+            text = f'PickyRelay;{compact}-{style}'
         elif record.nameID == 5:
             text = f'{text}; a part, renamed'
         elif record.nameID == 6:

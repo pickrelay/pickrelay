@@ -1,11 +1,11 @@
-# pickrelay-parser (JavaScript)
+# pickyrelay-parser (JavaScript)
 
-PickRelay 앱이 보낸 문자 · 앱 알림을 서버에서 읽는다. 앱과 같은 레시피로 읽어 같은 결과를 낸다.
+PickyRelay 앱이 보낸 문자 · 앱 알림을 서버에서 읽는다. 앱과 같은 레시피로 읽어 같은 결과를 낸다.
 (English: [a short guide](#in-english) at the end.)
 
 ## 깔기
 
-아직 npm에 올리지 않았다. PickRelay 저장소를 받아 두고, **내 서버의 프로젝트 폴더에서** 그 안의 `parsers/js`를 가리켜 깐다:
+아직 npm에 올리지 않았다. PickyRelay 저장소를 받아 두고, **내 서버의 프로젝트 폴더에서** 그 안의 `parsers/js`를 가리켜 깐다:
 
 ```bash
 npm install <저장소를 받은 폴더>/parsers/js
@@ -16,7 +16,7 @@ Node.js 18 이상이면 된다. 함께 받는 꾸러미는 없다. 이렇게 깔
 ## 쓰기
 
 ```js
-const { parse } = require("pickrelay-parser");
+const { parse } = require("pickyrelay-parser");
 
 // 웹훅으로 받은 본문(JSON)을 그대로 넘긴다
 const { recipe, parsed } = parse(event);
@@ -72,7 +72,7 @@ if (parsed.type === "transaction.v1") {
 ## 레시피 목록
 
 ```js
-const { RecipeBook } = require("pickrelay-parser");
+const { RecipeBook } = require("pickyrelay-parser");
 
 const book = RecipeBook.bundled();        // 꾸러미 안의 목록 — parse()가 쓰는 것
 book.version;                             // 1
@@ -116,12 +116,12 @@ node --test
 
 ## In English
 
-`pickrelay-parser` reads the texts and app notifications that the PickRelay app passes on to your server, with the
+`pickyrelay-parser` reads the texts and app notifications that the PickyRelay app passes on to your server, with the
 same recipes and the same results as the app. No dependencies; Node.js 18 or later. Not on npm yet: in your own
-project, install it from a checkout of the PickRelay repository with `npm install <checkout>/parsers/js`.
+project, install it from a checkout of the PickyRelay repository with `npm install <checkout>/parsers/js`.
 
 ```js
-const { parse } = require("pickrelay-parser");
+const { parse } = require("pickyrelay-parser");
 
 const { recipe, parsed } = parse(event);        // the webhook body, its `raw`, or {via, from, app, title, text, receivedAt}
 if (parsed.type === "transaction.v1") {

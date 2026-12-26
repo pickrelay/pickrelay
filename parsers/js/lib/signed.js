@@ -16,7 +16,7 @@ const MAX_BYTES = 2 * 1024 * 1024;
 const SCHEMA = 1;
 
 /** In front of the signed bytes, so that something else signed with the same key cannot pass for a recipe list. */
-const PREFIX = Buffer.from("pickrelay-recipes/1\n", "ascii");
+const PREFIX = Buffer.from("pickyrelay-recipes/1\n", "ascii");
 
 /** Only this many signatures are looked at, the first ones. */
 const MAX_SIGNATURES = 8;

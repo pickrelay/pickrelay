@@ -232,7 +232,7 @@ export function htmlOf(blocks, issuesUrl = null) {
 /** The same numbers as the app's ListSignature.kt (contracts/list.md §3). */
 const MAX_BYTES = 2 * 1024 * 1024
 const MAX_SIGNATURES = 8
-const PREFIX = Buffer.from('pickrelay-recipes/1\n', 'ascii')
+const PREFIX = Buffer.from('pickyrelay-recipes/1\n', 'ascii')
 
 /** Standard Base64 with its padding and nothing else: Node would quietly skip what is not Base64. */
 function decode(base64) {

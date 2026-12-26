@@ -11,7 +11,7 @@ export const example = {
   from: '15882100',
   text: '농협 입금73,000원 11/04 23:34 352-****-4054-93 홍길동 잔액123,189원',
   receivedAt: '2026-11-04T23:34:41+09:00',
-  // the same moment in seconds since 1970, as the X-PickRelay-Timestamp header carries it
+  // the same moment in seconds since 1970, as the X-PickyRelay-Timestamp header carries it
   timestamp: 1793802881,
   // the address in the app's sample screens (app-texts.mjs)
   address: 'https://example.com/hook',

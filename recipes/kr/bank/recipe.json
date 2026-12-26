@@ -279,7 +279,7 @@
         "counterparty": "name",
         "accountMask": "account"
       },
-      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23)",
+      "source": "입금바로의 은행 규칙. 관리자가 PickyRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23)",
       "license": "CC0-1.0"
     },
     {
@@ -320,7 +320,7 @@
         "counterparty": "name",
         "accountMask": "account"
       },
-      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23)",
+      "source": "입금바로의 은행 규칙. 관리자가 PickyRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23)",
       "license": "CC0-1.0"
     },
     {
@@ -361,7 +361,7 @@
         "counterparty": "name",
         "accountMask": "account"
       },
-      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23). KB국민은행이 공개한 예시 글로 만들었고 실제 문자로는 확인하지 못했다",
+      "source": "입금바로의 은행 규칙. 관리자가 PickyRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23). KB국민은행이 공개한 예시 글로 만들었고 실제 문자로는 확인하지 못했다",
       "license": "CC0-1.0"
     },
     {
@@ -402,7 +402,7 @@
         "counterparty": "name",
         "accountMask": "account"
       },
-      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23)",
+      "source": "입금바로의 은행 규칙. 관리자가 PickyRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23)",
       "license": "CC0-1.0"
     },
     {
@@ -443,7 +443,7 @@
         "counterparty": "name",
         "accountMask": "account"
       },
-      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23)",
+      "source": "입금바로의 은행 규칙. 관리자가 PickyRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23)",
       "license": "CC0-1.0"
     },
     {
@@ -483,7 +483,7 @@
         "counterparty": "name",
         "accountMask": "account"
       },
-      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23)",
+      "source": "입금바로의 은행 규칙. 관리자가 PickyRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23)",
       "license": "CC0-1.0"
     },
     {
@@ -525,7 +525,7 @@
         "counterparty": "name",
         "accountMask": "account"
       },
-      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23)",
+      "source": "입금바로의 은행 규칙. 관리자가 PickyRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23)",
       "license": "CC0-1.0"
     },
     {
@@ -566,7 +566,7 @@
         "counterparty": "name",
         "accountMask": "account"
       },
-      "source": "입금바로의 은행 규칙. 관리자가 PickRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23). 예시 글의 모양으로 만들었고 실제 문자로는 확인하지 못했다",
+      "source": "입금바로의 은행 규칙. 관리자가 PickyRelay에 넣기로 했고(2026-12-20) CC0로 내놓기로 했다(2026-12-23). 예시 글의 모양으로 만들었고 실제 문자로는 확인하지 못했다",
       "license": "CC0-1.0"
     }
   ],

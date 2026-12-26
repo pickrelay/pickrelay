@@ -1,6 +1,6 @@
 # 보안 문제 알리기 · Reporting a security problem
 
-PickRelay는 문자와 앱 알림을 다루는 앱입니다. 보안 문제를 찾으셨다면 **누구나 보는 이슈에 쓰지 말고** 아래 길로 알려 주세요.
+PickyRelay는 문자와 앱 알림을 다루는 앱입니다. 보안 문제를 찾으셨다면 **누구나 보는 이슈에 쓰지 말고** 아래 길로 알려 주세요.
 
 ## 알리는 길
 
@@ -23,7 +23,7 @@ GitHub의 '비공개 취약점 신고'입니다. 쓴 글은 공개되지 않고 
 
 ---
 
-PickRelay handles text messages and app notifications. If you find a security problem, please **do not open a public issue**. Report it privately instead.
+PickyRelay handles text messages and app notifications. If you find a security problem, please **do not open a public issue**. Report it privately instead.
 
 ## How to report
 

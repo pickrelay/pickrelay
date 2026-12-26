@@ -1,13 +1,13 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.HostTestBuilder
-import io.github.pickrelay.buildlogic.Brand
-import io.github.pickrelay.buildlogic.BuildRecipeListTask
-import io.github.pickrelay.buildlogic.CopyLicenseTextsTask
-import io.github.pickrelay.buildlogic.LicenseList
-import io.github.pickrelay.buildlogic.GenerateBrandResourcesTask
-import io.github.pickrelay.buildlogic.GenerateScreenTextsTask
-import io.github.pickrelay.buildlogic.SealRecipeListTask
-import io.github.pickrelay.buildlogic.VerifyManifestTask
+import io.github.pickyrelay.buildlogic.Brand
+import io.github.pickyrelay.buildlogic.BuildRecipeListTask
+import io.github.pickyrelay.buildlogic.CopyLicenseTextsTask
+import io.github.pickyrelay.buildlogic.LicenseList
+import io.github.pickyrelay.buildlogic.GenerateBrandResourcesTask
+import io.github.pickyrelay.buildlogic.GenerateScreenTextsTask
+import io.github.pickyrelay.buildlogic.SealRecipeListTask
+import io.github.pickyrelay.buildlogic.VerifyManifestTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -15,7 +15,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    id("pickrelay.build-logic")
+    id("pickyrelay.build-logic")
 }
 
 // 빌드는 두 축이다 — 판(direct · play) × 브랜드(brands/<id>/brand.json이 있는 폴더마다 하나).
@@ -69,7 +69,7 @@ val copyRobolectricAndroidAll = tasks.register<Sync>("robolectricAndroidAll") {
 }
 
 android {
-    namespace = "io.github.pickrelay"
+    namespace = "io.github.pickyrelay"
     compileSdk = 36
 
     defaultConfig {
@@ -158,16 +158,16 @@ android {
                 // 화면을 진짜처럼 그려서 사진으로 남긴다. 사진은 build/ 아래에만 둔다.
                 test.systemProperty("robolectric.graphicsMode", "NATIVE")
                 test.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
-                test.systemProperty("pickrelay.shots.dir", layout.buildDirectory.dir("shots").get().asFile.absolutePath)
-                // -Ppickrelay.shots=Main,Home 처럼 적으면 이름에 그 낱말이 든 화면만 찍는다.
-                test.systemProperty("pickrelay.shots.only", providers.gradleProperty("pickrelay.shots").getOrElse(""))
-                // -Ppickrelay.sets=1 이면 모든 화면을 영어 · 어두운 화면 · 큰 글씨로도 찍는다(시안에 없는 모습).
-                test.systemProperty("pickrelay.shots.sets", providers.gradleProperty("pickrelay.sets").getOrElse(""))
-                // -Ppickrelay.store=<스토어 글이 있는 폴더> 이면 스토어에 올릴 화면 사진을 찍어 그 폴더에 둔다
+                test.systemProperty("pickyrelay.shots.dir", layout.buildDirectory.dir("shots").get().asFile.absolutePath)
+                // -Ppickyrelay.shots=Main,Home 처럼 적으면 이름에 그 낱말이 든 화면만 찍는다.
+                test.systemProperty("pickyrelay.shots.only", providers.gradleProperty("pickyrelay.shots").getOrElse(""))
+                // -Ppickyrelay.sets=1 이면 모든 화면을 영어 · 어두운 화면 · 큰 글씨로도 찍는다(시안에 없는 모습).
+                test.systemProperty("pickyrelay.shots.sets", providers.gradleProperty("pickyrelay.sets").getOrElse(""))
+                // -Ppickyrelay.store=<스토어 글이 있는 폴더> 이면 스토어에 올릴 화면 사진을 찍어 그 폴더에 둔다
                 // (shots/StoreShotsTest — tools/store-shots.sh가 두 판에 하나씩 쓴다).
-                test.systemProperty("pickrelay.shots.store", providers.gradleProperty("pickrelay.store").getOrElse(""))
+                test.systemProperty("pickyrelay.shots.store", providers.gradleProperty("pickyrelay.store").getOrElse(""))
                 // 모든 화면을 살펴본 결과(잘린 글 · 겹친 글 · 작은 누르는 자리)를 적어 두는 곳.
-                test.systemProperty("pickrelay.reports.dir", layout.buildDirectory.dir("reports/screens").get().asFile.absolutePath)
+                test.systemProperty("pickyrelay.reports.dir", layout.buildDirectory.dir("reports/screens").get().asFile.absolutePath)
                 // 엔진 시험은 저장소의 레시피와 약속 파일을 읽는다. 그 파일이 바뀌면 시험을 다시 돌린다.
                 test.inputs.dir(rootProject.layout.projectDirectory.dir("recipes")).withPathSensitivity(PathSensitivity.RELATIVE)
                 test.inputs.dir(rootProject.layout.projectDirectory.dir("contracts/recipe")).withPathSensitivity(PathSensitivity.RELATIVE)
@@ -280,7 +280,7 @@ androidComponents {
 
 // 레시피 목록을 내놓을 때 쓰는 두 작업(tools/sign-recipe-list.sh가 부른다 — recipes/README.md).
 // 서명은 빌드 밖에서 관리자가 한다. 비밀 쪽 키는 이 빌드를 지나가지 않고, 여기서는 공개 쪽 키로 확인만 한다.
-// 전용 앱이 자기 목록을 낼 때는 -Ppickrelay.brand=<이름>.
+// 전용 앱이 자기 목록을 낼 때는 -Ppickyrelay.brand=<이름>.
 val recipeListToSign = tasks.register<BuildRecipeListTask>("recipeList") {
     group = "recipes"
     description = "Makes the recipe list file from recipes/, the bytes the maintainer signs."
@@ -290,7 +290,7 @@ val recipeListToSign = tasks.register<BuildRecipeListTask>("recipeList") {
 tasks.register<SealRecipeListTask>("sealRecipeList") {
     group = "recipes"
     description = "Wraps the list and its signatures into the file apps download, if an app would take it."
-    val brandId = providers.gradleProperty("pickrelay.brand").getOrElse("default")
+    val brandId = providers.gradleProperty("pickyrelay.brand").getOrElse("default")
     val brand = brands[brandId] ?: throw GradleException("There is no brand '$brandId' in brands/")
     listFile.set(recipeListToSign.flatMap { it.assetsDir.file("recipes/list.json") })
     signatureFiles.from(fileTree(layout.buildDirectory.dir("recipe-list/signatures")) { include("*.sig") })
@@ -307,7 +307,7 @@ tasks.register("parserRecipeLists") {
     val built = recipeListToSign.flatMap { it.assetsDir.file("recipes/list.json") }
     val copies = listOf(
         rootProject.layout.projectDirectory.file("parsers/js/recipe-list.json"),
-        rootProject.layout.projectDirectory.file("parsers/python/src/pickrelay_parser/recipe-list.json"),
+        rootProject.layout.projectDirectory.file("parsers/python/src/pickyrelay_parser/recipe-list.json"),
     )
     inputs.file(built)
     outputs.files(copies)

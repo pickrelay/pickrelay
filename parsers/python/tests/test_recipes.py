@@ -1,9 +1,9 @@
 import unittest
 
 import repo
-from pickrelay_parser import RecipeBook
-from pickrelay_parser import _recipes as recipes
-from pickrelay_parser._regex import Pattern, PatternError
+from pickyrelay_parser import RecipeBook
+from pickyrelay_parser import _recipes as recipes
+from pickyrelay_parser._regex import Pattern, PatternError
 
 folders = repo.recipe_folders()
 bank = repo.json_of("recipes/kr/bank/recipe.json")

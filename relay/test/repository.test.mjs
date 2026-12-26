@@ -34,7 +34,7 @@ function script() {
  * writes down how it was called.
  */
 function runWorkflow(body, number = 131) {
-  const dir = mkdtempSync(join(tmpdir(), 'pickrelay-workflow-'))
+  const dir = mkdtempSync(join(tmpdir(), 'pickyrelay-workflow-'))
   try {
     const gh = join(dir, 'gh')
     writeFileSync(gh, '#!/bin/sh\nprintf \'%s\\n\' "$@" > "$GH_SEEN.args"\ncat > "$GH_SEEN.stdin"\n')
@@ -101,7 +101,7 @@ test('the workflow leaves every other issue alone', { skip: !bash }, () => {
     ' ' + MARKER,
     MARKER + ' ',
     MARKER.replace('v1', 'v2'),
-    '<!-- pickrelay:contribution.v1 removed -->\nremoved',
+    '<!-- pickyrelay:contribution.v1 removed -->\nremoved',
     null,
   ]) {
     const seen = runWorkflow(body)
@@ -445,7 +445,7 @@ function resultFile(name, started, tests, { out = '', err = '' } = {}) {
 
 /** Runs the program in a folder that holds these result files, the way the step does: from the top of the repository. */
 function printFailedTests(files) {
-  const dir = mkdtempSync(join(tmpdir(), 'pickrelay-results-'))
+  const dir = mkdtempSync(join(tmpdir(), 'pickyrelay-results-'))
   try {
     for (const [path, text] of Object.entries(files)) {
       mkdirSync(join(dir, path, '..'), { recursive: true })
@@ -620,7 +620,7 @@ test('every file the build downloads is checked against a fingerprint kept in th
   // names (seen 2026-12-24 with nine files, docs/이어서-개발하기.md). A list made from a used folder lacks them, and
   // the build then stops on F-Droid, for a new contributor, and in a check whose kept downloads were dropped.
   const tool = read('../../tools/update-verification-metadata.sh')
-  assert.match(tool, /^home=\$\(mktemp -d "\$\{TMPDIR:-\/tmp\}\/pickrelay-gradle-home\.XXXXXX"\)$/m)
+  assert.match(tool, /^home=\$\(mktemp -d "\$\{TMPDIR:-\/tmp\}\/pickyrelay-gradle-home\.XXXXXX"\)$/m)
   assert.match(tool, /^ {2}GRADLE_USER_HOME="\$home" \.\/gradlew --no-daemon --no-build-cache --no-configuration-cache --write-verification-metadata sha256 "\$@"$/m)
   // The files this computer already fetched are linked into the new folder, the files only: Gradle then asks the
   // source about each one and uses it when the source's SHA-1 is the same. Fetching all of them again is 800MB, and

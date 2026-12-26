@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:pickrelay:contract:contribution:1",
-  "title": "PickRelay format contribution, contribution.v1",
+  "$id": "urn:pickyrelay:contract:contribution:1",
+  "title": "PickyRelay format contribution, contribution.v1",
   "description": "What the app sends when a person contributes the format of a text or an app notification: the words after masking, and where they came from. It becomes a public GitHub issue. The rules a contribution must keep are in contracts/contribution.md; this schema catches the common mistakes, and contribution/vectors.json holds every implementation to the same answers. A field this schema does not name is an error: nothing else leaves the phone.",
   "type": "object",
   "additionalProperties": false,

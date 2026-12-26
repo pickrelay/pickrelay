@@ -11,7 +11,7 @@ function findRoot() {
   for (;;) {
     if (fs.existsSync(path.join(dir, "settings.gradle.kts")) && fs.existsSync(path.join(dir, "recipes"))) return dir;
     const up = path.dirname(dir);
-    if (up === dir) throw new Error("the tests of the parser run inside the PickRelay repository: they read recipes/ and contracts/");
+    if (up === dir) throw new Error("the tests of the parser run inside the PickyRelay repository: they read recipes/ and contracts/");
     dir = up;
   }
 }

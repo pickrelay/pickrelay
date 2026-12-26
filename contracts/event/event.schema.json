@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:pickrelay:contract:event:1",
-  "title": "PickRelay event, schema 1",
+  "$id": "urn:pickyrelay:contract:event:1",
+  "title": "PickyRelay event, schema 1",
   "description": "One text or app notification, as the app sends it to the server the person entered. Receivers must ignore fields they do not know. When `parsed.type` is a type a receiver does not know, it uses `raw`.",
   "type": "object",
   "required": [

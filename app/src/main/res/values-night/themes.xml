@@ -2,7 +2,7 @@
 <resources>
     <color name="window_background">#141517</color>
 
-    <style name="Theme.PickRelay" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.PickyRelay" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

@@ -1,6 +1,6 @@
 # 해석기 (parsers/)
 
-PickRelay 앱이 보낸 문자 · 앱 알림을 **서버에서 다시 읽는** 작은 라이브러리다.
+PickyRelay 앱이 보낸 문자 · 앱 알림을 **서버에서 다시 읽는** 작은 라이브러리다.
 앱과 같은 레시피를 같은 차례로 읽어서 같은 결과(`transaction.v1` — 금액 · 이름 · 잔액 · 시각)를 낸다.
 읽지 못한 글은 숨기지 않고 `unparsed`와 그 까닭을 돌려준다.
 
@@ -9,8 +9,8 @@ PickRelay 앱이 보낸 문자 · 앱 알림을 **서버에서 다시 읽는** �
 | [`js/`](js/) | JavaScript — Node.js 18 이상 | `npm install <저장소를 받은 폴더>/parsers/js` |
 | [`python/`](python/) | Python 3.9 이상 | `pip install <저장소를 받은 폴더>/parsers/python` |
 
-둘 다 이름은 `pickrelay-parser`다. **아직 npm과 PyPI에 올리지 않았다** — 앱을 내놓는 단계에서 이름을 확인하고 올린다.
-그때까지는 위처럼 받아 둔 저장소에서 바로 깐다(그 뒤에는 `npm install pickrelay-parser` · `pip install pickrelay-parser` 한 줄이 된다).
+둘 다 이름은 `pickyrelay-parser`다. **아직 npm과 PyPI에 올리지 않았다** — 앱을 내놓는 단계에서 이름을 확인하고 올린다.
+그때까지는 위처럼 받아 둔 저장소에서 바로 깐다(그 뒤에는 `npm install pickyrelay-parser` · `pip install pickyrelay-parser` 한 줄이 된다).
 저장소를 새로 받았을 때 — JavaScript는 받아 둔 폴더를 그대로 이어 쓰므로 바로 새것을 읽고, Python은 복사해서 깔리므로 같은 줄을 다시 실행한다.
 
 ## 언제 쓰나
@@ -56,5 +56,5 @@ PickRelay 앱이 보낸 문자 · 앱 알림을 **서버에서 다시 읽는** �
   하나만 다르다: 시간대 자료에 옛 이름(`Asia/Calcutta` 같은)이 없는 컴퓨터(새 우분투)에서는 Python 시험 앞에 `python3 -m pip install tzdata`를 한 번 한다 — Python 꾸러미가 함께 까는 그 자료다.
 - 꾸러미 안의 목록이 `recipes/`와 다르면 시험이 걸리고, 첫 줄의 명령을 알려 준다. 다시 만든 두 파일도 함께 커밋한다.
 - **읽는 법을 바꿀 때는 세 엔진을 함께 바꾼다.** 먼저 `contracts/recipe/reading.md`와 벡터 파일에 적고, 세 엔진의 시험이 모두 통과하게 한다.
-  앱의 엔진은 `app/src/main/kotlin/io/github/pickrelay/recipe/`에 있다.
+  앱의 엔진은 `app/src/main/kotlin/io/github/pickyrelay/recipe/`에 있다.
 - 한 엔진에만 있는 차이는 그 글의 §10 '엔진 밖에 달려 있는 것'에 적어 둔다.

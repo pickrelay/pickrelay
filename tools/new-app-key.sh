@@ -18,7 +18,7 @@ if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
 fi
 folder=$1
 # 서명한 앱마다 이 이름이 함께 들어간다(누구나 볼 수 있다). 전용 앱은 자기 이름을 적는다.
-name=${2:-PickRelay}
+name=${2:-PickyRelay}
 case "$name" in
   '' | *[!0-9A-Za-z\ ._-]*)
     echo "키에 적을 이름에는 영어 글자 · 숫자 · 빈칸 · 점 · 밑줄 · 줄표만 쓸 수 있습니다: $name" >&2
@@ -62,7 +62,7 @@ if [ -z "$java_major" ] || [ "$java_major" -lt 17 ]; then
 fi
 
 # 이미 있는 키를 덮어쓰지도, 모르고 하나 더 만들지도 않는다.
-for other in "$folder"/pickrelay-app-*.p12; do
+for other in "$folder"/pickyrelay-app-*.p12; do
   if [ -e "$other" ]; then
     echo "이 폴더에 앱 서명 키가 이미 있습니다: $other" >&2
     echo "앱 서명 키는 한 번 정하면 바꿀 수 없습니다 — 내놓은 앱의 새 버전은 처음 쓴 키로만 서명할 수 있습니다." >&2
@@ -70,7 +70,7 @@ for other in "$folder"/pickrelay-app-*.p12; do
     exit 1
   fi
 done
-key="$folder/pickrelay-app-$(date +%Y-%m-%d).p12"
+key="$folder/pickyrelay-app-$(date +%Y-%m-%d).p12"
 
 echo "앱 서명 키를 만듭니다. 키 파일을 잠글 비밀번호를 두 번 묻습니다(입력한 글자는 보이지 않습니다)."
 echo "  Enter keystore password  → 비밀번호(6자 이상)"
@@ -106,7 +106,7 @@ echo "만든 키가 열리는지 확인합니다. 방금 정한 비밀번호를 
 echo "(그 뒤에 나오는 'Certificate stored in file …'은 지문을 읽으려고 잠깐 꺼낸 공개된 쪽입니다. 읽고 나서 지웁니다.)"
 # 키의 공개된 쪽(인증서)을 파일로 꺼낸 뒤, 그 파일에서 지문을 읽는다. 비밀번호를 묻는 keytool의 결과를 바로 다른 프로그램으로
 # 넘기면(|) 넣는 글자가 화면에 보인다 — 처음에 그렇게 만들었다가 가짜 터미널로 돌려 보고 고쳤다(2026-12-25).
-cert=$(mktemp "${TMPDIR:-/tmp}/pickrelay-cert.XXXXXX")
+cert=$(mktemp "${TMPDIR:-/tmp}/pickyrelay-cert.XXXXXX")
 trap 'rm -f "$cert"' EXIT
 trap 'exit 130' INT TERM
 print=

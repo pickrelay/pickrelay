@@ -92,7 +92,7 @@
 본문(줄바꿈은 U+000A, 마지막 줄 뒤에도 하나):
 
 ````markdown
-<!-- pickrelay:contribution.v1 -->
+<!-- pickyrelay:contribution.v1 -->
 - 종류 · Kind: 앱 알림 · app notification
 - 앱 · App: `com.nonghyup.nhallonebank`
 - 앱 이름 · App name: `NH올원뱅크`
@@ -120,7 +120,7 @@
 - 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`
 ````
 
-- **첫 줄은 늘** `<!-- pickrelay:contribution.v1 -->`, **마지막 줄은 늘** 지움 표식이다. 도구와 중계가 이 두 줄로 기부를 알아본다.
+- **첫 줄은 늘** `<!-- pickyrelay:contribution.v1 -->`, **마지막 줄은 늘** 지움 표식이다. 도구와 중계가 이 두 줄로 기부를 알아본다.
 - 문자는 둘째~넷째 줄 자리에 `- 종류 · Kind: 문자 · text message`와 ``- 보낸 번호 · Sender: `15882100` `` 두 줄이 온다. 제목 칸은 없다.
 - 제목이 `null`인 예시에는 '제목 · Title' 묶음이 없다.
 - 기부한 글은 **코드 묶음 안에만** 들어간다. 묶음의 울타리(백틱)는 글 안에서 가장 길게 이어진 백틱보다 하나 더 길게, 적어도 셋으로 한다.

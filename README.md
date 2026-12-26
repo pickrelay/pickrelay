@@ -1,4 +1,4 @@
-# PickRelay · 픽릴레이
+# PickyRelay · 피키릴레이
 
 내 폰의 문자·앱 알림을, **내가 고른 것만**, **내가 정한 서버로** 보내는 공개 소스 안드로이드 앱.
 Forward only the SMS and app notifications you choose, to the server you choose. Open source, no login, no telemetry.

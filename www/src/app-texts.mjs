@@ -6,7 +6,7 @@
 
 export const texts = {
   en: {
-    app_name: 'PickRelay',
+    app_name: 'PickyRelay',
     main_import: 'Import settings',
     main_title: 'What do you want to send?',
     main_sub: 'Only what you choose goes to your server. Everything else stays on this phone.',
@@ -58,7 +58,7 @@ export const texts = {
     home_saved_sub: 'From 23 apps, only on this phone',
   },
   ko: {
-    app_name: '픽릴레이',
+    app_name: '피키릴레이',
     main_import: '쓰던 설정 가져오기',
     main_title: '어떤 알림을 보낼까요?',
     main_sub: '고른 것만 내 서버로 보내요. 나머지는 이 폰에 그대로 있어요.',

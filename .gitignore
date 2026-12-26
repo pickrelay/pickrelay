@@ -38,7 +38,7 @@ __pycache__/
 .venv/
 dist/
 *.egg-info/
-pickrelay-parser-*.tgz
+pickyrelay-parser-*.tgz
 
 # Cloudflare (relay/) — wrangler가 만드는 폴더와, 이 컴퓨터에서 돌려 볼 때 비밀 값을 담는 파일
 .wrangler/

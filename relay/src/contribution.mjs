@@ -145,10 +145,10 @@ export function issueTitle(c) {
 }
 
 /** The first line of every issue the app or the relay makes: tools find contributions by it. */
-export const MARKER = '<!-- pickrelay:contribution.v1 -->'
+export const MARKER = '<!-- pickyrelay:contribution.v1 -->'
 
 /** The first line once the contributor asked for removal and the words were taken out. */
-export const REMOVED_MARKER = '<!-- pickrelay:contribution.v1 removed -->'
+export const REMOVED_MARKER = '<!-- pickyrelay:contribution.v1 removed -->'
 
 const MARK_LINE = '- 지움 표식 · Removal mark: `'
 

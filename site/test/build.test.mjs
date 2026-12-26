@@ -20,7 +20,7 @@ const ISSUES = 'https://example.test/issues'
 
 /** A folder of its own for one test, gone afterwards. */
 function inFolder(run) {
-  const dir = mkdtempSync(join(tmpdir(), 'pickrelay-site-'))
+  const dir = mkdtempSync(join(tmpdir(), 'pickyrelay-site-'))
   try {
     return run(dir)
   } finally {

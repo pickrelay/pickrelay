@@ -53,7 +53,7 @@ export function createRelay(deps = {}) {
       const url = new URL(request.url)
       if (url.pathname === '/') {
         if (request.method !== 'GET' && request.method !== 'HEAD') return refuse(405, 'method', { Allow: 'GET, HEAD' })
-        return new Response(request.method === 'HEAD' ? null : 'PickRelay contribution relay. Nothing is stored.\n', {
+        return new Response(request.method === 'HEAD' ? null : 'PickyRelay contribution relay. Nothing is stored.\n', {
           status: 200,
           headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
         })

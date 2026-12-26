@@ -216,8 +216,8 @@ function deploy(options = {}) {
       const timestamp = changes.timestamp === undefined ? String(Math.floor(state.now / 1000)) : changes.timestamp;
       const parameter = {};
       if (key !== undefined && key !== null) {
-        parameter.pickrelay_ts = timestamp;
-        parameter.pickrelay_sig = changes.signature === undefined ? sign(key, timestamp, body) : changes.signature;
+        parameter.pickyrelay_ts = timestamp;
+        parameter.pickyrelay_sig = changes.signature === undefined ? sign(key, timestamp, body) : changes.signature;
       }
       return this.answer(context.doPost(request(changes.body === undefined ? body : changes.body, parameter)));
     },

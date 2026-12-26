@@ -25,7 +25,7 @@ const commands = (path) =>
     .join('\n')
 
 function withFolder(body) {
-  const folder = mkdtempSync(join(tmpdir(), 'pickrelay-release-'))
+  const folder = mkdtempSync(join(tmpdir(), 'pickyrelay-release-'))
   try {
     body(folder)
   } finally {
@@ -65,7 +65,7 @@ test('a tool that is told nothing, or something that is not there, says so and d
     assert.equal(run('sign-release.sh', missing).status, 2)
     assert.match(run('sign-release.sh', missing).stderr, /^키 파일이 없습니다: /)
 
-    for (const args of [[], [folder, 'PickRelay', 'more']]) {
+    for (const args of [[], [folder, 'PickyRelay', 'more']]) {
       assert.deepEqual(run('new-app-key.sh', ...args), {
         status: 2,
         stdout: '',
@@ -75,7 +75,7 @@ test('a tool that is told nothing, or something that is not there, says so and d
     assert.equal(run('new-app-key.sh', missing).status, 2)
     assert.match(run('new-app-key.sh', missing).stderr, /^폴더가 없습니다: /)
     // The name goes into every signed app, where anybody reads it, and into a command: plain letters only.
-    for (const name of ['Pick"Relay', 'Pick,Relay', 'O=PickRelay', '픽릴레이', 'a'.repeat(65)]) {
+    for (const name of ['Picky"Relay', 'Picky,Relay', 'O=PickyRelay', '피키릴레이', 'a'.repeat(65)]) {
       const { status, stdout, stderr } = run('new-app-key.sh', folder, name)
       assert.equal(status, 2, name)
       assert.equal(stdout, '', name)

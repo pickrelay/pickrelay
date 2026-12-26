@@ -1,10 +1,10 @@
 "use strict";
 
 /**
- * PickRelay parser: reads the texts and app notifications the PickRelay app passes on, with the same recipes and
+ * PickyRelay parser: reads the texts and app notifications the PickyRelay app passes on, with the same recipes and
  * the same results as the app (contracts/recipe/reading.md).
  *
- *   const { parse } = require("pickrelay-parser");
+ *   const { parse } = require("pickyrelay-parser");
  *   const { recipe, parsed } = parse(event);
  *   if (parsed.type === "transaction.v1") …   // amount, counterparty, balance, occurredAt, …
  *   else …                                    // "unparsed", with parsed.reason

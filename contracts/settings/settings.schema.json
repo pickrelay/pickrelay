@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:pickrelay:contract:settings:1",
-  "title": "PickRelay settings file, settings.v1",
+  "$id": "urn:pickyrelay:contract:settings:1",
+  "title": "PickyRelay settings file, settings.v1",
   "description": "What \"export settings\" writes and \"import settings\" reads: what a person chose on one phone, to be used on another. The person ticks what goes into the file, so every part but `type` and `made` may be missing; a missing part changes nothing on the phone that reads the file. Readers skip fields they do not know. The file is plain text: `secrets` holds the server's key as it is, and whoever has the file can send as that phone. How the app reads a file is in contracts/settings.md; this schema catches the common mistakes.",
   "type": "object",
   "required": [

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:pickrelay:contract:list:1",
-  "title": "PickRelay recipe list, schema 1",
+  "$id": "urn:pickyrelay:contract:list:1",
+  "title": "PickyRelay recipe list, schema 1",
   "description": "The list of recipes an app reads: the one built into the app and the one it downloads. It is made from the files under recipes/ and never written by hand. How it is signed and downloaded is in contracts/list.md. A reader ignores fields it does not know, and skips recipes it cannot read.",
   "type": "object",
   "required": ["schema", "version", "published", "recipes"],

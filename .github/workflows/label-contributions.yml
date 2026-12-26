@@ -25,7 +25,7 @@ jobs:
         # 이슈의 글은 누구나 쓸 수 있다. 그래서 명령 줄에 끼워 넣지 않고, GitHub가 이 일을 알리며 준 파일에서 읽는다.
         run: |
           first_line="$(jq -r '(.issue.body // "") | split("\n") | (.[0] // "") | rtrimstr("\r")' "$GITHUB_EVENT_PATH")"
-          if [ "$first_line" = '<!-- pickrelay:contribution.v1 -->' ]; then
+          if [ "$first_line" = '<!-- pickyrelay:contribution.v1 -->' ]; then
             number="$(jq -r '.issue.number | tostring' "$GITHUB_EVENT_PATH")"
             case "$number" in '' | *[!0-9]*) echo 'not an issue number' >&2; exit 1 ;; esac
             gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$number/labels" --silent --input - <<< '{"labels":["contribution"]}'

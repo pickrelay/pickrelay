@@ -19,7 +19,7 @@ const { parse } = createRequire(import.meta.url)(repo('parsers/js/index.js'))
 const plain = (html) => decode(html.replace(/<[^>]*>/g, ''))
 
 test('the example is the text of the app’s test send', () => {
-  const source = readFileSync(repo('app/src/main/kotlin/io/github/pickrelay/send/TestSend.kt'), 'utf8')
+  const source = readFileSync(repo('app/src/main/kotlin/io/github/pickyrelay/send/TestSend.kt'), 'utf8')
   const constant = (name) => new RegExp(`const val ${name} = "([^"]*)"`).exec(source)?.[1]
   assert.equal(example.text, constant('TEST_TEXT'))
   assert.equal(example.from, constant('TEST_FROM'))
@@ -41,8 +41,8 @@ test('the request on the page is the request', () => {
     `POST ${example.address}`,
     'Content-Type: application/json',
     `Idempotency-Key: ${example.eventId}`,
-    `X-PickRelay-Timestamp: ${example.timestamp}`,
-    'X-PickRelay-Signature: v1=…',
+    `X-PickyRelay-Timestamp: ${example.timestamp}`,
+    'X-PickyRelay-Signature: v1=…',
   ])
   assert.equal(body.eventId, example.eventId)
   assert.equal(example.address, sample.address)

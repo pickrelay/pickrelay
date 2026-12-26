@@ -1,5 +1,5 @@
 /**
- * PickRelay parser: reads the texts and app notifications the PickRelay app passes on, with the same recipes and
+ * PickyRelay parser: reads the texts and app notifications the PickyRelay app passes on, with the same recipes and
  * the same results as the app.
  */
 
@@ -24,7 +24,7 @@ export interface Message {
   recipe?: string | { id: string; version?: number } | null;
 }
 
-/** An event as the app sends it (contracts/event in the PickRelay repository). */
+/** An event as the app sends it (contracts/event in the PickyRelay repository). */
 export interface SentEvent {
   schema?: number;
   eventId?: string;

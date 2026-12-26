@@ -25,16 +25,16 @@
     "/recipes/1 type"
   ],
   "release-by-name.json": [
-    "/releases propertyNames(PickRelay)"
+    "/releases propertyNames(PickyRelay)"
   ],
   "release-code-as-text.json": [
-    "/releases/io.github.pickrelay/code type"
+    "/releases/io.github.pickyrelay/code type"
   ],
   "release-note-of-two-lines.json": [
-    "/releases/io.github.pickrelay/notes/en pattern"
+    "/releases/io.github.pickyrelay/notes/en pattern"
   ],
   "release-without-code.json": [
-    "/releases/io.github.pickrelay required(code)"
+    "/releases/io.github.pickyrelay required(code)"
   ],
   "releases-as-list.json": [
     "/releases type"

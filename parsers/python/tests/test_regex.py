@@ -3,7 +3,7 @@ import time
 import unittest
 
 import repo
-from pickrelay_parser import _regex as regex
+from pickyrelay_parser import _regex as regex
 
 # contracts/recipe/regex-vectors.json: what every engine takes, refuses and reads. RE2/J is held to the same file.
 vectors = repo.json_of("contracts/recipe/regex-vectors.json")

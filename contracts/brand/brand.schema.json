@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:pickrelay:contract:brand:1",
-  "title": "PickRelay brand, schema 1",
+  "$id": "urn:pickyrelay:contract:brand:1",
+  "title": "PickyRelay brand, schema 1",
   "description": "brands/<id>/brand.json: what makes a build its own app — name, package names, icon, where its recipe list comes from, and the addresses the About screen shows. A dedicated app changes this folder, never the files of the main project; resources that override the app's go in app/src/<id>/res, the brand's own source set (brands/<id>/res is not read). A field this schema does not name is an error, so that a typing mistake is caught.",
   "type": "object",
   "additionalProperties": false,

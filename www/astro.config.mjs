@@ -2,12 +2,12 @@ import { defineConfig } from 'astro/config'
 
 // The address the pages are published at. Canonical links, hreflang links, the sitemap and robots.txt are all made
 // from it, so a build that guessed it would publish wrong addresses. A build without it stops instead.
-//   PICKRELAY_SITE_URL=https://example.org npm run build
-const site = process.env.PICKRELAY_SITE_URL
+//   PICKYRELAY_SITE_URL=https://example.org npm run build
+const site = process.env.PICKYRELAY_SITE_URL
 const building = process.argv.includes('build')
 
 if (building && !site) {
-  throw new Error('Set PICKRELAY_SITE_URL to the address the pages are published at (www/README.md).')
+  throw new Error('Set PICKYRELAY_SITE_URL to the address the pages are published at (www/README.md).')
 }
 
 export default defineConfig({

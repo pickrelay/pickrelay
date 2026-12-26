@@ -74,8 +74,8 @@ test('the strong words of a sentence come out as HTML, the sent ones in blue', (
 })
 
 test('the sample data is the sample data of the app', () => {
-  const samples = readFileSync(repo('app/src/main/kotlin/io/github/pickrelay/fake/Samples.kt'), 'utf8')
-  const preview = readFileSync(repo('app/src/main/kotlin/io/github/pickrelay/ui/screens/DestinationParts.kt'), 'utf8')
+  const samples = readFileSync(repo('app/src/main/kotlin/io/github/pickyrelay/fake/Samples.kt'), 'utf8')
+  const preview = readFileSync(repo('app/src/main/kotlin/io/github/pickyrelay/ui/screens/DestinationParts.kt'), 'utf8')
   for (const value of [sample.heroLine, sample.address, sample.host]) assert.ok(samples.includes(`"${value}"`), `${value} is not in Samples.kt`)
   for (const value of [sample.amount, sample.name, sample.bank]) assert.ok(preview.includes(`"${value}"`), `${value} is not in DestinationParts.kt`)
 })

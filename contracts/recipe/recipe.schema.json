@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:pickrelay:contract:recipe:1",
-  "title": "PickRelay recipe, schema 1",
+  "$id": "urn:pickyrelay:contract:recipe:1",
+  "title": "PickyRelay recipe, schema 1",
   "description": "A recipe describes what to read (senders, apps) and how to take details out of the text. It is a description, never code, and it can never say where to send: a field this schema does not name is an error. This is the bundled shape: one file holds the whole recipe.",
   "type": "object",
   "additionalProperties": false,

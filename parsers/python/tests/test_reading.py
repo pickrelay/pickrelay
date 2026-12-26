@@ -2,10 +2,10 @@ import json
 import unittest
 
 import repo
-from pickrelay_parser import _reader as reader
-from pickrelay_parser import _senders as senders
-from pickrelay_parser._text import flatten, well_formed
-from pickrelay_parser._time import Zone, parse_iso
+from pickyrelay_parser import _reader as reader
+from pickyrelay_parser import _senders as senders
+from pickyrelay_parser._text import flatten, well_formed
+from pickyrelay_parser._time import Zone, parse_iso
 
 # contracts/recipe/reading-vectors.json: pieces of reading.md that the app and both parsers work out the same.
 vectors = repo.json_of("contracts/recipe/reading-vectors.json")

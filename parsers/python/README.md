@@ -1,11 +1,11 @@
-# pickrelay-parser (Python)
+# pickyrelay-parser (Python)
 
-PickRelay 앱이 보낸 문자 · 앱 알림을 서버에서 읽는다. 앱과 같은 레시피로 읽어 같은 결과를 낸다.
+PickyRelay 앱이 보낸 문자 · 앱 알림을 서버에서 읽는다. 앱과 같은 레시피로 읽어 같은 결과를 낸다.
 (English: [a short guide](#in-english) at the end.)
 
 ## 깔기
 
-아직 PyPI에 올리지 않았다. PickRelay 저장소를 받아 두고, 그 안의 `parsers/python`을 가리켜 깐다:
+아직 PyPI에 올리지 않았다. PickyRelay 저장소를 받아 두고, 그 안의 `parsers/python`을 가리켜 깐다:
 
 ```bash
 pip install <저장소를 받은 폴더>/parsers/python
@@ -15,13 +15,13 @@ Python 3.9 이상이면 된다. 함께 깔리는 것은 시간대 자료 `tzdata
 깔 때 pip이 꾸러미를 만드는 도구(setuptools)와 `tzdata`를 PyPI에서 내려받는다.
 
 - 저장소를 새로 받았으면 **같은 줄을 다시 실행한다** — 깔린 것은 그때의 복사본이라 저절로 바뀌지 않는다(판 번호가 같아도 pip이 다시 깐다).
-- pip은 깔면서 받아 둔 폴더에 `build/`와 `src/pickrelay_parser.egg-info/`를 남길 수 있다. git이 보지 않는 폴더이고 지워도 된다.
+- pip은 깔면서 받아 둔 폴더에 `build/`와 `src/pickyrelay_parser.egg-info/`를 남길 수 있다. git이 보지 않는 폴더이고 지워도 된다.
   다시 깔기 전에 `build/`를 지워 두면, 저장소에서 없어진 파일이 거기 남아 따라 깔리는 일이 없다.
 
 ## 쓰기
 
 ```python
-from pickrelay_parser import parse
+from pickyrelay_parser import parse
 
 # 웹훅으로 받은 본문(JSON)을 json.loads 해서 그대로 넘긴다
 recipe, parsed = parse(event)
@@ -76,7 +76,7 @@ Parsed(
 ## 레시피 목록
 
 ```python
-from pickrelay_parser import RecipeBook
+from pickyrelay_parser import RecipeBook
 
 book = RecipeBook.bundled()        # 꾸러미 안의 목록 — parse()가 쓰는 것
 book.version                       # 1
@@ -121,13 +121,13 @@ python3 -m unittest discover -s tests
 
 ## In English
 
-`pickrelay-parser` reads the texts and app notifications that the PickRelay app passes on to your server, with the
+`pickyrelay-parser` reads the texts and app notifications that the PickyRelay app passes on to your server, with the
 same recipes and the same results as the app. Python 3.9 or later; its only dependency is `tzdata`. Not on PyPI yet:
-install it from a checkout of the PickRelay repository with `pip install <checkout>/parsers/python`.
+install it from a checkout of the PickyRelay repository with `pip install <checkout>/parsers/python`.
 After you update the checkout, run the same line again: what pip installed is a copy.
 
 ```python
-from pickrelay_parser import parse
+from pickyrelay_parser import parse
 
 recipe, parsed = parse(event)   # the webhook body, its "raw", or {"via", "from", "app", "title", "text", "receivedAt"}
 if parsed["type"] == "transaction.v1":

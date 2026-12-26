@@ -43,7 +43,7 @@ tools/store-shots.sh
 
 - 두 판을 하나씩 찍어서 위의 폴더에 둔다. 눈으로 보아 같은 사진은 있던 파일을 그대로 둔다.
 - 사진에 나오는 하루 — 작은 가게의 폰이다. 은행 두 곳과 메신저의 대화방 하나를 보내고, 오늘 온 48건 가운데 6건이 나갔다.
-  예시는 [`StoreShotsTest.kt`](../app/src/test/kotlin/io/github/pickrelay/shots/StoreShotsTest.kt)에 있다. 화면 시안의 예시는 쓰지 않는다 — 아직 없는 레시피가 나온다.
+  예시는 [`StoreShotsTest.kt`](../app/src/test/kotlin/io/github/pickyrelay/shots/StoreShotsTest.kt)에 있다. 화면 시안의 예시는 쓰지 않는다 — 아직 없는 레시피가 나온다.
 - 대표 그림은 앱 화면이 아니다. 앱 첫 화면 위쪽의 작은 그림(회색 줄은 남고 파란 줄 하나가 나간다)을 앱의 부품으로 크게 그린 것이다.
 - 화면이나 화면의 글을 바꾸었으면 다시 찍고, 달라진 사진을 눈으로 본 뒤에 커밋한다.
 

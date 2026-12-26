@@ -19,7 +19,7 @@ def _find_root():
             return folder
         up = os.path.dirname(folder)
         if up == folder:
-            raise RuntimeError("the tests of the parser run inside the PickRelay repository: they read recipes/ and contracts/")
+            raise RuntimeError("the tests of the parser run inside the PickyRelay repository: they read recipes/ and contracts/")
         folder = up
 
 

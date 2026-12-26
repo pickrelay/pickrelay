@@ -16,7 +16,7 @@
 
     <!-- 모아 둔 알림 · 보낼 곳 주소 같은 것이 구글 백업이나 새 폰으로 옮기기에 실려 나가지 않게 한다. -->
     <application
-        android:name=".PickRelayApp"
+        android:name=".PickyRelayApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"
@@ -26,7 +26,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.PickRelay"
+        android:theme="@style/Theme.PickyRelay"
         tools:targetApi="36">
 
         <activity

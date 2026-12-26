@@ -12,10 +12,10 @@
 ```
 POST (이용자가 넣은 주소)
 Content-Type: application/json; charset=utf-8
-User-Agent: PickRelay
+User-Agent: PickyRelay
 Idempotency-Key: 01JF8M2Q7T3W9K4C6X5B0N1R2D
-X-PickRelay-Timestamp: 1797639247
-X-PickRelay-Signature: v1=9ff6f6390b604f3731787b3cea2ff281d2d47c07759e98c41cd954ea14b4d72a
+X-PickyRelay-Timestamp: 1797639247
+X-PickyRelay-Signature: v1=9ff6f6390b604f3731787b3cea2ff281d2d47c07759e98c41cd954ea14b4d72a
 
 {"schema":1,"eventId":"01JF8M2Q7T3W9K4C6X5B0N1R2D","test":false, … }
 ```
@@ -23,10 +23,10 @@ X-PickRelay-Signature: v1=9ff6f6390b604f3731787b3cea2ff281d2d47c07759e98c41cd954
 | 헤더 | 값 | 언제 붙나 |
 |---|---|---|
 | `Content-Type` | `application/json; charset=utf-8` | 늘 |
-| `User-Agent` | `PickRelay` — 앱 버전이나 폰 이름은 넣지 않는다 | 늘 |
+| `User-Agent` | `PickyRelay` — 앱 버전이나 폰 이름은 넣지 않는다 | 늘 |
 | `Idempotency-Key` | 본문의 `eventId`와 같은 값 | 늘 |
-| `X-PickRelay-Timestamp` | 이번에 보내는 시각. 1970년부터 센 초(숫자만) | 늘 |
-| `X-PickRelay-Signature` | `v1=` + 서명(소문자 16진수 64글자) | 비밀 열쇠를 넣었을 때만 |
+| `X-PickyRelay-Timestamp` | 이번에 보내는 시각. 1970년부터 센 초(숫자만) | 늘 |
+| `X-PickyRelay-Signature` | `v1=` + 서명(소문자 16진수 64글자) | 비밀 열쇠를 넣었을 때만 |
 | 이용자가 넣은 헤더 | 화면 3의 '헤더'에 넣은 이름과 값 그대로 | 넣었을 때만 |
 
 - 본문은 UTF-8 JSON이다. 앞에 BOM을 붙이지 않는다. 폰의 글에 드물게 있는 **반쪽 글자**(한 쌍이어야 할 UTF-16 조각의 한쪽)는
@@ -34,7 +34,7 @@ X-PickRelay-Signature: v1=9ff6f6390b604f3731787b3cea2ff281d2d47c07759e98c41cd954
 - **같은 알림을 다시 보낼 때** 본문의 `eventId`는 그대로이고, 시각과 서명은 그때마다 새로 만든다.
 - 시험 보내기로 보낸 것은 본문에 `"test": true`가 있다. 헤더와 서명은 진짜와 똑같이 붙는다.
 - **이용자가 넣은 헤더와 이름이 겹칠 때**(제안 — 3단계에서 화면과 함께 확인): 이름은 대소문자를 가리지 않고 견준다.
-  `X-PickRelay-`로 시작하는 것 · `Idempotency-Key` · `Content-Type`과, 보내는 도구가 스스로 정하는
+  `X-PickyRelay-`로 시작하는 것 · `Idempotency-Key` · `Content-Type`과, 보내는 도구가 스스로 정하는
   `Host` · `Content-Length` · `Transfer-Encoding` · `Connection`은 앱의 값이 나간다.
   그 밖의 헤더는 **이용자가 넣은 값이 나간다** — `User-Agent`와 `Authorization`도 그렇다.
 - **주소에 사용자 이름과 비밀번호가 있을 때**(`https://me:secret@example.com/hook`): 표준대로 `Authorization: Basic …`(UTF-8) 헤더로 보내고, 보내는 주소에서는 뺀다. 이용자가 `Authorization` 헤더를 따로 넣었으면 그 헤더가 나간다.
@@ -46,7 +46,7 @@ X-PickRelay-Signature: v1=9ff6f6390b604f3731787b3cea2ff281d2d47c07759e98c41cd954
 1. **열쇠** — 열쇠 글자에서 스페이스 · 탭 · 줄바꿈(CR, LF)을 **어디에 있든 모두** 뺀 뒤 UTF-8 바이트로 바꾼다.
    화면이 네 글자씩 띄어 보여 주는 대로 옮겨 적어도 같은 열쇠가 되게 하려는 것이다. 그 밖의 글자는 하나도 건드리지 않는다
    (줄 바꿈 없는 빈칸 U+00A0 같은 것도 그대로 열쇠의 일부다). 앱이 만드는 열쇠는 영어 대문자와 숫자뿐이다.
-2. **서명할 글** — `X-PickRelay-Timestamp`의 값, 마침표 한 개(`.`), 본문 바이트를 차례로 이어 붙인다.
+2. **서명할 글** — `X-PickyRelay-Timestamp`의 값, 마침표 한 개(`.`), 본문 바이트를 차례로 이어 붙인다.
    본문은 **보낸 바이트 그대로**다. JSON을 다시 만들거나 줄을 맞추면 값이 달라진다.
 3. **계산** — HMAC-SHA256(열쇠, 서명할 글)을 구해 소문자 16진수로 적는다.
 4. **헤더** — 그 앞에 `v1=`을 붙인다.
@@ -61,8 +61,8 @@ signature = "v1=" + hex( HMAC-SHA256( key, timestamp + "." + body ) )
 ### 받는 쪽에서 확인하기
 
 1. 받은 본문을 **고치지 않은 바이트 그대로** 둔다(JSON으로 바꾸기 전에).
-2. 같은 계산을 해서 `X-PickRelay-Signature`의 `v1=` 조각과 견준다. 걸리는 시간이 늘 같은 비교를 쓴다.
-3. `X-PickRelay-Timestamp`가 지금과 5분 넘게 차이 나면 받지 않는다(남이 예전 것을 다시 보내는 일을 막는다).
+2. 같은 계산을 해서 `X-PickyRelay-Signature`의 `v1=` 조각과 견준다. 걸리는 시간이 늘 같은 비교를 쓴다.
+3. `X-PickyRelay-Timestamp`가 지금과 5분 넘게 차이 나면 받지 않는다(남이 예전 것을 다시 보내는 일을 막는다).
 4. 서명이 맞은 뒤에, **본문의 `eventId`**가 이미 처리한 값이면 다시 처리하지 않고 200번대로 답한다.
 
 **중복은 본문의 `eventId`로 가린다.** `Idempotency-Key` 헤더는 그 값을 미리 볼 수 있게 붙인 것일 뿐 서명에 들어가지 않는다.
@@ -119,12 +119,12 @@ def is_from_my_phone(key: str, timestamp: str, raw_body: bytes, signature_header
 **호스트가 정확히 `script.google.com`일 때만** 시각과 서명을 주소 뒤에도 붙인다. 헤더도 그대로 붙는다.
 
 ```
-https://script.google.com/macros/s/…/exec?pickrelay_ts=1797639247&pickrelay_sig=v1%3Da8b0a4…65a5
+https://script.google.com/macros/s/…/exec?pickyrelay_ts=1797639247&pickyrelay_sig=v1%3Da8b0a4…65a5
 ```
 
 - 주소에 이미 `?`가 있으면 `&`로 잇고, `#`이 있으면 그 앞에 넣는다. 같은 이름의 값이 이미 있으면 앱의 값으로 바꾼다.
   비밀 열쇠가 없으면 붙이지 않는다.
-- 계산법과 확인하는 차례는 2와 같다. 스크립트에서는 `e.parameter.pickrelay_ts` · `e.parameter.pickrelay_sig` ·
+- 계산법과 확인하는 차례는 2와 같다. 스크립트에서는 `e.parameter.pickyrelay_ts` · `e.parameter.pickyrelay_sig` ·
   `e.postData.contents`를 쓴다. **5분 확인과 `eventId` 중복 확인도 똑같이 한다.**
 - 주소는 구글의 실행 기록 같은 곳에 남을 수 있다. 서명만으로는 열쇠를 알아낼 수 없고, 본문이 다르거나 5분이 지나면 쓸모가 없다.
 - **받았다는 표시** — 구글 시트는 상태 번호를 정할 수 없다. 답 전체를 JSON으로 읽어 맨 위 객체의 `ok`가 `true`일 때만
@@ -138,7 +138,7 @@ Apps Script — 서명 확인만 떼어 적은 것이다. 시트에 붙여 넣�
 
 ```js
 function isFromMyPhone(e, key) {
-  var ts = String(e.parameter.pickrelay_ts || ""), given = String(e.parameter.pickrelay_sig || "");
+  var ts = String(e.parameter.pickyrelay_ts || ""), given = String(e.parameter.pickyrelay_sig || "");
   if (!/^[0-9]+$/.test(ts)) return false;
   var bytes = Utilities.computeHmacSha256Signature(ts + "." + e.postData.contents,
       key.replace(/[ \t\r\n]/g, ""), Utilities.Charset.UTF_8);

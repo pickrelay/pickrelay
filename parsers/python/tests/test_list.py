@@ -4,8 +4,8 @@ import re
 import unittest
 
 import repo
-from pickrelay_parser import RecipeBook
-from pickrelay_parser import _signed as signed
+from pickyrelay_parser import RecipeBook
+from pickyrelay_parser import _signed as signed
 
 bank = repo.json_of("recipes/kr/bank/recipe.json")
 card = repo.json_of("recipes/kr/card/recipe.json")
@@ -39,10 +39,10 @@ def built_list():
 
 class ListTest(unittest.TestCase):
     def test_the_list_that_comes_with_the_package_is_the_one_of_recipes(self):
-        packaged = repo.text_of("parsers/python/src/pickrelay_parser/recipe-list.json")
+        packaged = repo.text_of("parsers/python/src/pickyrelay_parser/recipe-list.json")
         self.assertTrue(
             packaged == built_list(),
-            "parsers/python/src/pickrelay_parser/recipe-list.json is not what recipes/ gives now. "
+            "parsers/python/src/pickyrelay_parser/recipe-list.json is not what recipes/ gives now. "
             "Make it again: ./gradlew :app:parserRecipeLists",
         )
         book = RecipeBook.bundled()
@@ -62,7 +62,7 @@ class ListTest(unittest.TestCase):
         # the licence of that project: then both packages have to name that licence and carry what it asks for
         # (a copyright line, the text of the licence). This is where that is noticed.
         rules = 0
-        listed = json.loads(repo.text_of("parsers/python/src/pickrelay_parser/recipe-list.json"))
+        listed = json.loads(repo.text_of("parsers/python/src/pickyrelay_parser/recipe-list.json"))
         for recipe in listed["recipes"]:
             for rule in recipe["parse"]:
                 rules += 1

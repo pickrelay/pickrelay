@@ -8,7 +8,7 @@ import { bank, suggested } from '../src/lib/recipes.mjs'
 import { fallback, pages } from '../src/pages.mjs'
 import { columns, read, words } from './support/built.mjs'
 
-// Every string of a page with the names that lead to it: ['faq', 'items', 0, 'q'] → 'Does PickRelay…'
+// Every string of a page with the names that lead to it: ['faq', 'items', 0, 'q'] → 'Does PickyRelay…'
 function* strings(value, trail = []) {
   if (typeof value === 'string') yield [trail, value]
   else if (Array.isArray(value)) for (const [index, one] of value.entries()) yield* strings(one, [...trail, index])

@@ -1,11 +1,11 @@
 /**
- * PickRelay → Google Sheets
+ * PickyRelay → Google Sheets
  *
- * 구글 시트가 PickRelay 앱이 보내는 문자 · 앱 알림을 받아 한 줄씩 적습니다.
- * 붙여 넣는 법은 PickRelay 저장소의 receivers/google-sheets/README.md 에 있습니다.
+ * 구글 시트가 PickyRelay 앱이 보내는 문자 · 앱 알림을 받아 한 줄씩 적습니다.
+ * 붙여 넣는 법은 PickyRelay 저장소의 receivers/google-sheets/README.md 에 있습니다.
  *
- * A Google Sheet takes the texts and app notifications the PickRelay app sends and writes one row for each.
- * How to set it up: receivers/google-sheets/README.md in the PickRelay repository.
+ * A Google Sheet takes the texts and app notifications the PickyRelay app sends and writes one row for each.
+ * How to set it up: receivers/google-sheets/README.md in the PickyRelay repository.
  *
  * What arrives is described there in contracts/event (schema 1) and contracts/signing.md §3.
  *
@@ -24,8 +24,8 @@ var KEY = "";
 // ── 아래는 고치지 않아도 됩니다 · Nothing below needs changing ──────────────────────────────────────────────
 
 /** The tab real events go to, and the tab for what "Send a test" sends. Each is made when first needed. */
-var SHEET = "PickRelay";
-var TEST_SHEET = "PickRelay test";
+var SHEET = "PickyRelay";
+var TEST_SHEET = "PickyRelay test";
 
 /** A send is taken only when its time is at most this far from now (contracts/signing.md §2). */
 var MAX_AGE_SECONDS = 300;
@@ -86,16 +86,16 @@ var REASONS = {
     "보낸 시각이 지금과 5분 넘게 달라요. 폰의 시계를 맞춰 주세요.",
     "The time of sending is more than 5 minutes from now. Check the clock of the phone."
   ],
-  "not-json": ["PickRelay 앱이 보내는 모양이 아니에요.", "This is not what the PickRelay app sends."],
-  "not-an-event": ["PickRelay 앱이 보내는 모양이 아니에요.", "This is not what the PickRelay app sends."],
+  "not-json": ["PickyRelay 앱이 보내는 모양이 아니에요.", "This is not what the PickyRelay app sends."],
+  "not-an-event": ["PickyRelay 앱이 보내는 모양이 아니에요.", "This is not what the PickyRelay app sends."],
   "newer-schema": [
     "앱이 새 모양으로 보내요. 새 Code.gs를 붙여 넣고 다시 배포해 주세요.",
     "The app sends a newer shape. Paste the newer Code.gs and deploy again."
   ],
   "busy": ["시트가 다른 줄을 적는 중이에요. 앱이 곧 다시 보내요.", "The sheet is busy writing. The app will send again."],
   "post-only": [
-    "PickRelay 앱이 보내는 주소예요. 이 주소를 앱의 '보낼 곳'에 넣어 주세요.",
-    "This is an address for the PickRelay app. Enter it in the app as the place to send to."
+    "PickyRelay 앱이 보내는 주소예요. 이 주소를 앱의 '보낼 곳'에 넣어 주세요.",
+    "This is an address for the PickyRelay app. Enter it in the app as the place to send to."
   ],
   "script-error": ["시트의 코드에서 문제가 생겼어요.", "The code of the sheet ran into a problem."]
 };
@@ -161,8 +161,8 @@ function receive_(e) {
  * Apps Script cannot read headers, so the app also puts the time and the signature behind the address.
  */
 function signatureProblem_(parameter, body, key) {
-  var timestamp = String(parameter.pickrelay_ts || "");
-  var given = String(parameter.pickrelay_sig || "");
+  var timestamp = String(parameter.pickyrelay_ts || "");
+  var given = String(parameter.pickyrelay_sig || "");
   if (given === "") return "no-signature";
   if (!/^[0-9]{1,12}$/.test(timestamp)) return "wrong-signature";
   var expected = "v1=" + hex_(Utilities.computeHmacSha256Signature(timestamp + "." + body, key, Utilities.Charset.UTF_8));

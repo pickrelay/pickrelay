@@ -32,7 +32,7 @@
    규칙마다 읽는 시험 글이 있는지, 서명 시험 값(보낼 때의 서명 · 목록의 서명)이 계산과 같은지,
    `recipe/regex-vectors.json`에 적은 답이 RE2(RE2/J)가 내는 답과 같은지, 기부의 시험 값(`contribution/vectors.json`)이 스키마와 문서에 맞는지 본다.
    설정 파일은 앱의 시험이 이어서 본다 — 맞는 예시는 앱이 모두 읽고, 틀린 예시는 앱도 모두 받지 않고, 앱이 쓴 파일이 맞는 예시(`settings/examples/valid/everything.json`)와 글자 하나까지 같은지.
-   시험 글을 레시피대로 실제로 읽어 보는 일은 엔진마다의 시험이 한다 — 앱(`./gradlew :app:testDirectDefaultDebugUnitTest --tests 'io.github.pickrelay.recipe.*'`)과
+   시험 글을 레시피대로 실제로 읽어 보는 일은 엔진마다의 시험이 한다 — 앱(`./gradlew :app:testDirectDefaultDebugUnitTest --tests 'io.github.pickyrelay.recipe.*'`)과
    서버 쪽 해석기([`../parsers/`](../parsers/)의 `node --test` · `python3 -m unittest`). 셋 다 같은 시험 글과 같은 벡터 파일을 읽는다([recipe/reading.md](recipe/reading.md) §10).
    목록에 서명하는 명령도 이 시험들을 먼저 돌린다([list.md](list.md) §5).
    정규식(`pattern`)은 JSON Schema가 정한 대로 ECMAScript 방식으로 읽는다 — `$`는 글의 맨 끝에서만 맞는다.
@@ -87,7 +87,7 @@
   같은 이름으로 둔다 — `brands/<이름>/res`는 빌드가 읽지 않는다. 빌드가 만드는 자원(앱 이름 · 아이콘 · 화면 글)은 이 폴더로 덮어쓸 수 없다.
 - 패키지 이름은 만들 판의 것만 적는다(`direct` · `play` 가운데 하나 이상). 적지 않은 판은 만들어지지 않는다.
   둘 다 적으면 서로 달라야 하고, 공식 앱과도 달라야 한다.
-- 처리방침 글은 전용 앱이 자기 것을 따로 써야 한다(공식 앱의 글에는 'PickRelay 프로젝트가 만들어요'라고 적혀 있다).
+- 처리방침 글은 전용 앱이 자기 것을 따로 써야 한다(공식 앱의 글에는 'PickyRelay 프로젝트가 만들어요'라고 적혀 있다).
 - 지금 있는 칸은 이름 · 패키지 이름 · 아이콘 · 정보 화면의 주소 · 레시피 목록을 받는 곳(`recipes.listUrl`)과 그 목록을 확인할 공개키(`recipes.publicKeys`) ·
   모양 기부를 받는 곳(`give`)이다.
 - `give`에는 기부가 이슈로 올라갈 저장소(`repository`) · 익명 중계의 주소(`relayUrl`) · 내 GitHub 이름으로 올릴 때 쓰는 GitHub App의 Client ID(`githubClientId`)를 적는다([contribution.md](contribution.md)).

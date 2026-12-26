@@ -135,7 +135,7 @@ test('an issue that is not word for word a contribution is not read as one', () 
     ['words outside the block', body.replace('### 예시 1', 'Call me\n\n### 예시 1')],
     ['a package name that is none', body.replace('`com.nonghyup.nhallonebank`', '`not a package`')],
     ['a mark that is none', body.replace(/`[0-9a-f]{64}`\n$/, '`abc`\n')],
-    ['removed', '<!-- pickrelay:contribution.v1 removed -->\n' + body.split('\n').slice(1).join('\n')],
+    ['removed', '<!-- pickyrelay:contribution.v1 removed -->\n' + body.split('\n').slice(1).join('\n')],
     ['a sample without words', body.replace(/\n내용 · Text\n\n```\n[^\n]*\n```\n/, '\n')],
     ['an open block', body.replace(/```\n\n---/, '\n\n---')],
   ]) {
@@ -350,7 +350,7 @@ test('without the issues the page tells only what the recipes tell, and with non
 })
 
 test('the command writes the page, reads an issues file, and refuses what it does not know', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'pickrelay-status-'))
+  const dir = mkdtempSync(join(tmpdir(), 'pickyrelay-status-'))
   try {
     const run = (...args) => spawnSync(process.execPath, [TOOL, ...args], { encoding: 'utf8' })
     const printed = run()

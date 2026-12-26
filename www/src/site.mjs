@@ -1,6 +1,6 @@
 // Facts every page shares. Addresses outside this site are written once, here.
 
-export const NAME = 'PickRelay'
+export const NAME = 'PickyRelay'
 
 export const REPO_URL = 'https://github.com/pickrelay/pickrelay'
 

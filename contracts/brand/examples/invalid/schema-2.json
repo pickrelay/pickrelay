@@ -2,12 +2,12 @@
   "schema": 2,
   "id": "default",
   "name": {
-    "default": "PickRelay",
-    "ko": "픽릴레이"
+    "default": "PickyRelay",
+    "ko": "피키릴레이"
   },
   "applicationId": {
-    "direct": "io.github.pickrelay",
-    "play": "io.github.pickrelay.play"
+    "direct": "io.github.pickyrelay",
+    "play": "io.github.pickyrelay.play"
   },
   "icon": "icon",
   "about": {

@@ -2,8 +2,8 @@
   "schema": 1,
   "id": "default",
   "name": {
-    "default": "PickRelay",
-    "ko": "픽릴레이"
+    "default": "PickyRelay",
+    "ko": "피키릴레이"
   },
   "applicationId": {},
   "icon": "icon",

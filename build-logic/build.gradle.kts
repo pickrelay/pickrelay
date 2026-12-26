@@ -19,7 +19,7 @@ dependencies {
 
 tasks.test {
     // 시험은 저장소에 있는 진짜 파일(brands/default 등)을 읽는다.
-    systemProperty("pickrelay.repoRoot", rootDir.parentFile.absolutePath)
+    systemProperty("pickyrelay.repoRoot", rootDir.parentFile.absolutePath)
     inputs.dir(rootDir.parentFile.resolve("brands")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootDir.parentFile.resolve("docs/화면-글.md")).withPathSensitivity(PathSensitivity.NONE)
     // 라이선스 시험은 third_party/의 글과 NOTICE를 읽는다: 그것만 바뀌어도 시험이 다시 돈다.
@@ -32,9 +32,9 @@ tasks.test {
 
 gradlePlugin {
     plugins {
-        register("pickrelayBuildLogic") {
-            id = "pickrelay.build-logic"
-            implementationClass = "io.github.pickrelay.buildlogic.BuildLogicPlugin"
+        register("pickyrelayBuildLogic") {
+            id = "pickyrelay.build-logic"
+            implementationClass = "io.github.pickyrelay.buildlogic.BuildLogicPlugin"
         }
     }
 }

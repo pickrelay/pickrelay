@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:pickrelay:contract:recipe-tests:1",
-  "title": "PickRelay recipe tests, schema 1",
+  "$id": "urn:pickyrelay:contract:recipe-tests:1",
+  "title": "PickyRelay recipe tests, schema 1",
   "description": "Texts made up for one recipe, each with what the recipe must make of it. Every engine that reads recipes (the app, the parsers for servers) must give exactly these results. Real texts are never put here: names, amounts and account numbers are invented.",
   "type": "object",
   "required": ["schema", "recipe", "tests"],

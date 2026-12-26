@@ -3,7 +3,7 @@
 #
 #   tools/store-shots.sh [<Gradle 옵션> …]
 #
-# 사진은 손으로 찍지 않는다 — 시험(app/src/test/kotlin/io/github/pickrelay/shots/StoreShotsTest.kt)이 진짜 앱에 하루치
+# 사진은 손으로 찍지 않는다 — 시험(app/src/test/kotlin/io/github/pickyrelay/shots/StoreShotsTest.kt)이 진짜 앱에 하루치
 # 예시를 채워서 찍는다. 화면이나 글을 바꾸었으면 이 명령을 다시 실행하고, 달라진 사진을 눈으로 본 뒤에 커밋한다.
 #
 # 직접 설치판과 플레이판을 하나씩 찍어서 스토어마다의 폴더에 둔다:
@@ -37,7 +37,7 @@ shoot() {
   shift 2
   echo "== $edition 판의 사진을 찍습니다 → fastlane/metadata/$place =="
   ./gradlew ":app:test$(capital "$edition")$(capital "$brand")DebugUnitTest" --rerun \
-    --tests 'io.github.pickrelay.shots.StoreShotsTest' "-Ppickrelay.store=$root/fastlane/metadata/$place" "$@"
+    --tests 'io.github.pickyrelay.shots.StoreShotsTest' "-Ppickyrelay.store=$root/fastlane/metadata/$place" "$@"
 }
 
 shoot direct android "$@"

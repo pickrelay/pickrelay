@@ -74,7 +74,7 @@ fi
 Brand=$(printf '%s' "$brand" | awk '{ print toupper(substr($0, 1, 1)) substr($0, 2) }')
 
 # 프로젝트 폴더 밖에 만들고, 끝나면(걸려도) 지운다.
-work=$(mktemp -d "${TMPDIR:-/tmp}/pickrelay-release.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/pickyrelay-release.XXXXXX")
 finished=0
 cleanup() {
   trap '' INT TERM
@@ -194,8 +194,8 @@ fi
 out="$root/build/release/$version_name"
 rm -rf "$out"
 mkdir -p "$out"
-unsigned_name="pickrelay-$version_name-unsigned.apk"
-bundle_name="pickrelay-$version_name-play-unsigned.aab"
+unsigned_name="pickyrelay-$version_name-unsigned.apk"
+bundle_name="pickyrelay-$version_name-play-unsigned.aab"
 cp "$apk" "$out/$unsigned_name"
 cp "$bundle" "$out/$bundle_name"
 {

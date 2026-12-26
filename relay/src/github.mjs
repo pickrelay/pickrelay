@@ -8,7 +8,7 @@ const API = 'https://api.github.com'
 const API_VERSION = '2026-03-10'
 
 /** GitHub refuses requests without a User-Agent. It names the relay, never the phone that asked. */
-const USER_AGENT = 'pickrelay-relay'
+const USER_AGENT = 'pickyrelay-relay'
 
 /** A token is asked for again this long before it runs out. */
 const EARLY_MS = 5 * 60 * 1000

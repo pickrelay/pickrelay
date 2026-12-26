@@ -26,7 +26,7 @@ case "$folder/" in
     ;;
 esac
 
-key="$folder/pickrelay-recipes-$(date +%Y-%m-%d).key.pem"
+key="$folder/pickyrelay-recipes-$(date +%Y-%m-%d).key.pem"
 if [ -e "$key" ]; then
   echo "같은 이름의 파일이 이미 있습니다. 지우지 않고 멈춥니다: $key" >&2
   exit 1

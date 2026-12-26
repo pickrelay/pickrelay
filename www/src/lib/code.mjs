@@ -13,8 +13,8 @@ export function requestHead(example) {
     `POST ${example.address}`,
     'Content-Type: application/json',
     `Idempotency-Key: ${example.eventId}`,
-    `X-PickRelay-Timestamp: ${example.timestamp}`,
-    'X-PickRelay-Signature: v1=…',
+    `X-PickyRelay-Timestamp: ${example.timestamp}`,
+    'X-PickyRelay-Signature: v1=…',
   ]
     .map(esc)
     .join('\n')

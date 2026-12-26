@@ -49,7 +49,7 @@ mkdir -p "$work"
 cp "$file" "$before"
 
 # 기억해 둔 것이 없는 새 Gradle 폴더. 프로젝트 폴더 밖에 만들고, 끝나면(걸려도) 지운다.
-home=$(mktemp -d "${TMPDIR:-/tmp}/pickrelay-gradle-home.XXXXXX")
+home=$(mktemp -d "${TMPDIR:-/tmp}/pickyrelay-gradle-home.XXXXXX")
 finished=0
 cleanup() {
   trap '' INT TERM
@@ -214,7 +214,7 @@ fi
 cat > "$work/every-platform.init.gradle.kts" <<'KTS'
 if (gradle.parent == null) {
     gradle.rootProject {
-        val aapt2Version = gradle.startParameter.projectProperties.getValue("pickrelay.aapt2")
+        val aapt2Version = gradle.startParameter.projectProperties.getValue("pickyrelay.aapt2")
         tasks.register("aapt2OfEveryPlatform") {
             val jars = configurations.detachedConfiguration(
                 *listOf("linux", "osx", "windows")
@@ -226,7 +226,7 @@ if (gradle.parent == null) {
     }
 }
 KTS
-if ! record --quiet --init-script "$work/every-platform.init.gradle.kts" "-Ppickrelay.aapt2=$aapt2" aapt2OfEveryPlatform; then
+if ! record --quiet --init-script "$work/every-platform.init.gradle.kts" "-Ppickyrelay.aapt2=$aapt2" aapt2OfEveryPlatform; then
   echo >&2
   echo "다른 운영체제의 aapt2를 받지 못했습니다. 인터넷이 되는지 보고 다시 실행해 주세요." >&2
   exit 1
