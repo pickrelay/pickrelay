@@ -107,8 +107,8 @@
 - 문자를 기부하는 화면과, 문자의 보낸 번호를 나라마다 어디까지 받을지([contribution.md](contribution.md) §2-1 · §8).
 - 처리방침(화면 51)에 '고른 것과 함께 가는 것'(레시피 이름 · 시각 · 보낸 번호나 앱 이름)을 적을지 — [signing.md](signing.md) §5.
 - `confidence`의 값(`high` · `low`)은 이번에 뜻을 붙인 것이다 — 규칙을 실제 글로 확인했으면 `high`, 초안이면 `low`.
-- `brands/default/brand.json`의 물어볼 메일(`about.email`)은 아직 예시 값이고, 처리방침 주소(`about.privacyUrl`)는 비어 있다 — 메일 계정을 만들고 처리방침을 홈페이지에 올리면 채운다
-  (어떤 메일을 쓸지는 2026-12-25에 정했다 — `docs/구상.md` §11의 15). 저장소 주소 셋(`sourceUrl` · `issuesUrl` · `updatesUrl`)은 넣었다(2026-12-23).
+- `brands/default/brand.json`의 처리방침 주소(`about.privacyUrl`)는 비어 있다 — 처리방침을 홈페이지에 올리면 채운다.
+  물어볼 메일(`about.email`)은 넣었다(2026-12-26 — `docs/구상.md` §11의 15). 저장소 주소 셋(`sourceUrl` · `issuesUrl` · `updatesUrl`)은 넣었다(2026-12-23).
   같은 파일의 `recipes.listUrl`과 `recipes.publicKeys`는 비어 있다 — 목록을 둘 주소와 관리자 키가 생기면 채운다([list.md](list.md) §5).
   `give`의 세 칸은 채웠다(2026-12-24) — 저장소 · 익명 중계의 주소 · 프로젝트 봇의 Client ID. 그래서 공식 앱에는 기부하는 줄이 나온다.
   앱을 내놓은 뒤에는 중계의 주소와 Client ID를 바꾸지 않는다 — 이미 깔린 앱은 옛 값으로 보낸다.
