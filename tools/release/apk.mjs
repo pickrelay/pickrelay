@@ -6,6 +6,8 @@
 //   node tools/release/apk.mjs unsigned <apk>             fails when the file carries a signature of any kind
 //   node tools/release/apk.mjs same <unsigned> <signed>   fails unless the signed file is the unsigned one with a
 //                                                         signature put in, and not a byte else changed
+//   node tools/release/apk.mjs bundle <unsigned> <signed>  fails unless the signed bundle holds the files of the
+//                                                         unsigned one, each as it was, and one signature
 //   node tools/release/apk.mjs digest <file> …            prints SHA-256, size and name of each file
 //
 // `same` is how anybody checks a published app against the code: build the unsigned file from the same commit
@@ -19,13 +21,22 @@
 // file is the unsigned one when cutting the zeros and the block out and setting that one number back gives the
 // same bytes. (It is what F-Droid's apksigcopier does the other way round: it puts the zeros and the block of the
 // published app into the file F-Droid built, and the signature holds only when every other byte is the same.)
+//
+// The Play edition goes to Google Play as a bundle (AAB), and a bundle is signed the oldest way, the JAR way: the
+// signing tool (jarsigner) writes the ZIP file anew and adds three files to it. The bytes of a signed bundle are
+// therefore never those of the unsigned one, and `bundle` compares what the two hold instead: the same names, and
+// under each name the same bytes once unpacked. (Nobody compares a published Play app this way. Google makes the
+// APKs out of the bundle and signs them again. It is what tools/sign-play-bundle.sh asks before it hands a bundle
+// out: that what goes to Google is what the build made.)
 
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { inflateRawSync } from 'node:zlib'
 
 const END_RECORD = 0x06054b50
 const LISTED_FILE = 0x02014b50
+const PACKED_FILE = 0x04034b50
 const MAGIC = Buffer.from('APK Sig Block 42', 'latin1')
 
 const V2 = 0x7109871a
@@ -42,13 +53,16 @@ const KNOWN = new Map([
 
 /** The files a signature of the oldest kind (v1, the JAR way) adds to the packed ones. */
 const V1_FILE = /^META-INF\/[^/]+\.(?:SF|RSA|DSA|EC)$/i
+/** The list of every file's digest that such a signature signs. A file may have one without being signed. */
+const V1_LIST = 'META-INF/MANIFEST.MF'
 
 const nameOf = (id) => KNOWN.get(id) ?? `0x${id.toString(16).padStart(8, '0')}`
 
 /**
  * Where the parts of a ZIP file are: the list of files (offset, up to end), the end record (from end), the names in
- * the list, and the signature block before the list when there is one (start, the ids of what it holds, and whether
- * its filler is blank). Throws when the bytes are not a ZIP file this tool can read.
+ * the list (and, as listed, where in the list each name stands), and the signature block before the list when there
+ * is one (start, the ids of what it holds, and whether its filler is blank). Throws when the bytes are not a ZIP
+ * file this tool can read.
  */
 export function layout(bytes) {
   let end = -1
@@ -70,17 +84,52 @@ export function layout(bytes) {
   }
   if (offset + size !== end) throw new Error('the list of files does not end where the end record begins')
 
-  const names = []
+  const listed = []
   let at = offset
   for (let n = 0; n < count; n++) {
     if (at + 46 > end || bytes.readUInt32LE(at) !== LISTED_FILE) throw new Error('the list of files is damaged')
     const length = 46 + bytes.readUInt16LE(at + 28) + bytes.readUInt16LE(at + 30) + bytes.readUInt16LE(at + 32)
     if (at + length > end) throw new Error('the list of files is damaged')
-    names.push(bytes.toString('utf8', at + 46, at + 46 + bytes.readUInt16LE(at + 28)))
+    listed.push({ name: bytes.toString('utf8', at + 46, at + 46 + bytes.readUInt16LE(at + 28)), at })
     at += length
   }
   if (at !== end) throw new Error('the list of files holds more than the files it counts')
-  return { offset, end, names, block: blockBefore(bytes, offset) }
+  return { offset, end, names: listed.map((file) => file.name), listed, block: blockBefore(bytes, offset) }
+}
+
+/** The bytes of one listed file as they were before it was packed. Throws when this tool cannot get at them. */
+function unpacked(bytes, { name, at }) {
+  const how = bytes.readUInt16LE(at + 10)
+  const packed = bytes.readUInt32LE(at + 20)
+  const size = bytes.readUInt32LE(at + 24)
+  const place = bytes.readUInt32LE(at + 42)
+  if (bytes.readUInt16LE(at + 8) & 1) throw new Error(`a file locked with a password: ${name}`)
+  if (packed === 0xffffffff || size === 0xffffffff || place === 0xffffffff) {
+    throw new Error(`a ZIP64 file: bigger than a bundle this tool reads (${name})`)
+  }
+  if (place + 30 > bytes.length || bytes.readUInt32LE(place) !== PACKED_FILE) {
+    throw new Error(`a packed file is not where the list of files says: ${name}`)
+  }
+  const start = place + 30 + bytes.readUInt16LE(place + 26) + bytes.readUInt16LE(place + 28)
+  if (start + packed > bytes.length) throw new Error(`a packed file is cut short: ${name}`)
+  const data = bytes.subarray(start, start + packed)
+  // Kept as it is, or made smaller the one way ZIP files are (deflate).
+  if (how === 0 && packed === size) return data
+  if (how === 8) {
+    const whole = inflateRawSync(data, { maxOutputLength: Math.max(size, 1) })
+    if (whole.length === size) return whole
+  }
+  throw new Error(`a file packed in a way this tool does not read: ${name}`)
+}
+
+/** What a ZIP file holds, by name: the SHA-256 of each file's bytes once unpacked. Throws when a name comes twice. */
+function held(bytes, zip, skip) {
+  const digests = new Map()
+  for (const file of zip.listed) {
+    if (digests.has(file.name)) throw new Error(`the list of files holds a name twice: ${file.name}`)
+    digests.set(file.name, skip(file.name) ? null : createHash('sha256').update(unpacked(bytes, file)).digest('hex'))
+  }
+  return digests
 }
 
 /** The signature block that ends where the list of files begins, or null. */
@@ -161,6 +210,43 @@ export function same(plain, signed) {
   return null
 }
 
+/**
+ * Why the bundle `signed` is not the bundle `plain` with one signature of the JAR kind put in, or null when it is
+ * exactly that: every file of the unsigned bundle under the same name with the same bytes once unpacked, and beside
+ * them nothing but the three files of one signature (the list of digests, its signed copy, and the signature).
+ *
+ * The list of digests (META-INF/MANIFEST.MF) is not compared: the signing tool writes it, or writes more into the
+ * one that was there. That it and the signature are right is for the signing tool to tell (jarsigner -verify).
+ */
+export function bundle(plain, signed) {
+  const from = layout(plain)
+  const already = whySigned(from)
+  if (already) return `the first file is not unsigned: ${already}`
+  const to = layout(signed)
+  if (to.block) return 'the second file holds a signature block: that is how an app (APK) is signed, not a bundle'
+  const added = to.names.filter((name) => V1_FILE.test(name))
+  if (added.length === 0) return 'the second file is not signed'
+  // One key leaves two files that differ in their ending only: what it signed (.SF) and the signature itself.
+  const stems = new Set(added.map((name) => name.slice(0, name.lastIndexOf('.'))))
+  if (added.length !== 2 || stems.size !== 1 || added.filter((name) => /\.SF$/i.test(name)).length !== 1) {
+    return `the second file is not signed with one key: ${added.join(', ')}`
+  }
+  if (!to.names.includes(V1_LIST)) return `the second file has a signature but no list of digests (${V1_LIST})`
+
+  const before = held(plain, from, (name) => name === V1_LIST)
+  const after = held(signed, to, (name) => name === V1_LIST || V1_FILE.test(name))
+  before.delete(V1_LIST)
+  for (const name of [V1_LIST, ...added]) after.delete(name)
+  for (const [name, digest] of before) {
+    if (!after.has(name)) return `a file is gone: ${name}`
+    if (after.get(name) !== digest) return `a file differs: ${name}`
+  }
+  for (const name of after.keys()) {
+    if (!before.has(name)) return `a file was added: ${name}`
+  }
+  return null
+}
+
 /** The line `digest` prints for a file: SHA-256, size in bytes, the name as it was given. */
 export function digestLine(name, bytes) {
   return `${createHash('sha256').update(bytes).digest('hex')}  ${bytes.length}  ${name}`
@@ -168,6 +254,7 @@ export function digestLine(name, bytes) {
 
 const USAGE = `usage: apk.mjs unsigned <apk>
        apk.mjs same <unsigned apk> <signed apk>
+       apk.mjs bundle <unsigned bundle> <signed bundle>
        apk.mjs digest <file> …
 `
 
@@ -186,6 +273,18 @@ export function main(args, out = process.stdout, err = process.stderr) {
       const why = same(readFileSync(files[0]), signed)
       if (why === null) {
         out.write(`same: ${signatures(signed).join(', ')}\n`)
+        return 0
+      }
+      err.write(`not the same: ${why}\n`)
+      return 1
+    }
+    if (command === 'bundle' && files.length === 2) {
+      const signed = readFileSync(files[1])
+      const why = bundle(readFileSync(files[0]), signed)
+      if (why === null) {
+        const names = layout(signed).names
+        const put = names.filter((name) => name === V1_LIST || V1_FILE.test(name))
+        out.write(`same: ${names.length - put.length} files, and ${put.join(', ')}\n`)
         return 0
       }
       err.write(`not the same: ${why}\n`)

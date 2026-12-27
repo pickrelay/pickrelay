@@ -1,5 +1,6 @@
-// The three commands of a release (tools/build-release.sh, tools/new-app-key.sh, tools/sign-release.sh), as far as
-// they can be tried without an Android SDK, a key or a build: what they refuse, and what they never do.
+// The four commands of a release (tools/build-release.sh, tools/new-app-key.sh, tools/sign-release.sh,
+// tools/sign-play-bundle.sh), as far as they can be tried without an Android SDK, a key or a build: what they
+// refuse, and what they never do.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs'
@@ -24,6 +25,10 @@ const commands = (path) =>
     .filter((line) => line.trim() !== '' && !/^\s*(#|\/\/)/.test(line))
     .join('\n')
 
+/** The two that sign: the app people install themselves, and the bundle that goes to Google Play. */
+const SIGNING = ['sign-release.sh', 'sign-play-bundle.sh']
+const ALL = ['build-release.sh', 'new-app-key.sh', ...SIGNING]
+
 function withFolder(body) {
   const folder = mkdtempSync(join(tmpdir(), 'pickyrelay-release-'))
   try {
@@ -38,11 +43,13 @@ test('a key that lies inside the repository is refused, and a folder inside it g
     symlinkSync(TOOLS, join(folder, 'usb'))
 
     // To sign with: any file of the repository, named as it is or through a folder that only points there.
-    for (const key of [join(TOOLS, 'sign-release.sh'), join(ROOT, '.gitignore'), join(folder, 'usb', 'sign-release.sh')]) {
-      const { status, stdout, stderr } = run('sign-release.sh', key)
-      assert.equal(status, 2, key)
-      assert.equal(stdout, '', key)
-      assert.match(stderr, /^키 파일이 저장소 폴더 안에 있습니다: /, key)
+    for (const tool of SIGNING) {
+      for (const key of [join(TOOLS, 'sign-release.sh'), join(ROOT, '.gitignore'), join(folder, 'usb', 'sign-release.sh')]) {
+        const { status, stdout, stderr } = run(tool, key)
+        assert.equal(status, 2, `${tool} ${key}`)
+        assert.equal(stdout, '', `${tool} ${key}`)
+        assert.match(stderr, /^키 파일이 저장소 폴더 안에 있습니다: /, `${tool} ${key}`)
+      }
     }
     // To make a key in.
     for (const place of [ROOT, TOOLS, join(ROOT, 'docs'), join(folder, 'usb')]) {
@@ -59,11 +66,13 @@ test('a tool that is told nothing, or something that is not there, says so and d
   withFolder((folder) => {
     const missing = join(folder, 'not-there')
 
-    for (const args of [[], [missing, 'more']]) {
-      assert.deepEqual(run('sign-release.sh', ...args), { status: 2, stdout: '', stderr: '쓰는 법: tools/sign-release.sh <키 파일>\n' })
+    for (const tool of SIGNING) {
+      for (const args of [[], [missing, 'more']]) {
+        assert.deepEqual(run(tool, ...args), { status: 2, stdout: '', stderr: `쓰는 법: tools/${tool} <키 파일>\n` })
+      }
+      assert.equal(run(tool, missing).status, 2, tool)
+      assert.match(run(tool, missing).stderr, /^키 파일이 없습니다: /, tool)
     }
-    assert.equal(run('sign-release.sh', missing).status, 2)
-    assert.match(run('sign-release.sh', missing).stderr, /^키 파일이 없습니다: /)
 
     for (const args of [[], [folder, 'PickyRelay', 'more']]) {
       assert.deepEqual(run('new-app-key.sh', ...args), {
@@ -94,11 +103,13 @@ test('a tool that is told nothing, or something that is not there, says so and d
 test('a password typed at a terminal is not shown: what asks for it writes straight to the terminal', () => {
   // Java hides what is typed only when it can write to the terminal itself. A program whose output is piped on, kept
   // in a variable or sent to a file shows the password as it is typed (seen with keytool, 2026-12-25).
-  const asking = { 'new-app-key.sh': /-keystore /, 'sign-release.sh': /"\$apksigner" "\$@"/ }
+  const asking = { 'new-app-key.sh': /-keystore /, 'sign-release.sh': /"\$apksigner" "\$@"/, 'sign-play-bundle.sh': /"\$jarsigner" "\$@"/ }
   for (const [name, asks] of Object.entries(asking)) {
     const lines = commands(`tools/${name}`).split('\n').filter((line) => asks.test(line))
     assert.ok(lines.length > 0, name)
     for (const line of lines) assert.doesNotMatch(line, /\||\$\(|`|(^|[^2])>/, line)
+    // jarsigner writes its question where errors go. Sent elsewhere, nobody would see that it is asking.
+    if (name === 'sign-play-bundle.sh') for (const line of lines) assert.doesNotMatch(line, />/, line)
     // And a person who sends the output of the tool elsewhere is stopped before anything asks.
     const code = commands(`tools/${name}`)
     const guard = code.indexOf('if [ -t 0 ] && [ ! -t 1 ]; then')
@@ -110,7 +121,7 @@ test('no password and no key passes through a script or through the build', () =
   // The programs that use the key ask for its password themselves. A script that read it, or handed one over as an
   // option, would leave it where others can read it: in the list of running programs, in a history, in a log.
   const handed = /-storepass|-keypass|--ks-pass|--key-pass|--pass-encoding|\bread\b|\bstty\b/
-  for (const name of ['build-release.sh', 'new-app-key.sh', 'sign-release.sh']) {
+  for (const name of ALL) {
     assert.doesNotMatch(commands(`tools/${name}`), handed, name)
   }
   // The build makes unsigned files and knows of no key; signing is a step of its own, after it.
@@ -125,8 +136,24 @@ test('no password and no key passes through a script or through the build', () =
   assert.deepEqual([...places].sort((a, b) => a - b), places)
   // Only the kinds of signature that put no file into the app, so that it can be compared with what anybody builds.
   assert.match(sign, /--v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false/)
-  // Neither sends anything anywhere.
-  for (const name of ['build-release.sh', 'new-app-key.sh', 'sign-release.sh']) {
+  // The bundle for Google Play likewise: it is the file the build made, signed, with the same files in it, and it
+  // verifies. A bundle that is not all of that is not left where it could be taken for one to upload.
+  const play = commands('tools/sign-play-bundle.sh')
+  const steps = [
+    'apk.mjs unsigned "$unsigned"',
+    '"$jarsigner" "$@" -signedjar "$signed" "$unsigned" "$alias"',
+    'apk.mjs bundle "$unsigned" "$signed"',
+    '-verify "$signed"',
+    'finished=1',
+  ]
+  const stand = steps.map((step) => play.indexOf(step))
+  assert.ok(stand.every((place) => place >= 0), JSON.stringify(stand))
+  assert.deepEqual([...stand].sort((a, b) => a - b), stand)
+  assert.match(play, /trap '\[ "\$finished" = 1 \] \|\| rm -f "\$signed"' EXIT/)
+  // The digests Google Play takes; the oldest ones (SHA-1) it turns away.
+  assert.match(play, /-sigalg SHA256withRSA -digestalg SHA-256/)
+  // None of them sends anything anywhere.
+  for (const name of ALL) {
     assert.doesNotMatch(commands(`tools/${name}`), /\b(curl|wget|gh|scp|rsync|git push)\b/, name)
   }
 })

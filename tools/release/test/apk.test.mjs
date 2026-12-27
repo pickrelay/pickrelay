@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { digestLine, layout, main, same, signatures, unsigned } from '../apk.mjs'
+import { deflateRawSync } from 'node:zlib'
+import { bundle, digestLine, layout, main, same, signatures, unsigned } from '../apk.mjs'
 
 const TOOL = fileURLToPath(new URL('../apk.mjs', import.meta.url))
 
@@ -17,27 +18,33 @@ const PADDING = 0x42726577
 /** What the Android build tools put beside the signatures unless told not to: the list of libraries, locked. */
 const DEPENDENCIES = 0x504b4453
 
-/** A ZIP file as the build makes it: every file kept as it is, no signature. The check sums are left empty. */
+/**
+ * A ZIP file as the build makes it: no signature, and every file kept as it is unless `how` says 8 (made smaller the
+ * way ZIP files are) or names a way nobody reads. The check sums are left empty.
+ */
 function zip(files, { comment = '' } = {}) {
   const packed = []
   const listed = []
   let at = 0
-  for (const { name, data = '', extra = 0 } of files) {
+  for (const { name, data = '', extra = 0, how = 0 } of files) {
     const nameBytes = Buffer.from(name, 'utf8')
-    const body = Buffer.from(data, 'utf8')
+    const whole = Buffer.from(data, 'utf8')
+    const body = how === 8 ? deflateRawSync(whole) : whole
     const header = Buffer.alloc(30)
     header.writeUInt32LE(0x04034b50, 0)
     header.writeUInt16LE(20, 4)
+    header.writeUInt16LE(how, 8)
     header.writeUInt32LE(body.length, 18)
-    header.writeUInt32LE(body.length, 22)
+    header.writeUInt32LE(whole.length, 22)
     header.writeUInt16LE(nameBytes.length, 26)
     header.writeUInt16LE(extra, 28)
     const entry = Buffer.alloc(46)
     entry.writeUInt32LE(0x02014b50, 0)
     entry.writeUInt16LE(20, 4)
     entry.writeUInt16LE(20, 6)
+    entry.writeUInt16LE(how, 10)
     entry.writeUInt32LE(body.length, 20)
-    entry.writeUInt32LE(body.length, 24)
+    entry.writeUInt32LE(whole.length, 24)
     entry.writeUInt16LE(nameBytes.length, 28)
     entry.writeUInt32LE(at, 42)
     packed.push(header, nameBytes, Buffer.alloc(extra), body)
@@ -211,11 +218,128 @@ test('bytes that are no APK are refused and never called the same', () => {
   assert.throws(() => layout(big), /ZIP64/)
 })
 
+/** What a bundle holds: its settings, and the app in parts. */
+const PARTS = [
+  { name: 'BundleConfig.pb', data: 'the settings of the bundle' },
+  { name: 'base/manifest/AndroidManifest.xml', data: '<manifest/>' },
+  { name: 'base/dex/classes.dex', data: 'dex\n035\0 the code of the app, the code of the app, the code of the app' },
+  { name: 'base/lib/arm64-v8a/libpath.so', data: 'ELF' },
+  { name: 'base/root/META-INF/androidx.core_core.version', data: '1.0.0' },
+]
+const parts = zip(PARTS)
+
+/** The three files one signature of the JAR kind adds, under the name the key goes by. */
+const proof = (as = 'APP', kind = 'RSA') => [
+  { name: 'META-INF/MANIFEST.MF', data: 'Manifest-Version: 1.0\n' },
+  { name: `META-INF/${as}.SF`, data: 'Signature-Version: 1.0\n' },
+  { name: `META-INF/${as}.${kind}`, data: 'the signature' },
+]
+
+/** The bundle as jarsigner leaves it: written anew, the signature first and every file made smaller. */
+const signedParts = (files = PARTS, added = proof()) => zip([...added, ...files.map((file) => ({ ...file, how: 8 }))])
+
+test('a signed bundle is the unsigned one when it holds the same files and one signature beside them', () => {
+  assert.equal(bundle(parts, signedParts()), null)
+  // In whatever order, and however each file is packed on either side.
+  assert.equal(bundle(parts, zip([...[...PARTS].reverse(), ...proof()])), null)
+  assert.equal(bundle(zip(PARTS.map((file) => ({ ...file, how: 8 }))), zip([...proof('UPLOAD', 'EC'), ...PARTS])), null)
+  // A bundle that came with a list of digests of its own: the signing tool writes into that list, so it is not compared.
+  const listed = zip([{ name: 'META-INF/MANIFEST.MF', data: 'Manifest-Version: 1.0\nCreated-By: the build\n' }, ...PARTS])
+  assert.equal(unsigned(listed), null)
+  assert.equal(bundle(listed, signedParts()), null)
+  // A file with nothing in it, and a bundle with no file at all.
+  const hollow = [...PARTS, { name: 'base/assets/empty' }]
+  assert.equal(bundle(zip(hollow), signedParts(hollow)), null)
+  assert.equal(bundle(zip([]), signedParts([])), null)
+})
+
+test('a file gone, added or changed in a signed bundle is told, and which', () => {
+  assert.equal(bundle(parts, signedParts(PARTS.slice(1))), 'a file is gone: BundleConfig.pb')
+  assert.equal(bundle(parts, signedParts([...PARTS, { name: 'base/assets/more', data: 'x' }])), 'a file was added: base/assets/more')
+  // One letter inside a file, packed or not.
+  const changed = PARTS.map((file) => (file.name.endsWith('.dex') ? { ...file, data: file.data.replace('035', '036') } : file))
+  assert.equal(bundle(parts, signedParts(changed)), 'a file differs: base/dex/classes.dex')
+  assert.equal(bundle(parts, zip([...proof(), ...changed])), 'a file differs: base/dex/classes.dex')
+  // The same bytes under another name are another file.
+  const renamed = PARTS.map((file) => (file.name.endsWith('.so') ? { ...file, name: 'base/lib/x86_64/libpath.so' } : file))
+  assert.equal(bundle(parts, signedParts(renamed)), 'a file is gone: base/lib/arm64-v8a/libpath.so')
+  // What is named like a signature but lies elsewhere is a file like any other.
+  const elsewhere = { name: 'base/root/META-INF/APP.RSA', data: 'x' }
+  assert.equal(bundle(parts, signedParts([...PARTS, elsewhere])), 'a file was added: base/root/META-INF/APP.RSA')
+})
+
+test('a bundle that is not signed the one way bundles are is not taken', () => {
+  assert.equal(bundle(parts, parts), 'the second file is not signed')
+  assert.equal(
+    bundle(signedParts(), signedParts()),
+    'the first file is not unsigned: it holds signature files: META-INF/APP.SF, META-INF/APP.RSA',
+  )
+  // Two keys, or the two files of two different ones.
+  assert.equal(
+    bundle(parts, signedParts(PARTS, [...proof(), ...proof('OTHER').slice(1)])),
+    'the second file is not signed with one key: META-INF/APP.SF, META-INF/APP.RSA, META-INF/OTHER.SF, META-INF/OTHER.RSA',
+  )
+  assert.equal(
+    bundle(parts, signedParts(PARTS, [proof()[0], proof()[1], proof('OTHER')[2]])),
+    'the second file is not signed with one key: META-INF/APP.SF, META-INF/OTHER.RSA',
+  )
+  assert.equal(
+    bundle(parts, signedParts(PARTS, proof().slice(1))),
+    'the second file has a signature but no list of digests (META-INF/MANIFEST.MF)',
+  )
+  // Signed the way an app is. Google Play takes no such bundle.
+  assert.equal(
+    bundle(parts, sign(parts)),
+    'the second file holds a signature block: that is how an app (APK) is signed, not a bundle',
+  )
+})
+
+test('a bundle this tool cannot unpack is never called the same', () => {
+  // The same name twice: which of the two is meant is anybody's guess.
+  assert.throws(() => bundle(parts, signedParts([...PARTS, PARTS[0]])), /holds a name twice: BundleConfig\.pb/)
+  // Packed a way that is neither of the two.
+  const odd = zip([...proof(), ...PARTS.map((file) => ({ ...file, how: 99 }))])
+  assert.throws(() => bundle(parts, odd), /packed in a way this tool does not read: BundleConfig\.pb/)
+
+  const signed = signedParts()
+  const listed = layout(signed).listed.find((file) => file.name === 'BundleConfig.pb')
+  // The list of files points to where no packed file begins.
+  const lost = Buffer.from(signed)
+  lost.writeUInt32LE(1, listed.at + 42)
+  assert.throws(() => bundle(parts, lost), /is not where the list of files says: BundleConfig\.pb/)
+  // Or past the end of the file.
+  const far = Buffer.from(signed)
+  far.writeUInt32LE(far.length, listed.at + 42)
+  assert.throws(() => bundle(parts, far), /is not where the list of files says: BundleConfig\.pb/)
+  // It says the file is longer than what is there.
+  const long = Buffer.from(signed)
+  long.writeUInt32LE(long.length, listed.at + 20)
+  assert.throws(() => bundle(parts, long), /is cut short: BundleConfig\.pb/)
+  // It says the file unpacks to another size than it does: bigger, and smaller.
+  for (const by of [1, -1]) {
+    const sized = Buffer.from(signed)
+    sized.writeUInt32LE(sized.readUInt32LE(listed.at + 24) + by, listed.at + 24)
+    assert.throws(() => bundle(parts, sized))
+  }
+  // Locked with a password.
+  const locked = Buffer.from(signed)
+  locked.writeUInt16LE(1, listed.at + 8)
+  assert.throws(() => bundle(parts, locked), /locked with a password: BundleConfig\.pb/)
+})
+
 test('the commands answer with their exit code: yes, no, could not tell', () => {
   const folder = mkdtempSync(join(tmpdir(), 'pickyrelay-apk-'))
   try {
     const paths = {}
-    const files = { plain, signed: sign(plain), moved: sign(zip(FILES.map((file) => ({ ...file, extra: 8 })))), text: Buffer.from('hello\n') }
+    const files = {
+      plain,
+      signed: sign(plain),
+      moved: sign(zip(FILES.map((file) => ({ ...file, extra: 8 })))),
+      text: Buffer.from('hello\n'),
+      parts,
+      signedParts: signedParts(),
+      fewerParts: signedParts(PARTS.slice(1)),
+    }
     for (const [name, bytes] of Object.entries(files)) {
       paths[name] = join(folder, name)
       writeFileSync(paths[name], bytes)
@@ -233,10 +357,19 @@ test('the commands answer with their exit code: yes, no, could not tell', () => 
     assert.equal(no.stdout, '')
     assert.match(no.stderr, /^not the same: the packed files differ: /)
 
+    // A bundle: the same files, and the three of one signature.
+    assert.deepEqual(run('bundle', paths.parts, paths.signedParts), {
+      status: 0,
+      stdout: 'same: 5 files, and META-INF/MANIFEST.MF, META-INF/APP.SF, META-INF/APP.RSA\n',
+      stderr: '',
+    })
+    assert.deepEqual(run('bundle', paths.parts, paths.fewerParts), { status: 1, stdout: '', stderr: 'not the same: a file is gone: BundleConfig.pb\n' })
+    assert.deepEqual(run('bundle', paths.parts, paths.text), { status: 2, stdout: '', stderr: 'not a ZIP file: it has no end record\n' })
+
     // What cannot be read is neither yes nor no.
     assert.deepEqual(run('same', paths.plain, paths.text), { status: 2, stdout: '', stderr: 'not a ZIP file: it has no end record\n' })
     assert.equal(run('unsigned', join(folder, 'missing')).status, 2)
-    for (const args of [[], ['same', paths.plain], ['unsigned'], ['digest'], ['sign', paths.plain]]) {
+    for (const args of [[], ['same', paths.plain], ['bundle', paths.parts], ['unsigned'], ['digest'], ['sign', paths.plain]]) {
       const wrong = run(...args)
       assert.equal(wrong.status, 2, args.join(' '))
       assert.match(wrong.stderr, /^usage: apk\.mjs unsigned <apk>\n/)
