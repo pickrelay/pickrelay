@@ -1,5 +1,6 @@
 package io.github.pickyrelay.app
 
+import androidx.compose.runtime.saveable.SaverScope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -59,5 +60,25 @@ class NavigatorTest {
         nav.go(Route.RecipeUpdate)
         nav.backToHome { it.copy(state = HomeState.Normal) }
         assertTrue(nav.top.id != before)
+    }
+
+    @Test
+    fun afterARebuildANewScreenGetsANumberNoScreenHadBefore() {
+        // With the number of a screen that was left, it would begin with what that screen remembered.
+        val nav = Navigator(Route.Settings)
+        nav.go(Route.About)
+        nav.go(Route.Privacy)
+        val left = nav.top.id
+        nav.back()
+
+        val rebuilt = rebuilt(nav)
+        assertEquals(nav.routes, rebuilt.routes)
+        rebuilt.go(Route.Privacy)
+        assertTrue(rebuilt.top.id != left)
+    }
+
+    /** The pile as it is after Android built everything anew (the phone was turned, or the language changed). */
+    private fun rebuilt(nav: Navigator): Navigator = with(Navigator.Saver) {
+        restore(SaverScope { true }.save(nav)!!)!!
     }
 }

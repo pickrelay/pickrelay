@@ -3,9 +3,11 @@ package io.github.pickyrelay.app
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -66,6 +68,7 @@ enum class MyRecipesView { List, Add, Country, New, Edit }
 class Navigator private constructor(entries: List<Entry>, private var nextId: Int) {
     constructor(start: Route) : this(listOf(Entry(0, start)), 1)
 
+    /** @param id the screen's own number: no screen opened later gets it, also not after this one was left */
     data class Entry(val id: Int, val route: Route) : Serializable
 
     private val entries = mutableStateListOf<Entry>().apply { addAll(entries) }
@@ -73,6 +76,7 @@ class Navigator private constructor(entries: List<Entry>, private var nextId: In
     val top: Entry get() = entries.last()
     val size: Int get() = entries.size
     val routes: List<Route> get() = entries.map { it.route }
+    val ids: List<Int> get() = entries.map { it.id }
 
     fun go(route: Route) {
         entries.add(Entry(nextId++, route))
@@ -118,13 +122,17 @@ class Navigator private constructor(entries: List<Entry>, private var nextId: In
     }
 
     companion object {
-        /** Keeps the pile when Android rebuilds the screen (rotation, language, dark mode) or restores the app. */
+        /**
+         * Keeps the pile when Android rebuilds the screen (rotation, language, dark mode) or restores the app.
+         * The next number is kept with it. Counted anew from the pile, it could be the number of a screen that
+         * was left, and the screen opened next would begin with what that one remembered.
+         */
         val Saver: Saver<Navigator, Any> = Saver(
-            save = { ArrayList<Any>(it.entries) },
+            save = { arrayListOf<Any>(ArrayList(it.entries), it.nextId) },
             restore = { saved ->
+                val list = saved as List<*>
                 @Suppress("UNCHECKED_CAST")
-                val list = saved as ArrayList<Entry>
-                Navigator(list, (list.maxOfOrNull { it.id } ?: 0) + 1)
+                Navigator(list[0] as List<Entry>, list[1] as Int)
             },
         )
     }
@@ -135,10 +143,17 @@ fun rememberNavigator(start: Route): Navigator = rememberSaveable(saver = Naviga
 
 val LocalNav = staticCompositionLocalOf<Navigator> { error("No Navigator") }
 
-/** Shows the screen on top and keeps what each screen below remembers. */
+/**
+ * Shows the screen on top and keeps what each screen below remembers. A screen that left the pile does not come
+ * back (one opened later is a new screen), so what it remembered is dropped with it.
+ */
 @Composable
 fun NavHost(navigator: Navigator, screen: @Composable (Route) -> Unit) {
     val holder = rememberSaveableStateHolder()
+    // The screens that were on the pile the last time it was shown. The list is kept through a rebuild, so that a
+    // screen that left just before one is still dropped after it. It is asked for up here, before a screen is
+    // shown: below, Compose gives it another name after the screen on top changed, and it is not found again.
+    val before = rememberSaveable(saver = Ids) { mutableListOf() }
     BackHandler(enabled = navigator.size > 1) { navigator.back() }
     CompositionLocalProvider(LocalNav provides navigator) {
         val entry = navigator.top
@@ -146,4 +161,13 @@ fun NavHost(navigator: Navigator, screen: @Composable (Route) -> Unit) {
             screen(entry.route)
         }
     }
+    val onPile = navigator.ids
+    SideEffect {
+        before.filterNot { it in onPile }.forEach(holder::removeState)
+        before.clear()
+        before.addAll(onPile)
+    }
 }
+
+/** Hands Android a copy of the list, and takes a copy back: the one in use goes on changing. */
+private val Ids = listSaver<MutableList<Int>, Int>(save = { it.toList() }, restore = { it.toMutableList() })
