@@ -302,16 +302,12 @@ test('the sitemap names each page of the policy with the same policy in the othe
   }
 })
 
-test('the addresses the app is given for its policy are these pages', (t) => {
+test('the addresses the app is given for its policy are these pages', () => {
   // brands/default/brand.json: about.privacyUrl is for the app from GitHub and F-Droid, about.privacyUrlPlay for the
   // one from Google Play; each names an address for every language ("default": a language without a page of its own).
+  // The pages are published and the app opens them, so an app that is given no address fails here as well.
   const about = brand.about ?? {}
   const given = { direct: about.privacyUrl ?? null, play: about.privacyUrlPlay ?? null }
-  if (given.direct === null && given.play === null) {
-    // until the pages are published the app is given no address, and its policy screen shows no button
-    t.skip('brand.json names no address for the policy yet')
-    return
-  }
   for (const edition of ['direct', 'play']) {
     // (a brand that names one address for both apps would send readers of the Play app to the policy of the other one)
     const expected = Object.fromEntries(

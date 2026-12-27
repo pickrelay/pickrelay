@@ -17,7 +17,8 @@
     "sourceUrl": "https://github.com/pickrelay/pickrelay",
     "issuesUrl": "https://github.com/pickrelay/pickrelay/issues",
     "updatesUrl": "https://github.com/pickrelay/pickrelay/releases",
-    "privacyUrl": null,
+    "privacyUrl": { "default": "https://pickyrelay.com/privacy/", "ko": "https://pickyrelay.com/ko/privacy/" },
+    "privacyUrlPlay": { "default": "https://pickyrelay.com/privacy/play/", "ko": "https://pickyrelay.com/ko/privacy/play/" },
     "email": "help@pickyrelay.com"
   }
 }
