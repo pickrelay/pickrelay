@@ -157,7 +157,9 @@ class AboutScreensTest {
         until { shown(word(R.string.about_latest)) }
         sees(word(R.string.about_checked).replace("{when}", Times.passed(0, 0, Locale.KOREAN)))
         notShown(word(R.string.about_failed))
-        assertTrue(clickable(word(R.string.about_check)))
+        // The news is on the screen before the look is over (the list it brought is taken into use first),
+        // so the button comes back a moment later.
+        until { clickable(word(R.string.about_check)) }
         assertEquals(1, server.requestCount)
     }
 
