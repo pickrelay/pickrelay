@@ -8,7 +8,7 @@ import { sent } from '../../lib/day.mjs'
 const { page } = Astro.props
 const { lang, country } = page
 const t = texts[lang]
-const hours = fromAndroid[lang]
+const hours = country.hours ?? fromAndroid[lang]
 const rows = [
   [t.common_texts, t.common_senders],
   [t.common_notifications, t.common_apps],

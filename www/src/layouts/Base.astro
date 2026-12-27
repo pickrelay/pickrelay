@@ -33,6 +33,10 @@ const same = versions ?? {
   text: (one) => page.ui.pages[one.path],
 }
 const others = same.all.filter((other) => other.path !== page.path)
+// The language a page says it is written in. A country's page is written in its country's English or Korean
+// (en-GB): what it tells search engines (hreflang) is what it tells the browser. Any other page says its language.
+const listed = pages.find((one) => one.path === page.path)
+const written = listed ? listed.hreflang : page.lang
 // The privacy policy in the language of this page; on a page of the policy, that page itself.
 const policy = policyPages.find((one) => one.path === page.path) ?? policyFor(page.lang)
 
@@ -74,7 +78,7 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c')
 ---
 
 <!doctype html>
-<html lang={page.lang}>
+<html lang={written}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -126,7 +130,22 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c')
           )
         }
         {!plain && <a class="gh" href={REPO_URL}>GitHub</a>}
-        {others.map((other) => <a class="other" href={other.path} hreflang={other.hreflang}>{same.text(other)}</a>)}
+        {
+          // A country's page says which country it is for, and opens the list of the others: with three countries
+          // and more to come, one link each no longer fits a phone. It opens and closes without a script (details),
+          // like the questions further down. A page that is not a country's (the privacy policy) has one other
+          // language or two, and names them one by one.
+          versions ? (
+            others.map((other) => <a class="other" href={other.path} hreflang={other.hreflang}>{same.text(other)}</a>)
+          ) : (
+            <details class="lands">
+              <summary aria-label={`${page.ui.lands}: ${page.country.name[page.lang]}`}>{page.country.name[page.lang]}<Icon name="down" /></summary>
+              <ul>
+                {others.map((other) => <li><a href={other.path} hreflang={other.hreflang}>{same.text(other)}</a></li>)}
+              </ul>
+            </details>
+          )
+        }
       </header>
 
       <main id="main">

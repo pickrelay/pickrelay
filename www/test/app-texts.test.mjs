@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { address, filled, filledByPage, fromAndroid, strong, texts } from '../src/app-texts.mjs'
+import gb from '../src/countries/gb.mjs'
 import kr from '../src/countries/kr.mjs'
 import us from '../src/countries/us.mjs'
 import { came, sent } from '../src/lib/day.mjs'
@@ -64,19 +65,23 @@ test('no value is left unfilled, but the ones a page fills in itself', () => {
   }
 })
 
-test('the saved list in the phone is the sample list of its sentences', () => {
-  // the title and the two lines that count apps say the same numbers as the list of the country
-  const { saved } = us
-  assert.deepEqual(filled.saved_title, { n: saved.total })
-  assert.deepEqual(filled.saved_list, { n: saved.apps })
-  assert.deepEqual(filled.home_saved_sub, { n: saved.apps })
-  // the apps whose notifications are sent are the apps the home screen counts
-  assert.equal(saved.rows.filter((row) => row.on).length, filled.common_apps.n)
-  // most first, as the list says
-  const counts = saved.rows.map((row) => row.count)
-  assert.deepEqual(counts, [...counts].sort((a, b) => b - a))
-  assert.ok(counts.reduce((sum, count) => sum + count, 0) <= saved.total)
-})
+for (const country of [us, gb]) {
+  test(`${country.code}: the saved list in the phone is the sample list of its sentences`, () => {
+    // the title and the two lines that count apps say the same numbers as the list of the country
+    const { saved } = country
+    assert.deepEqual(filled.saved_title, { n: saved.total })
+    assert.deepEqual(filled.saved_list, { n: saved.apps })
+    assert.deepEqual(filled.home_saved_sub, { n: saved.apps })
+    // the apps whose notifications are sent are the apps the home screen counts
+    assert.equal(saved.rows.filter((row) => row.on).length, filled.common_apps.n)
+    // the app of the country's example is one of them
+    assert.ok(saved.rows.some((row) => row.on && row.name === country.sender), `${country.sender} is switched on`)
+    // most first, as the list says
+    const counts = saved.rows.map((row) => row.count)
+    assert.deepEqual(counts, [...counts].sort((a, b) => b - a))
+    assert.ok(counts.reduce((sum, count) => sum + count, 0) <= saved.total)
+  })
+}
 
 test('the numbers in the sentences are the sample day of the home screen', () => {
   assert.deepEqual(filled.home_today, { n: came, sent })
@@ -111,9 +116,22 @@ test('the United States: the sample alert in the phones is the sample alert of t
   assert.ok(samples.includes(`"${us.sample.heroLine}"`), `${us.sample.heroLine} is not in Samples.kt`)
 })
 
+test('the United Kingdom: the sample alert in the phones is the sample alert of the app', { todo: 'the app has no sample for the United Kingdom yet' }, () => {
+  assert.ok(samples.includes(`"${gb.sample.heroLine}"`), `${gb.sample.heroLine} is not in Samples.kt`)
+})
+
 test('what Android writes itself is there for every language', () => {
   assert.deepEqual(Object.keys(fromAndroid).sort(), Object.keys(texts).sort())
   for (const words of Object.values(fromAndroid)) {
     assert.deepEqual(Object.keys(words).sort(), ['midnight', 'noon', 'noonOnHome'])
   }
+})
+
+test('a country whose phones write the hours another way says how', () => {
+  // The hours under the chart follow the phone's clock (Times.hour in the app): a phone in the United Kingdom is
+  // set to 24 hours, so it writes 00:00 where one in the United States writes 12 AM.
+  assert.deepEqual(gb.hours, { midnight: '00:00', noon: '12:00', noonOnHome: false })
+  for (const country of [us, kr]) assert.equal(country.hours, undefined, `${country.code} writes the hours as its language does`)
+  const times = readFileSync(repo('app/src/main/kotlin/io/github/pickyrelay/ui/kit/Times.kt'), 'utf8')
+  assert.match(times, /twentyFour -> format\("Hm", at, locale, zone\)/, 'Times.hour no longer writes a 24-hour clock as hours and minutes')
 })

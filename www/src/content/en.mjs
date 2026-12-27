@@ -16,8 +16,9 @@ import { LINKS, MIN_ANDROID, REPO_URL, STATUS_URL } from '../site.mjs'
 export default {
   path: '/',
   country: us,
+  // the language of the app's words in the phones; the page itself is written in American English (hreflang)
   lang: 'en',
-  hreflang: 'en',
+  hreflang: 'en-US',
   ogLocale: 'en_US',
   appName: 'PickyRelay',
   image: { src: '/og.png', alt: 'PickyRelay. Your bank alerts, straight to your own server.' },
@@ -38,8 +39,9 @@ export default {
       { href: '#dev', text: 'Developers' },
       { href: '#faq', text: 'FAQ' },
     ],
-    // what the links to the other countries' pages say here
-    pages: { '/ko/': 'South Korea' },
+    // what the way to the other countries' pages is called, and what the links to them say here
+    lands: 'Country',
+    pages: { '/uk/': 'United Kingdom', '/ko/': 'South Korea' },
     foot: 'The code is Apache-2.0 and the recipes are CC0 1.0. This site has no scripts and no cookies. Bank and app names belong to their owners; PickyRelay isn’t affiliated with any of them.',
     code: 'Code',
     status: 'Status',

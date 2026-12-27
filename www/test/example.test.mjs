@@ -1,15 +1,16 @@
 // The example of each page: one alert of the page's country (src/countries/). It has to stay true in every place
 // it is told. In South Korea: the app (the text of its test send), the recipe (what the text is read as) and the
-// page. In the United States, where no recipe reads an alert yet: the contract (what goes out for an alert as it
-// arrived) and the page.
+// page. In the United States and the United Kingdom, where no recipe reads an alert yet: the contract (what goes
+// out for an alert as it arrived) and the page.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 
 import { address, texts } from '../src/app-texts.mjs'
+import gb from '../src/countries/gb.mjs'
 import kr from '../src/countries/kr.mjs'
-import us, { sources } from '../src/countries/us.mjs'
+import us from '../src/countries/us.mjs'
 import { requestBody, requestHead, snippet } from '../src/lib/code.mjs'
 import { bank } from '../src/lib/recipes.mjs'
 import { pages } from '../src/pages.mjs'
@@ -48,37 +49,50 @@ test('South Korea: the example is one of the recipe’s own senders', () => {
   for (const field of kr.readFromText) assert.ok(field in example.parsed, field)
 })
 
-// ---- the United States: an alert as it arrived --------------------------------------------------------------------
+// ---- a country without a recipe: an alert as it arrived ---------------------------------------------------------
 
-test('the United States: no recipe reads the example, as the page says', () => {
-  // The page says that no recipe sorts US alerts into fields yet. When one does, this fails: the page, the screens
-  // it shows and src/countries/us.mjs have to be written again.
-  const read = parse(us.body)
-  assert.equal(read.recipe, null)
-  assert.equal(read.parsed.type, 'unparsed')
-  assert.equal(us.example.recipe, null)
-  assert.ok(!('parsed' in us.body))
-})
+for (const country of [us, gb]) {
+  const { code, sources } = country
 
-test('the United States: the request is one the contract allows for an app notification', () => {
-  const { raw } = us.body
-  const shape = contract.$defs.raw
-  assert.deepEqual(Object.keys(raw).sort(), [...shape.required].sort())
-  assert.equal(raw.type, shape.properties.type.const)
-  assert.ok(shape.properties.source.enum.includes(raw.source))
-  // an app notification names its app and has no sender; the time carries its offset
-  assert.equal(raw.source, 'push')
-  assert.equal(raw.from, null)
-  assert.match(raw.app, /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/)
-  assert.match(raw.receivedAt, new RegExp(contract.$defs.time.pattern))
-  assert.equal(raw.redacted, false)
-  for (const field of us.readFromText) assert.ok(field in raw, field)
-})
+  test(`${code}: no recipe reads the example, as the page says`, () => {
+    // The page says that no recipe sorts this country's alerts into fields yet. When one does, this fails: the
+    // page, the screens it shows and the file of the country (src/countries/) have to be written again.
+    const read = parse(country.body)
+    assert.equal(read.recipe, null)
+    assert.equal(read.parsed.type, 'unparsed')
+    assert.equal(country.example.recipe, null)
+    assert.ok(!('parsed' in country.body))
+  })
 
-test('the United States: the app of the example is in the page’s own list, under the name Google Play gives it', () => {
-  const listed = sources.find((one) => one.app.id === us.example.app)
-  assert.ok(listed, `${us.example.app} is not in the list of src/countries/us.mjs`)
-  assert.ok(listed.app.title.startsWith(us.sender), `"${us.sender}" is not how "${listed.app.title}" begins`)
+  test(`${code}: the request is one the contract allows for an app notification`, () => {
+    const { raw } = country.body
+    const shape = contract.$defs.raw
+    assert.deepEqual(Object.keys(raw).sort(), [...shape.required].sort())
+    assert.equal(raw.type, shape.properties.type.const)
+    assert.ok(shape.properties.source.enum.includes(raw.source))
+    // an app notification names its app and has no sender; the time carries its offset
+    assert.equal(raw.source, 'push')
+    assert.equal(raw.from, null)
+    assert.match(raw.app, /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/)
+    assert.match(raw.receivedAt, new RegExp(contract.$defs.time.pattern))
+    assert.equal(raw.redacted, false)
+    // a title, or none: a notification may come without one, and then the page shows no title either
+    assert.ok(raw.title === null || raw.title.length > 0)
+    assert.equal(typeof raw.text, 'string')
+    for (const field of country.readFromText) assert.ok(raw[field] !== null && field in raw, field)
+  })
+
+  test(`${code}: the app of the example is in the page’s own list, under the name Google Play gives it`, () => {
+    const listed = sources.find((one) => one.app.id === country.example.app)
+    assert.ok(listed, `${country.example.app} is not in the list of the country (src/countries/)`)
+    assert.ok(listed.app.title.startsWith(country.sender), `"${country.sender}" is not how "${listed.app.title}" begins`)
+  })
+}
+
+test('the United Kingdom: the line of the request that carries the text fits the block of code', () => {
+  // A longer line runs out of the block on a wide screen. The example is made up, so it is made to fit.
+  const line = plain(requestBody(gb.body, gb.readFromText)).split('\n').find((one) => one.includes('"text"'))
+  assert.ok(line.length <= 64, `${line.length} letters: ${line}`)
 })
 
 // ---- every page ---------------------------------------------------------------------------------------------------
@@ -117,10 +131,21 @@ const said = {
     const [month, day, hour, minute] = clock(raw.receivedAt)
     return [
       'App notification',
-      sources.find((one) => one.app.id === raw.app).app.title,
+      us.sources.find((one) => one.app.id === raw.app).app.title,
       raw.title,
       raw.text,
       `${MONTHS[month - 1]} ${day}, ${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`,
+    ]
+  },
+  // the United Kingdom: the notification as it arrived (it has no title), the day before the month, the 24-hour clock
+  GB: () => {
+    const { raw } = gb.body
+    const [month, day, hour, minute] = clock(raw.receivedAt)
+    return [
+      'App notification',
+      gb.sources.find((one) => one.app.id === raw.app).app.title,
+      raw.text,
+      `${day} ${MONTHS[month - 1]}, ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
     ]
   },
 }

@@ -10,6 +10,18 @@ const { page } = Astro.props
 const { banks } = page
 const t = texts[page.lang]
 const [bank, viaTexts, viaApps] = banks.head
+// Texts, then app notifications; a country whose banks tell a phone through their app puts that column first.
+const ways = [
+  { label: viaTexts, of: (row) => row.texts },
+  { label: viaApps, of: (row) => row.apps },
+]
+if (banks.first === 'apps') ways.reverse()
+// The rows in parts, each under a line that says what its rows share; a table without parts is one part without a line.
+let from = 0
+const parts = (banks.groups ?? [{ size: banks.rows.length }]).map((group) => ({
+  label: group.label,
+  rows: banks.rows.slice(from, (from += group.size)),
+}))
 ---
 
 <section id="banks" class="wrap sec">
@@ -20,32 +32,35 @@ const [bank, viaTexts, viaApps] = banks.head
       <thead>
         <tr>
           <th scope="col" class="col-name">{bank}</th>
-          <th scope="col" class="col-texts">{viaTexts}</th>
-          <th scope="col">{viaApps}</th>
+          {ways.map((way, index) => <th scope="col" class={index === 0 ? 'col-texts' : undefined}>{way.label}</th>)}
         </tr>
       </thead>
-      <tbody>
-        {
-          banks.rows.map((row) => (
-            <tr>
-              <th scope="row">{row.name}</th>
-              {[
-                [viaTexts, row.texts],
-                [viaApps, row.apps],
-              ].map(([label, sources]) => (
-                <td data-l={label} class={sources.length === 0 ? 'none' : undefined}>
-                  {sources.map((source) => (
-                    <div class="src">
-                      <span>{source.name}</span>
-                      <span class={source.sorted ? 'sorted' : 'as-is'}>{source.sorted ? t.common_amounts : t.common_original}</span>
-                    </div>
-                  ))}
-                </td>
-              ))}
-            </tr>
-          ))
-        }
-      </tbody>
+      {
+        parts.map((part) => (
+          <tbody>
+            {part.label && (
+              <tr class="part">
+                <th scope="rowgroup" colspan="3">{part.label}</th>
+              </tr>
+            )}
+            {part.rows.map((row) => (
+              <tr>
+                <th scope="row">{row.name}</th>
+                {ways.map((way) => [way.label, way.of(row)]).map(([label, sources]) => (
+                  <td data-l={label} class={sources.length === 0 ? 'none' : undefined}>
+                    {sources.map((source) => (
+                      <div class="src">
+                        <span>{source.name}</span>
+                        <span class={source.sorted ? 'sorted' : 'as-is'}>{source.sorted ? t.common_amounts : t.common_original}</span>
+                      </div>
+                    ))}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        ))
+      }
     </table>
   </div>
   <Notes notes={banks.notes} missing={banks.missing} />

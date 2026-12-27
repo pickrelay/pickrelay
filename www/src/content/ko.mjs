@@ -25,8 +25,9 @@ export default {
   },
 
   ui: {
-    // 다른 나라 쪽으로 가는 링크의 글
-    pages: { '/': '미국 (English)' },
+    // 다른 나라 쪽으로 가는 길의 이름과, 그 링크의 글
+    lands: '나라',
+    pages: { '/': '미국 (English)', '/uk/': '영국 (English)' },
     skip: '본문으로 건너뛰기',
     menu: '이 쪽의 차례',
     more: '더 보기',

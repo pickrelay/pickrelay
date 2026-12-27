@@ -330,6 +330,54 @@ p {
 .other {
   color: var(--sub);
 }
+/* The country this page is for; opened, the list of the others. It is the app's own way of naming a country
+   (the first screen: the name and a small arrow), and the list is drawn like the app's chosen recipe. */
+.lands {
+  position: relative;
+}
+.lands summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--sub);
+  white-space: nowrap;
+}
+.lands summary::-webkit-details-marker {
+  display: none;
+}
+.lands summary svg {
+  stroke: currentColor;
+}
+.lands[open] summary {
+  color: var(--ink);
+}
+.lands[open] summary svg {
+  transform: rotate(180deg);
+}
+.lands ul {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 12px);
+  right: 0;
+  min-width: 13em;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+}
+.lands li a {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+.lands li a:hover {
+  background: var(--box);
+}
 
 /* ---- the first screen ----------------------------------------------------------------------------------------- */
 
@@ -649,6 +697,16 @@ p {
 .cover tbody th {
   font-size: 18px;
   font-weight: 600;
+}
+/* a line over a part of the table: what the rows under it share */
+.cover .part th {
+  padding-top: 36px;
+  padding-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cover tbody:first-of-type .part th {
+  padding-top: 24px;
 }
 .col-name {
   width: 22%;

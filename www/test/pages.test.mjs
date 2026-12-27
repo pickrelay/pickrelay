@@ -30,7 +30,9 @@ for (const page of pages) {
   const address = at(page.path)
 
   test(`${page.path} says its language, title and description`, () => {
-    assert.equal(one(named(html, 'html'), '<html>').lang, page.lang)
+    // a country's page says which country's English it is written in (en-GB), the same as it tells search engines
+    assert.equal(one(named(html, 'html'), '<html>').lang, page.hreflang)
+    assert.equal(page.hreflang.split('-')[0], page.lang, 'the language of the app’s words in the phones is the language of the page')
     assert.equal(words(one(inside(html, 'title'), '<title>')), page.meta.title)
     assert.equal(one(meta(html, 'name', 'description'), 'description'), page.meta.description)
     assert.equal(one(meta(html, 'name', 'viewport'), 'viewport'), 'width=device-width, initial-scale=1')
@@ -90,8 +92,10 @@ for (const page of pages) {
     }
     const questions = of('FAQPage').mainEntity.map((item) => ({ q: item.name, a: item.acceptedAnswer.text }))
     assert.deepEqual(questions, page.faq.items)
-    // the questions the data names are the ones a reader sees
-    const seen = inside(html, 'summary').map(words)
+    // the questions the data names are the ones a reader sees (the part of the page that asks them: the top bar
+    // opens a list of its own)
+    const asked = one([...html.matchAll(/<section id="faq"[^>]*>([\s\S]*?)<\/section>/g)], 'part with the questions')[1]
+    const seen = inside(asked, 'summary').map(words)
     assert.deepEqual(seen, page.faq.items.map((item) => item.q))
   })
 
@@ -109,6 +113,21 @@ for (const page of pages) {
         assert.equal(link.text, page.ui.pages[other.path])
       }
     }
+  })
+
+  test(`${page.path}: the top bar names the country of the page and opens the list of the others`, () => {
+    // It opens without a script: a <details>, closed until it is asked for. Its name is the country as the phone in
+    // the picture below writes it, and its list is every other country's page, in the order of the list of pages.
+    const menu = one([...html.matchAll(/<details class="lands"([^>]*)>([\s\S]*?)<\/details>/g)], 'list of countries in the top bar')
+    assert.doesNotMatch(menu[1], /\bopen\b/, 'it starts closed')
+    const name = page.country.name[page.lang]
+    assert.equal(words(one(inside(menu[2], 'summary'), '<summary>')), name)
+    assert.equal(one(tags(menu[2]).filter((tag) => tag.name === 'summary'), '<summary>').attributes['aria-label'], `${page.ui.lands}: ${name}`)
+    const others = pages.filter((other) => other.path !== page.path)
+    assert.deepEqual(anchors(menu[2]).map((link) => link.attributes.href), others.map((other) => other.path))
+    // and the same links are at the foot, for a reader who does not open it
+    const foot = one(inside(html, 'footer'), '<footer>')
+    for (const other of others) assert.ok(anchors(foot).some((link) => link.attributes.href === other.path), `${other.path} at the foot`)
   })
 
   test(`${page.path}: a picture of the app is one sentence for a screen reader`, () => {
@@ -157,10 +176,23 @@ test('robots.txt lets every page be read and names the sitemap', () => {
 })
 
 test('the addresses of the pages are the ones the site promises', () => {
-  // '/' is the main page, the page of the United States; every other country's page is '/<language>/' or
-  // '/<language>-<country>/'. Addresses are never renamed once they are public.
+  // '/' is the main page, the page of the United States. Every other country's page is two letters: the language
+  // where the country has one of its own ('/ko/'), the name people call the country by where it shares its
+  // language ('/uk/'). Addresses are never renamed once they are public.
   assert.equal(fallback.path, '/')
   assert.equal(new Set(pages.map((page) => page.path)).size, pages.length)
   assert.equal(new Set(pages.map((page) => page.hreflang)).size, pages.length)
   for (const page of pages) assert.match(page.path, /^\/([a-z]{2}(-[a-z]{2})?\/)?$/)
+  assert.deepEqual(pages.map((page) => [page.path, page.hreflang]), [['/', 'en-US'], ['/uk/', 'en-GB'], ['/ko/', 'ko']])
+})
+
+test('two pages in one language tell search engines which country each is for', () => {
+  // The United States and the United Kingdom both read English: each page names its country in its language tag
+  // (en-US, en-GB), and the main page is also the one for readers no page is written for (x-default).
+  const english = pages.filter((page) => page.lang === 'en')
+  assert.ok(english.length >= 2)
+  for (const page of english) assert.match(page.hreflang, /^en-[A-Z]{2}$/, `${page.path} says only "${page.hreflang}"`)
+  for (const page of pages) {
+    assert.equal(page.ogLocale.replace('_', '-').startsWith(page.hreflang), true, `${page.path}: ${page.ogLocale} and ${page.hreflang}`)
+  }
 })

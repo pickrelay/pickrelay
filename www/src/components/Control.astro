@@ -9,7 +9,7 @@ import { sent } from '../lib/day.mjs'
 const { page } = Astro.props
 const { control } = page
 const t = texts[page.lang]
-const hours = fromAndroid[page.lang]
+const hours = page.country.hours ?? fromAndroid[page.lang]
 ---
 
 <section id="control" class="wrap sec">

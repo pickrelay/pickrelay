@@ -4,8 +4,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import gb from '../src/countries/gb.mjs'
 import kr from '../src/countries/kr.mjs'
-import us, { sources } from '../src/countries/us.mjs'
+import us from '../src/countries/us.mjs'
 import { bankTable, dashed, isSorted, sortedIds } from '../src/lib/coverage.mjs'
 import { bank, suggestedIn } from '../src/lib/recipes.mjs'
 import { fallback, pages } from '../src/pages.mjs'
@@ -133,9 +134,12 @@ test('a page that is not in Korean shows no Korean letter', () => {
 test('what the app suggests is read from the list of recipes, as the app reads it', () => {
   // the same two lists the app's own test names (RecipesLiveTest.kt)
   assert.deepEqual(suggestedIn('KR').map((recipe) => recipe.id), ['kr.bank.transactions', 'kr.card.payments', 'global.messenger.chat'])
-  assert.deepEqual(suggestedIn('US').map((recipe) => recipe.id), ['global.messenger.chat'], 'a country without recipes of its own')
+  for (const code of ['US', 'GB']) {
+    assert.deepEqual(suggestedIn(code).map((recipe) => recipe.id), ['global.messenger.chat'], `${code}: a country without recipes of its own`)
+  }
   assert.equal(kr.recipe, bank)
   assert.equal(us.recipe, null, 'there is no recipe for US banks: the page may not show one')
+  assert.equal(gb.recipe, null, 'there is no recipe for UK banks: the page may not show one')
 })
 
 test('the table of banks in South Korea is the recipe, nothing more and nothing less', () => {
@@ -162,22 +166,56 @@ test('a bank counts as read when one of its numbers or apps is sorted into field
   for (const id of ready) assert.ok(bank.institutions.some((one) => one.id === id), id)
 })
 
-test('the table of the United States is the list of the country, and promises no sorting', () => {
-  const page = pages.find((one) => one.country === us)
-  assert.deepEqual(page.banks.rows.map((row) => row.name), sources.map((one) => one.name))
-  const text = words(read(page.path))
-  for (const [index, one] of sources.entries()) {
-    const row = page.banks.rows[index]
-    // an app is named as Google Play names it, and by a package name that could be one
-    assert.match(one.app.id, /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/, one.name)
-    assert.deepEqual(row.apps.map((line) => line.name), [one.app.title])
-    assert.equal(row.texts.length, one.texts ? 1 : 0, one.name)
-    assert.ok(text.includes(one.name), one.name)
-    assert.ok(text.includes(one.app.title), one.app.title)
-    // no recipe reads US alerts, so no line of the table may say that amounts are read
-    for (const line of [...row.texts, ...row.apps]) assert.equal(line.sorted, false, `${one.name}: ${line.name}`)
+// A country without a recipe lists its banks and apps itself (src/countries/): the table of its page is that list.
+for (const country of [us, gb]) {
+  test(`${country.code}: the table is the list of the country, and promises no sorting`, () => {
+    const { sources } = country
+    const page = pages.find((one) => one.country === country)
+    assert.deepEqual(page.banks.rows.map((row) => row.name), sources.map((one) => one.name))
+    const text = words(read(page.path))
+    for (const [index, one] of sources.entries()) {
+      const row = page.banks.rows[index]
+      // an app is named as Google Play names it, and by a package name that could be one
+      assert.match(one.app.id, /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z0-9_]+)+$/, one.name)
+      assert.deepEqual(row.apps.map((line) => line.name), [one.app.title])
+      assert.equal(row.texts.length, one.texts ? 1 : 0, one.name)
+      assert.ok(text.includes(one.name), one.name)
+      assert.ok(text.includes(one.app.title), one.app.title)
+      // no recipe reads these alerts, so no line of the table may say that amounts are read
+      for (const line of [...row.texts, ...row.apps]) assert.equal(line.sorted, false, `${one.name}: ${line.name}`)
+    }
+    assert.equal(new Set(sources.map((one) => one.app.id)).size, sources.length, 'an app is listed once')
+    assert.equal(new Set(sources.map((one) => one.name)).size, sources.length, 'a bank is listed once')
+  })
+}
+
+test('the United Kingdom: the table says which banks say their app tells you, and those come first', () => {
+  // The page counts them in a title ("These six…") and draws them as the first part of the table. A bank is among
+  // them only when its own page says so (src/countries/gb.mjs names the page); a text is listed only for such a bank.
+  const page = pages.find((one) => one.country === gb)
+  const said = gb.sources.filter((one) => one.paidIn)
+  assert.deepEqual(gb.sources.slice(0, said.length), said, 'the banks that say so come first')
+  assert.deepEqual(page.banks.groups.map((group) => group.size), [said.length, gb.sources.length - said.length])
+  for (const group of page.banks.groups) assert.ok(group.size > 0 && group.label.length > 0)
+  for (const one of gb.sources) assert.ok(one.paidIn || !one.texts, `${one.name}: a text is listed only where the bank says it tells you`)
+  const NUMBERS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
+  const count = NUMBERS[said.length]
+  assert.ok(page.banks.title.join(' ').includes(`${count.toLowerCase()} say`), `the title counts ${said.length} banks`)
+  assert.ok(page.banks.lead.includes(`${count} banks say`), `the words under it count ${said.length} banks`)
+  // the two parts are on the page, in order, each over its own rows
+  const html = read(page.path)
+  const parts = [...html.matchAll(/<tbody>([\s\S]*?)<\/tbody>/g)].map((match) => match[1])
+  assert.equal(parts.length, page.banks.groups.length)
+  let from = 0
+  for (const [index, group] of page.banks.groups.entries()) {
+    const text = words(parts[index])
+    assert.ok(text.startsWith(group.label), group.label)
+    for (const one of gb.sources.slice(from, (from += group.size))) assert.ok(text.includes(one.name), `${one.name} under "${group.label}"`)
   }
-  assert.equal(new Set(sources.map((one) => one.app.id)).size, sources.length, 'an app is listed once')
+  // the app's notification is the column next to the name
+  assert.equal(page.banks.first, 'apps')
+  const head = [...html.matchAll(/<th scope="col"[^>]*>([^<]*)<\/th>/g)].map((match) => match[1])
+  assert.deepEqual(head, [page.banks.head[0], page.banks.head[2], page.banks.head[1]])
 })
 
 test('service numbers are written the way people write them', () => {
