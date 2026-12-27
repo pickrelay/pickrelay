@@ -88,6 +88,11 @@
 - 패키지 이름은 만들 판의 것만 적는다(`direct` · `play` 가운데 하나 이상). 적지 않은 판은 만들어지지 않는다.
   둘 다 적으면 서로 달라야 하고, 공식 앱과도 달라야 한다.
 - 처리방침 글은 전용 앱이 자기 것을 따로 써야 한다(공식 앱의 글에는 'PickyRelay 프로젝트가 만들어요'라고 적혀 있다).
+- 처리방침을 웹에도 둔 앱은 그 주소를 `about.privacyUrl`에 적는다 — 화면 51의 '홈페이지에서 보기' 단추가 그 주소를 연다(없으면 단추가 보이지 않는다).
+  주소 하나를 적거나, **말마다의 주소**를 적는다 — 앱 이름(`name`)처럼 `default`와 말 이름(`ko` · `pt-BR`)으로. 앱은 화면에 보이는 말에 맞는 주소를 연다(`pt-BR` → `pt` → `default`).
+  플레이판의 처리방침 쪽이 따로 있으면 `about.privacyUrlPlay`에 같은 꼴로 적는다(2026-12-26에 더했다). 없거나 `null`이면 플레이판도 `privacyUrl`을 연다.
+  적혀 있는데 쓸 수 없는 값이면 플레이판에는 단추가 보이지 않는다 — 문자를 읽는 판의 처리방침으로 보내지 않는다.
+  예시는 [`brand/examples/valid/`](brand/examples/valid/)의 `policy-page-per-language.json` · `policy-page-of-the-play-edition.json`.
 - 지금 있는 칸은 이름 · 패키지 이름 · 아이콘 · 정보 화면의 주소 · 레시피 목록을 받는 곳(`recipes.listUrl`)과 그 목록을 확인할 공개키(`recipes.publicKeys`) ·
   모양 기부를 받는 곳(`give`)이다.
 - `give`에는 기부가 이슈로 올라갈 저장소(`repository`) · 익명 중계의 주소(`relayUrl`) · 내 GitHub 이름으로 올릴 때 쓰는 GitHub App의 Client ID(`githubClientId`)를 적는다([contribution.md](contribution.md)).
@@ -107,7 +112,8 @@
 - 문자를 기부하는 화면과, 문자의 보낸 번호를 나라마다 어디까지 받을지([contribution.md](contribution.md) §2-1 · §8).
 - 처리방침(화면 51)에 '고른 것과 함께 가는 것'(레시피 이름 · 시각 · 보낸 번호나 앱 이름)을 적을지 — [signing.md](signing.md) §5.
 - `confidence`의 값(`high` · `low`)은 이번에 뜻을 붙인 것이다 — 규칙을 실제 글로 확인했으면 `high`, 초안이면 `low`.
-- `brands/default/brand.json`의 처리방침 주소(`about.privacyUrl`)는 비어 있다 — 처리방침을 홈페이지에 올리면 채운다.
+- `brands/default/brand.json`의 처리방침 주소(`about.privacyUrl`)는 비어 있다 — 처리방침 쪽은 소개 홈페이지에 만들었고(2026-12-27) 아직 열지 않았다.
+  쪽을 연 뒤에 `privacyUrl`(말마다)과 `privacyUrlPlay`를 채운다([이어서-개발하기.md](../docs/이어서-개발하기.md) §1의 '처리방침 쪽 — 소개 홈페이지에 둔다').
   물어볼 메일(`about.email`)은 넣었다(2026-12-26 — `docs/구상.md` §11의 15). 저장소 주소 셋(`sourceUrl` · `issuesUrl` · `updatesUrl`)은 넣었다(2026-12-23).
   같은 파일의 `recipes.listUrl`과 `recipes.publicKeys`는 비어 있다 — 목록을 둘 주소와 관리자 키가 생기면 채운다([list.md](list.md) §5).
   `give`의 세 칸은 채웠다(2026-12-24) — 저장소 · 익명 중계의 주소 · 프로젝트 봇의 Client ID. 그래서 공식 앱에는 기부하는 줄이 나온다.
