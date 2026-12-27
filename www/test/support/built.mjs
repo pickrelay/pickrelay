@@ -51,6 +51,13 @@ export function tags(html) {
 
 export const named = (html, name) => tags(html).filter((tag) => tag.name === name).map((tag) => tag.attributes)
 
+// Every link of a page with its words: { attributes, text }.
+export const anchors = (html) =>
+  [...html.matchAll(/<a\s((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/a>/g)].map(([, attributes, text]) => ({
+    attributes: tags(`<a ${attributes}>`)[0].attributes,
+    text: words(text),
+  }))
+
 // What is between <name …> and </name>, for every such element (they are not nested on these pages).
 export function inside(html, name) {
   const pattern = new RegExp(`<${name}(?:\\s(?:[^>"']|"[^"]*"|'[^']*')*)?>([\\s\\S]*?)</${name}>`, 'gi')

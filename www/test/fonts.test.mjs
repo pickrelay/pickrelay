@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 
 import { pages } from '../src/pages.mjs'
+import { policyPages } from '../src/policy.mjs'
 import { decode, dist, named, read } from './support/built.mjs'
 
 const fonts = (name) => fileURLToPath(new URL(`../src/fonts/${name}`, import.meta.url))
@@ -23,7 +24,10 @@ function lettersOf(html) {
   return new Set([...decode(html)].filter((one) => one.codePointAt(0) >= 0x20))
 }
 
-for (const path of [...pages.map((page) => page.path), '/404.html']) {
+// every page that is built: the country pages, the pages of the privacy policy, the page for an address without one
+const everyPage = [...pages, ...policyPages]
+
+for (const path of [...everyPage.map((page) => page.path), '/404.html']) {
   test(`${path}: every letter is in the font files`, () => {
     const html = read(path)
     const lang = named(html, 'html')[0].lang
@@ -89,7 +93,7 @@ test('the licence of the font is published with the pages', () => {
 })
 
 test('each page asks for the two fonts of its first screen at once', () => {
-  for (const page of pages) {
+  for (const page of everyPage) {
     const asked = named(read(page.path), 'link').filter((link) => link.rel === 'preload')
     const part = page.lang === 'ko' ? 'ko' : 'latin'
     assert.deepEqual(

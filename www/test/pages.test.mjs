@@ -1,15 +1,14 @@
 // The built pages: what a search engine reads, what a reader can follow, and the promise that nothing runs on them.
 // `npm test` builds the pages first (dist-test/).
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { fallback, pages } from '../src/pages.mjs'
+import { policyPages } from '../src/policy.mjs'
 import { REPO_URL } from '../src/site.mjs'
-import { SITE, data, fileOf, inside, named, read, tags, words } from './support/built.mjs'
-
-// The policy every page carries (layouts/Base.astro). Changing it is a decision: change it here too.
-const POLICY = "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+import { SITE, anchors, data, fileOf, inside, named, read, tags, words } from './support/built.mjs'
+import { everyLinkLeadsSomewhere, runsNothing } from './support/rules.mjs'
 
 const at = (path) => `${SITE}${path}`
 const one = (list, what) => {
@@ -17,12 +16,6 @@ const one = (list, what) => {
   return list[0]
 }
 const meta = (html, key, value) => named(html, 'meta').filter((tag) => tag[key] === value).map((tag) => tag.content)
-// every link of a page with its words: { attributes, text }
-const anchors = (html) =>
-  [...html.matchAll(/<a\s((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/a>/g)].map(([, attributes, text]) => ({
-    attributes: tags(`<a ${attributes}>`)[0].attributes,
-    text: words(text),
-  }))
 const links = (html, rel) => named(html, 'link').filter((tag) => tag.rel === rel)
 
 // Width and height of a PNG file, from its first chunk.
@@ -60,27 +53,7 @@ for (const page of pages) {
     }
   })
 
-  test(`${page.path} runs nothing and styles nothing inline`, () => {
-    assert.equal(one(meta(html, 'http-equiv', 'Content-Security-Policy'), 'policy'), POLICY)
-    for (const script of named(html, 'script')) {
-      assert.equal(script.type, 'application/ld+json', 'a script that would run')
-      assert.equal(script.src, undefined)
-    }
-    assert.equal(named(html, 'style').length, 0, 'a <style> block')
-    for (const { name, attributes } of tags(html)) {
-      for (const key of Object.keys(attributes)) {
-        assert.notEqual(key, 'style', `<${name}> is styled inline`)
-        assert.ok(!key.startsWith('on'), `<${name} ${key}> would run a script`)
-      }
-      for (const key of ['href', 'src', 'action']) {
-        assert.ok(!/^\s*(javascript|data):/i.test(attributes[key] ?? ''), `<${name} ${key}="${attributes[key]}">`)
-      }
-    }
-    for (const name of ['iframe', 'form', 'object', 'embed', 'img']) {
-      // (pictures on these pages are drawn with HTML and SVG; an <img> would need a description and a size)
-      assert.equal(named(html, name).length, 0, `<${name}>`)
-    }
-  })
+  test(`${page.path} runs nothing and styles nothing inline`, () => runsNothing(html))
 
   test(`${page.path} tells search engines where it is and which languages it has`, () => {
     assert.equal(one(links(html, 'canonical'), 'canonical link').href, address)
@@ -122,23 +95,7 @@ for (const page of pages) {
     assert.deepEqual(seen, page.faq.items.map((item) => item.q))
   })
 
-  test(`${page.path}: every link leads somewhere`, () => {
-    const ids = new Set(tags(html).map((tag) => tag.attributes.id).filter(Boolean))
-    for (const { href } of named(html, 'a')) {
-      assert.ok(href, 'a link without an address')
-      if (href.startsWith('#')) {
-        assert.ok(ids.has(href.slice(1)), `nothing on the page is called ${href}`)
-      } else if (href.startsWith('/')) {
-        assert.ok(existsSync(fileOf(href)), `${href} is not a page of the site`)
-        assert.ok(href.replace(/#.*$/, '').endsWith('/'), `${href}: addresses of pages end in "/"`)
-      } else {
-        assert.match(href, /^https:\/\//, `${href}: links out of the site are https`)
-      }
-    }
-    for (const link of named(html, 'link')) {
-      if (link.href.startsWith('/')) assert.ok(existsSync(fileOf(link.href)), `${link.href} is not in the built site`)
-    }
-  })
+  test(`${page.path}: every link leads somewhere`, () => everyLinkLeadsSomewhere(html))
 
   test(`${page.path}: a link to another country’s page says where it leads, in the words of this page`, () => {
     const others = pages.filter((other) => other.path !== page.path)
@@ -186,8 +143,9 @@ test('the page for an address that does not exist stays out of search results', 
 test('the sitemap lists every page with its other languages, and nothing else', () => {
   const xml = read('/sitemap.xml')
   const entries = inside(xml, 'url')
-  assert.deepEqual(entries.map((entry) => one(inside(entry, 'loc'), 'loc')), pages.map((page) => at(page.path)))
-  for (const entry of entries) {
+  // the country pages, then the pages of the privacy policy (policy.test.mjs reads what those name)
+  assert.deepEqual(entries.map((entry) => one(inside(entry, 'loc'), 'loc')), [...pages, ...policyPages].map((page) => at(page.path)))
+  for (const entry of entries.slice(0, pages.length)) {
     const alternates = named(entry, 'xhtml:link').map((link) => [link.hreflang, link.href])
     assert.deepEqual(alternates, [...pages.map((page) => [page.hreflang, at(page.path)]), ['x-default', at(fallback.path)]])
   }

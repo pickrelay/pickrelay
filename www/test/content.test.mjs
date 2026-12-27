@@ -9,6 +9,7 @@ import us, { sources } from '../src/countries/us.mjs'
 import { bankTable, dashed, isSorted, sortedIds } from '../src/lib/coverage.mjs'
 import { bank, suggestedIn } from '../src/lib/recipes.mjs'
 import { fallback, pages } from '../src/pages.mjs'
+import { policyPages } from '../src/policy.mjs'
 import { columns, read, tags, words } from './support/built.mjs'
 
 // Every string of a page with the names that lead to it: ['faq', 'items', 0, 'q'] → 'Does PickyRelay…'
@@ -123,7 +124,7 @@ for (const page of pages) {
 test('a page that is not in Korean shows no Korean letter', () => {
   // Hangul letters and syllables. Looked for in the whole file, so that a label or a description counts too.
   const korean = /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff]/g
-  for (const path of [...pages.filter((page) => page.lang !== 'ko').map((page) => page.path), '/404.html']) {
+  for (const path of [...[...pages, ...policyPages].filter((page) => page.lang !== 'ko').map((page) => page.path), '/404.html']) {
     const found = [...new Set(read(path).match(korean) ?? [])].join('')
     assert.equal(found, '', `${path} shows Korean letters: ${found}`)
   }

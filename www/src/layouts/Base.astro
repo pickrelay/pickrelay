@@ -13,41 +13,60 @@ import latin700 from '../fonts/relay-sans-700-latin.woff2?url'
 import korean400 from '../fonts/relay-sans-400-ko.woff2?url'
 import korean700 from '../fonts/relay-sans-700-ko.woff2?url'
 import { fallback, pages } from '../pages.mjs'
+import { policyFor, policyPages } from '../policy.mjs'
+import { policyName } from '../policy-texts.mjs'
 import { MIN_ANDROID, NAME, REPO_URL, STATUS_URL, LINKS } from '../site.mjs'
 
-const { page, indexed = true } = Astro.props
+// A country's page gives `page` alone. A page that is not one (the privacy policy) says the rest:
+//   plain     the top bar is the name and the way to the other languages, without the parts of the first page
+//   homePath  where the name in the top bar leads, when that is not the page itself
+//   versions  the same page for other readers: { all: [{ path, hreflang, ogLocale }], fallback: path, text: (one) => words }
+//   describes what the data for search engines says about this page, in place of the app and its questions
+const { page, indexed = true, plain = false, homePath = page.path, versions, describes } = Astro.props
 const at = (path) => new URL(path, Astro.site).href
 const address = at(page.path)
 const home = at(fallback.path)
-const others = pages.filter((other) => other.path !== page.path)
+// The same page for other readers: for a country's page, the page of every other country.
+const same = versions ?? {
+  all: pages.map((one) => ({ path: one.path, hreflang: one.hreflang, ogLocale: one.ogLocale })),
+  fallback: fallback.path,
+  text: (one) => page.ui.pages[one.path],
+}
+const others = same.all.filter((other) => other.path !== page.path)
+// The privacy policy in the language of this page; on a page of the policy, that page itself.
+const policy = policyPages.find((one) => one.path === page.path) ?? policyFor(page.lang)
 
 // The fonts of the first screen: asked for at once, so that the big title is drawn in its own font from the start.
 const first = page.lang === 'ko' ? [korean700, korean400] : [latin700, latin400]
 
+// what a country's page says about itself: the app, and the questions it answers
+const aboutTheApp = () => [
+  {
+    '@type': 'SoftwareApplication',
+    '@id': `${home}#app`,
+    name: NAME,
+    ...(page.appName === NAME ? {} : { alternateName: page.appName }),
+    description: page.meta.description,
+    url: address,
+    image: at(page.image.src),
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: `Android ${MIN_ANDROID} and later`,
+    isAccessibleForFree: true,
+    license: 'https://www.apache.org/licenses/LICENSE-2.0',
+    sameAs: [REPO_URL],
+  },
+  {
+    '@type': 'FAQPage',
+    '@id': `${address}#faq`,
+    inLanguage: page.hreflang,
+    mainEntity: page.faq.items.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+  },
+]
 const data = {
   '@context': 'https://schema.org',
   '@graph': [
     { '@type': 'WebSite', '@id': `${home}#site`, url: home, name: NAME, inLanguage: pages.map((one) => one.hreflang) },
-    {
-      '@type': 'SoftwareApplication',
-      '@id': `${home}#app`,
-      name: NAME,
-      ...(page.appName === NAME ? {} : { alternateName: page.appName }),
-      description: page.meta.description,
-      url: address,
-      image: at(page.image.src),
-      applicationCategory: 'UtilitiesApplication',
-      operatingSystem: `Android ${MIN_ANDROID} and later`,
-      isAccessibleForFree: true,
-      license: 'https://www.apache.org/licenses/LICENSE-2.0',
-      sameAs: [REPO_URL],
-    },
-    {
-      '@type': 'FAQPage',
-      '@id': `${address}#faq`,
-      inLanguage: page.hreflang,
-      mainEntity: page.faq.items.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
-    },
+    ...(describes ?? aboutTheApp()),
   ],
 }
 // "<" is written as \u003c so that nothing in the data can end the block early
@@ -73,8 +92,8 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c')
     <meta name="description" content={page.meta.description} />
     {!indexed && <meta name="robots" content="noindex" />}
     {indexed && <link rel="canonical" href={address} />}
-    {indexed && pages.map((one) => <link rel="alternate" hreflang={one.hreflang} href={at(one.path)} />)}
-    {indexed && <link rel="alternate" hreflang="x-default" href={home} />}
+    {indexed && same.all.map((one) => <link rel="alternate" hreflang={one.hreflang} href={at(one.path)} />)}
+    {indexed && <link rel="alternate" hreflang="x-default" href={at(same.fallback)} />}
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#ffffff" />
     {first.map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
@@ -98,12 +117,16 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c')
     <a class="skip" href="#main">{page.ui.skip}</a>
     <div class="page">
       <header class="wrap top">
-        <a class="brand" href={page.path}><Mark size={30} />{page.appName}</a>
-        <nav class="menu" aria-label={page.ui.menu}>
-          {page.ui.nav.map((link) => <a href={link.href}>{link.text}</a>)}
-        </nav>
-        <a class="gh" href={REPO_URL}>GitHub</a>
-        {others.map((other) => <a class="other" href={other.path} hreflang={other.hreflang}>{page.ui.pages[other.path]}</a>)}
+        <a class="brand" href={homePath}><Mark size={30} />{page.appName}</a>
+        {
+          !plain && (
+            <nav class="menu" aria-label={page.ui.menu}>
+              {page.ui.nav.map((link) => <a href={link.href}>{link.text}</a>)}
+            </nav>
+          )
+        }
+        {!plain && <a class="gh" href={REPO_URL}>GitHub</a>}
+        {others.map((other) => <a class="other" href={other.path} hreflang={other.hreflang}>{same.text(other)}</a>)}
       </header>
 
       <main id="main">
@@ -118,7 +141,8 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c')
             <li><a href={REPO_URL}>{page.ui.code}</a></li>
             <li><a href={STATUS_URL}>{page.ui.status}</a></li>
             <li><a href={LINKS.www}>{page.ui.fix}</a></li>
-            {others.map((other) => <li><a href={other.path} hreflang={other.hreflang}>{page.ui.pages[other.path]}</a></li>)}
+            <li><a href={policy.path} aria-current={policy.path === page.path ? 'page' : undefined}>{policyName(page.lang)}</a></li>
+            {others.map((other) => <li><a href={other.path} hreflang={other.hreflang}>{same.text(other)}</a></li>)}
           </ul>
         </nav>
       </footer>

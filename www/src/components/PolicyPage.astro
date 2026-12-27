@@ -1,0 +1,131 @@
+---
+// A page of the privacy policy: what the app's own policy screen says (screen 51), drawn with the styles of this
+// site. Which page it is, the language and which of the two apps, follows from its address (../policy.mjs).
+//
+// What leaves the phone is in the blue box and what stays on it in the yellow one, as in the app: the two
+// colours mean the same thing everywhere.
+import Base from '../layouts/Base.astro'
+import { fallback, pages } from '../pages.mjs'
+import { POLICY_FALLBACK, ofEdition, policyPages, words } from '../policy.mjs'
+import { policy } from '../policy-texts.mjs'
+
+const { path } = Astro.props
+const self = policyPages.find((one) => one.path === path)
+if (!self) throw new Error(`${path} is not a page of the privacy policy (src/policy.mjs)`)
+
+const told = policy(self)
+const ui = words[self.lang]
+// The frame is the one of the country page in the same language: its name for the app, its top bar, its foot.
+const country = pages.find((one) => one.lang === self.lang) ?? fallback
+const page = {
+  ...country,
+  path,
+  meta: {
+    // the two apps' policies are two pages: the one from Google Play says so in its title
+    title: `${told.title} — ${country.appName}${self.edition === 'play' ? ` (${ui.play})` : ''}`,
+    description: told.description,
+  },
+}
+
+// The same policy in the other languages of the app.
+const same = policyPages.filter((one) => one.edition === self.edition)
+const versions = {
+  all: same.map((one) => ({ path: one.path, hreflang: one.lang, ogLocale: (pages.find((other) => other.lang === one.lang) ?? fallback).ogLocale })),
+  fallback: same.find((one) => one.lang === POLICY_FALLBACK).path,
+  text: (one) => ui.languages[one.hreflang],
+}
+
+const at = (address) => new URL(address, Astro.site).href
+const describes = [
+  {
+    '@type': 'WebPage',
+    '@id': `${at(path)}#page`,
+    url: at(path),
+    name: page.meta.title,
+    description: told.description,
+    inLanguage: self.lang,
+    isPartOf: { '@id': `${at(fallback.path)}#site` },
+    dateModified: told.date.day,
+  },
+]
+---
+
+<Base page={page} plain homePath={country.path} versions={versions} describes={describes}>
+  <section class="wrap pol-head">
+    <div>
+      <h1 class="h2">{told.title}</h1>
+      <p class="pol-date">{told.date.before}<time datetime={told.date.day}>{told.date.written}</time>{told.date.after}</p>
+    </div>
+    <nav class="pol-which" aria-labelledby="pol-which">
+      <span class="pol-which-q" id="pol-which">{ui.which}</span>
+      <span class="pol-which-a">
+        {
+          ['direct', 'play'].map((edition) => (
+            <a class="pol-pick" href={ofEdition(self, edition).path} aria-current={edition === self.edition ? 'page' : undefined}>
+              {ui[edition]}
+            </a>
+          ))
+        }
+      </span>
+    </nav>
+    <p class="pol-lead">{told.lead.map((sentence, index) => <>{index > 0 && ' '}<span class="ln">{sentence}</span></>)}</p>
+  </section>
+
+  <section class="wrap pol-boxes">
+    <div class="pol-box pol-out">
+      <h2 class="pol-box-title">{told.out.title}</h2>
+      <dl class="pol-items">
+        {told.out.items.map((item) => <div><dt>{item.title}</dt><dd>{item.text}</dd></div>)}
+      </dl>
+    </div>
+    <div class="pol-box pol-here">
+      <h2 class="pol-box-title">{told.here.title}</h2>
+      <dl class="pol-items">
+        {told.here.items.map((item) => <div><dt>{item.title}</dt><dd>{item.text}</dd></div>)}
+      </dl>
+      <p class="pol-safe">{told.here.safe}</p>
+      <dl class="pol-items">
+        <div><dt>{told.here.file.title}</dt><dd>{told.here.file.text}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="wrap pol-qa">
+    <div class="pol-q">
+      <h2 class="pol-q-title">{told.reads.title}</h2>
+      <div class="pol-a">
+        <dl class="pol-rows">
+          {told.reads.items.map((item) => <div><dt>{item.title}</dt><dd>{item.text}</dd></div>)}
+        </dl>
+        <p>{told.reads.all}</p>
+      </div>
+    </div>
+    <div class="pol-q">
+      <h2 class="pol-q-title">{told.others.title}</h2>
+      <div class="pol-a"><p>{told.others.text}</p></div>
+    </div>
+    <div class="pol-q">
+      <h2 class="pol-q-title">{told.remove.title}</h2>
+      <div class="pol-a">
+        <dl class="pol-rows">
+          {told.remove.items.map((item) => <div><dt>{item.title}</dt><dd>{item.text}</dd></div>)}
+        </dl>
+      </div>
+    </div>
+    {
+      told.ask && (
+        <div class="pol-q">
+          <h2 class="pol-q-title">{told.ask.title}</h2>
+          <div class="pol-a">
+            <p>{told.ask.text}</p>
+            <a class="pol-mail" href={`mailto:${told.ask.mail}`}>{told.ask.mail}</a>
+          </div>
+        </div>
+      )
+    }
+    <div class="pol-q">
+      <h2 class="pol-q-title">{told.change.title}</h2>
+      <div class="pol-a"><p>{told.change.text}</p></div>
+    </div>
+  </section>
+</Base>
