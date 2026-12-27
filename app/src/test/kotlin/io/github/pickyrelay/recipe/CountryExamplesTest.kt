@@ -201,6 +201,17 @@ class CountryExamplesTest {
         assertEquals("You received a Zelle® payment", notified.title)
         assertEquals("Jane Doe sent you \$120.00. Memo: Order 1042", notified.text)
         assertEquals("₹1,500 received", ofRepo("in").sample)
+        // The United Kingdom (2026-12-27): the values of its page of the homepage. No title, and no number for the
+        // hint: whether a phone there gets a title, and what its text senders look like, is not known.
+        val kingdom = ofRepo("gb")
+        assertEquals("You received £85.00", kingdom.sample)
+        assertNull(kingdom.sender)
+        val british = kingdom.alert as ExampleAlert.App
+        assertEquals("com.starlingbank.android", british.app)
+        assertEquals("Starling", british.label)
+        assertNull(british.title)
+        assertEquals("Business • You received £85.00 from Jo Lee (2087)", british.text)
+        assertNull(british.sorted)
         assertEquals(RepoFiles.json(File(RepoFiles.root, "recipes/kr/example.json")).getValue("alert").jsonObject.getValue("from").jsonPrimitive.content, (korea.alert as ExampleAlert.Text).from)
     }
 }

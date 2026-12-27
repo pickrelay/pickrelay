@@ -97,8 +97,8 @@ export default {
   suggested: suggestedIn('GB'),
   // no recipe of its own, so the three screens of "how" are the ones of custom setup
   recipe: null,
-  // The line that leaves on the app's first screen. The app has no sample for the United Kingdom yet: this is the
-  // one it is to get (docs/이어서-개발하기.md), and test/app-texts.test.mjs says so until it has.
+  // The line that leaves on the app's first screen: the one of the app's example for the United Kingdom
+  // (recipes/gb/example.json), which test/app-texts.test.mjs holds this file to.
   sample: { lang: 'en', heroLine: 'You received £85.00' },
   // The hours under the chart of the home screen, as Android writes them on a phone set to this country: the
   // 24-hour clock (Times.hour in the app). Noon is left out on the home screen, where it would touch 'Now'.

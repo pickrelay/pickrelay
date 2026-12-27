@@ -8,6 +8,7 @@
     "global/messenger"
   ],
   "examples": [
+    "gb",
     "in",
     "kr",
     "us"

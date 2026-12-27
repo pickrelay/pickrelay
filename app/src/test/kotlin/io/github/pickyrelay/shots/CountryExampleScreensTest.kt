@@ -186,6 +186,49 @@ class CountryExampleScreensTest {
     }
 
     @Test
+    fun aPhoneOfTheUnitedKingdomShowsTheExampleOfTheUnitedKingdomAndNothingOfAnotherCountry() {
+        simCountry("gb")
+        bandIs("en", "You received £85.00 → your server")
+        show(Route.Main(), "en")
+        until { shown("Messenger notifications") }
+        nothingKorean("the first screen")
+        picture("gb-1-first-screen")
+
+        // No app of the messenger recipe is made here: the order of the recipe.
+        show(Route.Recipe("global.messenger.chat"), "en")
+        until { shown("WhatsApp") }
+        assertEquals(listOf("WhatsApp", "WhatsApp Business", "Messenger", "Telegram", "Signal", "LINE", "KakaoTalk"), messengersShown())
+
+        // "What will be sent": the notification as it arrives, under the name of its app. It has no title.
+        show(Route.Destination(), "en")
+        until { shown("Where should it go?") }
+        sees("Original text")
+        sees("Starling")
+        sees("Business • You received £85.00 from Jo Lee (2087)")
+        notShown("U.S. Bank")
+        notShown("Test alert")
+        nothingKorean("the screen of the server")
+        picture("gb-2-what-will-be-sent")
+
+        val sent = testSent("Send a test", "Your server got it")
+        assertTrue(sent, sent.contains("\"test\":true") && sent.contains("\"source\":\"push\""))
+        assertTrue(sent, sent.contains("\"app\":\"com.starlingbank.android\"") && sent.contains("\"from\":null") && sent.contains("\"title\":null"))
+        assertTrue(sent, sent.contains("\"text\":\"Business • You received £85.00 from Jo Lee (2087)\""))
+        assertFalse("nothing of another country goes", sent.contains("농협") || sent.contains("Zelle"))
+        until { shownPart("Sent 1 made-up transaction marked as a test.") }
+        picture("gb-3-test-sent")
+
+        if (Edition.readsTexts) {
+            // No number is known to be the shape of a British sender: the field shows no example.
+            show(Route.Numbers(), "en")
+            until { field("Add a sender") }
+            assertFalse("no number of another country is shown", anywherePart("e.g."))
+            nothingKorean("the screen of the senders")
+            picture("gb-4-sender-hint")
+        }
+    }
+
+    @Test
     fun aPhoneOfSouthKoreaShowsWhatItAlwaysShowed() {
         simCountry("kr")
         bandIs("ko", "입금 73,000원 → 내 서버")

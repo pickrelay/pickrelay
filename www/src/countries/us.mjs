@@ -85,8 +85,8 @@ export default {
   suggested: suggestedIn('US'),
   // no recipe of its own, so the three screens of "how" are the ones of custom setup
   recipe: null,
-  // The line that leaves on the app's first screen. The app has no sample for the United States yet: this is the
-  // one it is to get (docs/이어서-개발하기.md), and test/app-texts.test.mjs says so until it has.
+  // The line that leaves on the app's first screen: the one of the app's example for the United States
+  // (recipes/us/example.json), which test/app-texts.test.mjs holds this file to.
   sample: { lang: 'en', heroLine: 'You received $120.00' },
   example,
   body,

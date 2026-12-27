@@ -129,12 +129,20 @@ test('the United States: the sample alert in the phones is the sample alert of t
   assert.equal(app.alert.label, us.sender)
 })
 
-// The app has no example for the United Kingdom yet: a phone there is shown the app's own example of no country.
-// The example is one file, recipes/gb/example.json, named in recipes/list.json: no new version of the app is needed.
-// When it is there, this passes: take the word "todo" away then.
-test('the United Kingdom: the sample alert in the phones is the sample alert of the app', { todo: 'the app has no example for the United Kingdom yet' }, () => {
-  assert.equal(appExample('gb')?.sample, gb.sample.heroLine, 'the line that leaves on the first screen')
+test('the United Kingdom: the sample alert in the phones is the sample alert of the app', () => {
+  const app = appExample('gb')
+  assert.equal(app.sample, gb.sample.heroLine, 'the line that leaves on the first screen')
+  // no recipe sorts it: the preview shows the alert as it arrives, under the name of its app
+  assert.equal(app.alert.sorted, undefined)
+  assert.equal(app.alert.source, gb.example.source)
+  // the example has no title: whether an Android phone gets one is not known (src/countries/gb.mjs)
+  assert.deepEqual([app.alert.app, app.alert.title ?? null, app.alert.text], [gb.example.app, gb.example.title, gb.example.text])
+  assert.equal(app.alert.label, gb.sender)
 })
+
+// A country that gets a page here before the app has its example is shown the app's own example of no country on
+// its phones. Its example is one file, recipes/<country>/example.json, named in recipes/list.json: no new version
+// of the app is needed. Until the file is there, the test of that country is marked { todo: … }.
 
 test('what Android writes itself is there for every language', () => {
   assert.deepEqual(Object.keys(fromAndroid).sort(), Object.keys(texts).sort())

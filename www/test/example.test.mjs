@@ -42,6 +42,13 @@ test('the United States: the example is the notification of the app’s test sen
   assert.deepEqual([us.example.app, us.example.title, us.example.text], [alert.app, alert.title, alert.text])
 })
 
+test('the United Kingdom: the example is the notification of the app’s test send', () => {
+  const alert = appAlert('gb')
+  assert.equal(alert.source, gb.example.source)
+  // it has no title: the app sends null for one
+  assert.deepEqual([gb.example.app, gb.example.title, gb.example.text], [alert.app, alert.title ?? null, alert.text])
+})
+
 test('South Korea: the recipe reads the example as the page says', () => {
   const { example } = kr
   const read = parse({ via: 'sms', from: example.from, text: example.text, receivedAt: example.receivedAt })
