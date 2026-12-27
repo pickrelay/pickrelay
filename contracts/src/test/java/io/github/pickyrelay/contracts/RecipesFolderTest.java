@@ -34,6 +34,10 @@ import org.junit.Test;
  * The real recipes under {@code recipes/}: every recipe and its tests fit the contracts, the list names exactly the
  * folders that exist, and what a recipe says about itself hangs together (rows, sources, rules). Whether the rules
  * give the results the tests expect is checked where an engine lives: in the app's tests and in the parsers.
+ *
+ * <p>The examples of the countries ({@code recipes/<country>/example.json}, contracts/list.md §2-3) are checked the
+ * same way: the list names exactly the ones that exist, each fits the contract, and one that is shown sorted belongs
+ * to a recipe of its country that sorts it.
  */
 public class RecipesFolderTest {
     private static final ObjectMapper JSON = new ObjectMapper()
@@ -78,7 +82,7 @@ public class RecipesFolderTest {
         Iterator<String> names = list.fieldNames();
         while (names.hasNext()) {
             String name = names.next();
-            assertTrue("recipes/list.json: unknown field " + name, Set.of("schema", "version", "published", "recipes", "contributions").contains(name));
+            assertTrue("recipes/list.json: unknown field " + name, Set.of("schema", "version", "published", "recipes", "examples", "contributions").contains(name));
         }
         List<String> folders = new ArrayList<>();
         for (JsonNode folder : list.path("recipes")) {
@@ -314,6 +318,74 @@ public class RecipesFolderTest {
             }
             assertTrue(where + "/tests.json: a text the recipe passes on as it is (original) is needed", results.contains("original"));
             assertTrue(where + "/tests.json: a text that is not the recipe's (none) is needed", results.contains("none"));
+        }
+    }
+
+    /** The country folders named under "examples" in recipes/list.json. */
+    private static List<String> examplesListed() throws IOException {
+        List<String> folders = new ArrayList<>();
+        for (JsonNode folder : JSON.readTree(new File(repoRoot(), "recipes/list.json")).path("examples")) {
+            assertTrue("recipes/list.json: an example is named by its country folder, such as kr: " + folder,
+                    folder.isTextual() && folder.asText().matches("[a-z]{2}"));
+            assertFalse("recipes/list.json names the example of " + folder.asText() + " twice", folders.contains(folder.asText()));
+            folders.add(folder.asText());
+        }
+        return folders;
+    }
+
+    @Test
+    public void theListNamesExactlyTheExamplesThatExist() throws IOException {
+        Set<String> found = new TreeSet<>();
+        File[] areas = new File(repoRoot(), "recipes").listFiles(File::isDirectory);
+        assertNotNull(areas);
+        for (File area : areas) {
+            if (new File(area, "example.json").isFile()) {
+                found.add(area.getName());
+            }
+        }
+        assertEquals("recipes/list.json must name under \"examples\" every country folder that holds an example.json, and no other",
+                found, new TreeSet<>(examplesListed()));
+    }
+
+    @Test
+    public void everyExampleFitsTheContractAndWhatItShowsSortedIsSortedByARecipe() throws IOException {
+        JsonSchema listSchema = schema("list");
+        for (String folder : examplesListed()) {
+            String where = "recipes/" + folder + "/example.json";
+            String country = folder.toUpperCase(java.util.Locale.ROOT);
+            JsonNode example = JSON.readTree(new File(repoRoot(), where));
+            // The contract describes the list the build makes: the example goes into it under its country.
+            ObjectNode list = JSON.createObjectNode();
+            list.put("schema", 1);
+            list.put("version", 1);
+            list.put("published", "2026-12-22");
+            list.putArray("recipes");
+            list.putObject("examples").set(country, example);
+            fits(listSchema, list, where);
+
+            JsonNode alert = example.path("alert");
+            if (!alert.has("sorted")) {
+                continue;
+            }
+            // Shown as amounts and names: then a recipe of this country reads this very sender or app into a transaction.
+            boolean sorted = false;
+            for (String recipeFolder : listed()) {
+                JsonNode recipe = JSON.readTree(new File(repoRoot(), "recipes/" + recipeFolder + "/recipe.json"));
+                boolean ofCountry = false;
+                for (JsonNode named : recipe.path("country")) {
+                    ofCountry |= named.asText().equals(country);
+                }
+                if (!ofCountry || !recipe.path("output").asText().equals("transaction.v1")) {
+                    continue;
+                }
+                String kind = alert.path("source").asText();
+                String key = kind.equals("sms") ? "from" : "app";
+                for (JsonNode source : recipe.path("sources").path(kind)) {
+                    sorted |= source.path(key).asText().equals(alert.path(key).asText())
+                            && !source.path("readiness").asText(recipe.path("readiness").asText()).equals("raw");
+                }
+            }
+            assertTrue(where + ": \"sorted\" is for an alert that a recipe of " + country + " turns into amounts and names", sorted);
         }
     }
 }

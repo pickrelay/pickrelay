@@ -23,6 +23,7 @@ import io.github.pickyrelay.send.LastFail
 import io.github.pickyrelay.send.Ready
 import io.github.pickyrelay.send.SendStatus
 import io.github.pickyrelay.send.SendWorker
+import io.github.pickyrelay.send.TestAlert
 import io.github.pickyrelay.send.TestSend
 import io.github.pickyrelay.send.Tested
 import io.github.pickyrelay.send.Webhook
@@ -247,9 +248,13 @@ class Live(context: Context, tester: TestSend? = null) {
             }
         }
 
-    /** Sends the test of the "send to" screen to a server as it is typed there, saved or not (send/TestSend). */
-    suspend fun test(url: String, key: String, headers: List<Pair<String, String>>): Tested =
-        tester.run(Ready(url, key.takeIf { it.isNotEmpty() }, headers.map { (name, value) -> Header(name, value) }))
+    /**
+     * Sends the test of the "send to" screen to a server as it is typed there, saved or not (send/TestSend).
+     *
+     * @param alert the made-up alert the screen shows under "what will be sent": that very alert is what goes
+     */
+    suspend fun test(url: String, key: String, headers: List<Pair<String, String>>, alert: TestAlert): Tested =
+        tester.run(Ready(url, key.takeIf { it.isNotEmpty() }, headers.map { (name, value) -> Header(name, value) }), alert)
 
     // ── sending ──
 

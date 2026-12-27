@@ -1,6 +1,15 @@
 {
+  "app-home-not-a-country-code.json": [
+    "/sources/push/1/home pattern"
+  ],
   "app-name-not-a-package.json": [
     "/sources/push/0/app pattern"
+  ],
+  "app-names-by-language-name.json": [
+    "/sources/push/1/labels propertyNames(Korean)"
+  ],
+  "app-names-empty.json": [
+    "/sources/push/1/labels minProperties"
   ],
   "code-in-recipe.json": [
     "/ additionalProperties(script)"

@@ -152,6 +152,136 @@ public class RecipeListFileTest {
         assertEquals(2, ours.get("code"));
     }
 
+    private static final String KR_EXAMPLE = "{\n  \"sample\": \"입금 73,000원\",\n  \"sender\": \"1588-0000\",\n  \"alert\": {\n"
+            + "    \"source\": \"sms\",\n    \"from\": \"15882100\",\n    \"text\": \"농협 입금73,000원 홍길동\",\n"
+            + "    \"sorted\": {\"direction\": \"in\", \"amount\": \"73,000원\", \"counterparty\": \"홍길동\", \"institution\": \"농협은행\"}\n  }\n}\n";
+    private static final String US_EXAMPLE = "{\"sample\":\"You received $120.00\",\"alert\":{\"source\":\"push\","
+            + "\"app\":\"com.example.bank\",\"label\":\"Example Bank\",\"title\":\"You received a payment\",\"text\":\"Jane Doe sent you $120.00.\"}}";
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void theExamplesOfTheCountriesGoInAfterTheRecipes() throws IOException {
+        String open = "{\"schema\":1,\"version\":7,\"published\":\"2026-12-22\",\"recipes\":[\"kr/bank\"]";
+        write("kr/bank/recipe.json", recipe("kr.bank.transactions"));
+        write("kr/example.json", KR_EXAMPLE);
+        write("us/example.json", US_EXAMPLE);
+        String recipesPart = "{\"schema\":1,\"version\":7,\"published\":\"2026-12-22\",\"recipes\":[\n"
+                + recipe("kr.bank.transactions").strip() + "\n]";
+        // No example named: the list has the bytes it had before there was such a field, whatever files lie about.
+        write("list.json", open + "}");
+        String without = RecipeListFile.build(recipes);
+        assertEquals(recipesPart + "}\n", without);
+        write("list.json", open + ",\"examples\":[]}");
+        assertEquals(without, RecipeListFile.build(recipes));
+        assertEquals(0, RecipeListFile.summary(recipes).examples());
+
+        // The countries in the order of their codes, whatever the order in the file; each example as its file has it.
+        write("list.json", open + ",\"examples\":[\"us\",\"kr\"],\"contributions\":{\"131\":{\"state\":\"making\"}}}");
+        String built = RecipeListFile.build(recipes);
+        assertEquals(recipesPart + ",\"examples\":{\n\"KR\":" + KR_EXAMPLE.strip() + ",\n\"US\":" + US_EXAMPLE + "\n}"
+                + ",\"contributions\":{\n\"131\":{\"state\":\"making\"}\n}}\n", built);
+        assertEquals(2, RecipeListFile.summary(recipes).examples());
+        Map<String, Object> list = (Map<String, Object>) new JsonSlurper().parseText(built);
+        Map<String, Object> examples = (Map<String, Object>) list.get("examples");
+        assertEquals(new JsonSlurper().parseText(KR_EXAMPLE), examples.get("KR"));
+        assertEquals("You received $120.00", ((Map<String, Object>) examples.get("US")).get("sample"));
+        // A checkout with the line ends of Windows, or an editor that put a mark in front, gives the same list.
+        write("kr/example.json", "\uFEFF" + KR_EXAMPLE.replace("\n", "\r\n"));
+        assertEquals(built, RecipeListFile.build(recipes));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    public void theListOfTheRepositoryHoldsTheExamplesOfItsCountries() throws IOException {
+        Map<String, Object> list = (Map<String, Object>) new JsonSlurper().parseText(RecipeListFile.build(repoRecipes()));
+        Map<String, Object> source = (Map<String, Object>) new JsonSlurper().parse(new File(repoRecipes(), "list.json"), "UTF-8");
+        List<String> folders = (List<String>) source.get("examples");
+        Map<String, Object> examples = (Map<String, Object>) list.get("examples");
+        assertTrue("the repository has examples", folders != null && !folders.isEmpty());
+        assertEquals(folders.size(), examples.size());
+        for (String folder : folders) {
+            Object alone = new JsonSlurper().parse(new File(repoRecipes(), folder + "/example.json"), "UTF-8");
+            assertEquals("the example of " + folder + " is in the list as its file has it", alone, examples.get(folder.toUpperCase(java.util.Locale.ROOT)));
+        }
+        assertEquals(folders.size(), RecipeListFile.summary(repoRecipes()).examples());
+    }
+
+    @Test
+    public void refusesAnExampleThatAPhoneCouldNotRead() throws IOException {
+        String open = "{\"schema\":1,\"version\":7,\"published\":\"2026-12-22\",\"recipes\":[],\"examples\":";
+        write("list.json", open + "{\"KR\":{}}}");
+        refused("must be a list of country folders");
+        write("list.json", open + "[\"KR\"]}");
+        refused("must name country folders such as kr");
+        write("list.json", open + "[\"kr\",\"kr\"]}");
+        write("kr/example.json", KR_EXAMPLE);
+        refused("names kr twice");
+        write("list.json", open + "[\"kr\",\"us\"]}");
+        refused("recipes/us/example.json is missing");
+
+        write("list.json", open + "[\"kr\"]}");
+        write("kr/example.json", "{\"sample\": \"입금\",}");
+        refused("recipes/kr/example.json is not valid JSON");
+        write("kr/example.json", "[]");
+        refused("must be a JSON object");
+        write("kr/example.json", "{}");
+        refused("says nothing");
+        write("kr/example.json", "{\"sample\":\"입금 73,000원\",\"url\":\"https://example.com\"}");
+        refused(".url is not a field");
+        write("kr/example.json", "{\"sample\":\"입금\\n73,000원\"}");
+        refused("\"sample\" must be one line");
+        write("kr/example.json", "{\"sample\":\" 입금 73,000원\"}");
+        refused("\"sample\" must be one line");
+        write("kr/example.json", "{\"sample\":\"" + "가".repeat(41) + "\"}");
+        refused("\"sample\" must be one line of at most 40 characters");
+        write("kr/example.json", "{\"sender\":\"1588 0000 번\"}");
+        refused("\"sender\" must be shaped like a sender");
+        // A field that holds null is there: a phone would take the whole example for one it cannot read.
+        write("kr/example.json", "{\"sample\":\"입금 73,000원\",\"sender\":null}");
+        refused("\"sender\" must be shaped like a sender");
+        write("kr/example.json", "{\"sample\":\"입금 73,000원\",\"alert\":null}");
+        refused("\"alert\" must be an object");
+        write("kr/example.json", "{\"alert\":\"농협 입금\"}");
+        refused("\"alert\" must be an object");
+        write("kr/example.json", "{\"alert\":{\"source\":\"email\",\"text\":\"농협 입금\"}}");
+        refused(".source must be \"sms\" (a text) or \"push\" (an app notification)");
+        write("kr/example.json", "{\"alert\":{\"source\":\"sms\",\"from\":\"15882100\"}}");
+        refused(".text must be one line");
+        write("kr/example.json", "{\"alert\":{\"source\":\"sms\",\"text\":\"농협 입금\"}}");
+        refused(".from must be the sender");
+        write("kr/example.json", "{\"alert\":{\"source\":\"sms\",\"from\":\"15882100\",\"label\":\"농협\",\"text\":\"농협 입금\"}}");
+        refused(".label is for an app notification");
+        write("kr/example.json", "{\"alert\":{\"source\":\"push\",\"app\":\"Example Bank\",\"label\":\"Example Bank\",\"text\":\"Paid\"}}");
+        refused(".app must be a package name");
+        write("kr/example.json", "{\"alert\":{\"source\":\"push\",\"app\":\"com.example.bank\",\"text\":\"Paid\"}}");
+        refused(".label must be one line");
+        write("kr/example.json", "{\"alert\":{\"source\":\"push\",\"app\":\"com.example.bank\",\"label\":\"Example Bank\",\"from\":\"12345\",\"text\":\"Paid\"}}");
+        refused(".from is for a text");
+        write("kr/example.json", "{\"alert\":{\"source\":\"push\",\"app\":\"com.example.bank\",\"label\":\"Example Bank\",\"text\":\"Paid\",\"to\":\"https://example.com\"}}");
+        refused(".to is not a field");
+        write("kr/example.json", "{\"alert\":{\"source\":\"sms\",\"from\":\"15882100\",\"text\":\"농협 입금\",\"sorted\":{\"direction\":\"payment\",\"amount\":\"73,000원\"}}}");
+        refused(".sorted.direction must be");
+        write("kr/example.json", "{\"alert\":{\"source\":\"sms\",\"from\":\"15882100\",\"text\":\"농협 입금\",\"sorted\":{\"direction\":\"in\"}}}");
+        refused(".sorted.amount must be one line");
+        write("kr/example.json", "{\"alert\":{\"source\":\"sms\",\"from\":\"15882100\",\"text\":\"농협 입금\",\"sorted\":{\"direction\":\"in\",\"amount\":\"73,000원\",\"currency\":\"KRW\"}}}");
+        refused(".sorted.currency is not a field");
+
+        // Every problem of every example is told at once.
+        write("list.json", open + "[\"kr\",\"us\"]}");
+        write("kr/example.json", "{}");
+        write("us/example.json", "{\"sample\":\"\"}");
+        try {
+            RecipeListFile.build(recipes);
+            fail("should have been refused");
+        } catch (GradleException expected) {
+            assertTrue(expected.getMessage(), expected.getMessage().contains("recipes/kr/example.json says nothing"));
+            assertTrue(expected.getMessage(), expected.getMessage().contains("recipes/us/example.json: \"sample\" must be one line"));
+        }
+        write("kr/example.json", KR_EXAMPLE);
+        write("us/example.json", US_EXAMPLE);
+        RecipeListFile.build(recipes);
+    }
+
     @Test
     public void refusesANewestVersionThatAPhoneCouldNotRead() throws IOException {
         String open = "{\"schema\":1,\"version\":7,\"published\":\"2026-12-22\",\"recipes\":[\"kr/bank\"],\"releases\":";

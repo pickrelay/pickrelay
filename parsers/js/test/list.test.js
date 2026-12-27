@@ -20,12 +20,24 @@ function fileText(file) {
   return repo.text(file).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 }
 
-/** The recipe list file as the build makes it from recipes/ (contracts/list.md §2): every recipe as it is written. */
+/** A file as it goes into the list: without the space around it. */
+function whole(file) {
+  return fileText(file).replace(/^[ \t\n]+|[ \t\n]+$/g, "");
+}
+
+/**
+ * The recipe list file as the build makes it from recipes/ (contracts/list.md §2): every recipe as it is written, then
+ * the examples of the countries (§2-3) in the order of their codes, each as it is written. This parser does not read
+ * the examples; they are in the file because it is the one file the apps read.
+ */
 function builtList() {
   const info = repo.json("recipes/list.json");
-  const texts = info.recipes.map((folder) => fileText("recipes/" + folder + "/recipe.json").replace(/^[ \t\n]+|[ \t\n]+$/g, ""));
+  const texts = info.recipes.map((folder) => whole("recipes/" + folder + "/recipe.json"));
   const inside = texts.length === 0 ? "" : "\n" + texts.join(",\n") + "\n";
-  return '{"schema":1,"version":' + info.version + ',"published":"' + info.published + '","recipes":[' + inside + "]}\n";
+  const countries = (info.examples || []).slice().sort();
+  const examples = countries.map((folder) => '"' + folder.toUpperCase() + '":' + whole("recipes/" + folder + "/example.json"));
+  const after = examples.length === 0 ? "" : ',"examples":{\n' + examples.join(",\n") + "\n}";
+  return '{"schema":1,"version":' + info.version + ',"published":"' + info.published + '","recipes":[' + inside + "]" + after + "}\n";
 }
 
 test("the list that comes with the package is the one of recipes/", () => {

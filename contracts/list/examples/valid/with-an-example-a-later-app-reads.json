@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "version": 5,
+  "published": "2026-12-27",
+  "recipes": [],
+  "examples": {
+    "KE": {
+      "sample": "KES 1,500 received",
+      "alert": {
+        "source": "sms",
+        "from": "MPESA",
+        "text": "Confirmed. You have received KES 1,500.00 from JANE DOE.",
+        "note": "a field a later app reads"
+      },
+      "later": true
+    }
+  }
+}

@@ -25,6 +25,20 @@ sealed interface Tested {
 }
 
 /**
+ * The made-up alert a test sends: the one the preview "what will be sent" shows. It is the example of the phone's
+ * country, which comes with the recipe list (recipe/CountryExample), or the app's own of no country.
+ */
+sealed interface TestAlert {
+    val text: String
+
+    /** A text of the sender [from]. */
+    data class Text(val from: String, override val text: String) : TestAlert
+
+    /** A notification of the app [app] (its package name). */
+    data class App(val app: String, val title: String?, override val text: String) : TestAlert
+}
+
+/**
  * The test of the "send to" screen (design §4, §14, §38): one made-up alert marked `"test": true`, sent the way a real
  * one is, with the same headers and signature (contracts/signing.md). With a key it is sent once more, signed with a
  * key that cannot be the server's: a server that checks the signature refuses that one, and one that takes it can be
@@ -39,8 +53,8 @@ class TestSend(
     private val clock: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { Ulid.next() },
 ) {
-    /** Sends the test to [dest]. A send that fails is answered as [Tested.Failed], never thrown. */
-    suspend fun run(dest: Ready, zone: ZoneId = ZoneId.systemDefault()): Tested = withContext(Dispatchers.IO) {
+    /** Sends [alert] as a test to [dest]. A send that fails is answered as [Tested.Failed], never thrown. */
+    suspend fun run(dest: Ready, alert: TestAlert, zone: ZoneId = ZoneId.systemDefault()): Tested = withContext(Dispatchers.IO) {
         // The same looks as before a round of real sending (send/SendEngine): no network, or a Wi-Fi sign-in page.
         when (net.now()) {
             NetNow.OFFLINE -> return@withContext Tested.Failed(Sent.Failed(Fail.OFFLINE))
@@ -48,12 +62,12 @@ class TestSend(
             NetNow.OK -> Unit
         }
         val started = clock()
-        val first = send(dest, zone)
+        val first = send(dest, alert, zone)
         val took = clock() - started
         if (first is Sent.Failed) return@withContext Tested.Failed(first)
         val key = dest.key?.takeIf(Signing::usable) ?: return@withContext Tested.Ok(took, checksKey = null)
         ensureActive()
-        val checks = when (val second = send(dest.copy(key = wrongKey(key)), zone)) {
+        val checks = when (val second = send(dest.copy(key = wrongKey(key)), alert, zone)) {
             is Sent.Ok -> false
             // An answer that is not "received" shows the server looked at the signature. No answer shows nothing.
             is Sent.Failed -> if (second.unreached) null else true
@@ -61,9 +75,15 @@ class TestSend(
         Tested.Ok(took, checks)
     }
 
-    private fun send(dest: Ready, zone: ZoneId): Sent {
+    /** The alert goes as it would have arrived: a recipe is never applied to a test. */
+    private fun send(dest: Ready, alert: TestAlert, zone: ZoneId): Sent {
         val id = newId()
-        val event = Events.text(id, from = TEST_FROM, text = TEST_TEXT, receivedAt = clock(), zone = zone, test = true)
+        val event = when (alert) {
+            is TestAlert.Text -> Events.text(id, from = alert.from, text = alert.text, receivedAt = clock(), zone = zone, test = true)
+            is TestAlert.App -> Events.app(
+                id, pkg = alert.app, title = alert.title, text = alert.text, receivedAt = clock(), redacted = false, zone = zone, test = true,
+            )
+        }
         return webhook.send(dest, id, Events.encode(event))
     }
 
@@ -76,10 +96,6 @@ class TestSend(
     }
 
     companion object {
-        /** The made-up alert of a test: the one the "what will be sent" preview shows (fake/Samples.RAW_TEXT). */
-        const val TEST_FROM = "15882100"
-        const val TEST_TEXT = "농협 입금73,000원 11/04 23:34 352-****-4054-93 홍길동 잔액123,189원"
-
         private val random = SecureRandom()
     }
 }

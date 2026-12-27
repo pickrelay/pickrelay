@@ -19,7 +19,7 @@ One-time codes, texts from personal numbers and conversations with people are no
 이 파일은 레시피만 보고 만든다. 올라와서 기다리는 기부는 세지 않았다 — 이슈 목록의 `contribution` 이름표에서 본다.
 This file is made from the recipes alone. Contributions that wait are not counted here: see the issues labelled `contribution`.
 
-레시피 3개 · ✅ 9곳 · 🟡 0곳 · ❌ 12곳 · 💬 1곳
+레시피 3개 · ✅ 9곳 · 🟡 0곳 · ❌ 12곳 · 💬 7곳
 
 ## 은행 거래내역 저장 · Bank transactions
 
@@ -58,8 +58,14 @@ This file is made from the recipes alone. Contributions that wait are not counte
 
 ## 메신저 알림 · Messenger notifications
 
-`global.messenger.chat` 1판 · 나라 · Country: 모든 나라 · every country · 보내는 모양 · Output: `raw.v1`
+`global.messenger.chat` 2판 · 나라 · Country: 모든 나라 · every country · 보내는 모양 · Output: `raw.v1`
 
 | 받는 길 · Channel | 보낸 곳 · Source | 상태 · Status | 규칙 · Rules |
 |---|---|---|---|
-| 앱 알림 · App | 카카오톡 `com.kakao.talk` | 💬 |  |
+| 앱 알림 · App | WhatsApp `com.whatsapp` | 💬 |  |
+| 앱 알림 · App | WhatsApp Business `com.whatsapp.w4b` | 💬 |  |
+| 앱 알림 · App | Messenger `com.facebook.orca` | 💬 |  |
+| 앱 알림 · App | Telegram `org.telegram.messenger` | 💬 |  |
+| 앱 알림 · App | Signal `org.thoughtcrime.securesms` | 💬 |  |
+| 앱 알림 · App | LINE `jp.naver.line.android` | 💬 |  |
+| 앱 알림 · App | KakaoTalk `com.kakao.talk` | 💬 |  |

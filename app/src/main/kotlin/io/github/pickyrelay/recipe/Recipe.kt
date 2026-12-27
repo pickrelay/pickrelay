@@ -97,11 +97,17 @@ data class SmsSource(
     override val filter: Filter? = null,
 ) : RecipeSource
 
-/** @param title for apps that carry many channels: only notifications with this title; null for every title */
+/**
+ * @param labels the app's name in the languages where it is another than [label] (카카오톡 for KakaoTalk)
+ * @param home the country of the app's maker: a phone of that country lists the app first among those of its recipe
+ * @param title for apps that carry many channels: only notifications with this title; null for every title
+ */
 @Serializable
 data class PushSource(
     val app: String,
     override val label: String,
+    val labels: Map<String, String>? = null,
+    val home: String? = null,
     val title: String?,
     val basis: String,
     val signingCertSha256: String?,
@@ -145,6 +151,16 @@ data class NumberFormat(val group: String?, val decimal: String?)
 fun localized(texts: Map<String, String>?, locale: Locale): String? {
     if (texts.isNullOrEmpty()) return null
     return texts[locale.toLanguageTag()] ?: texts[locale.language] ?: texts["en"] ?: texts.values.first()
+}
+
+/**
+ * The name of a source as lists show it to a person who reads [locale]: an app's name of that language where the
+ * recipe gives one, else its [RecipeSource.label]. Unlike [localized] it never takes the name of another language:
+ * the label is the name for every language that has none of its own.
+ */
+fun RecipeSource.name(locale: Locale): String {
+    val names = (this as? PushSource)?.labels ?: return label
+    return names[locale.toLanguageTag()] ?: names[locale.language] ?: label
 }
 
 /** The id events carry for the row [row]: the row it is the same as, or itself. */

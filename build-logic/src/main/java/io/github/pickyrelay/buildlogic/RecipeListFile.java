@@ -19,10 +19,12 @@ import org.gradle.api.GradleException;
 /**
  * Makes the recipe list file (contracts/list.md §2) from the folder {@code recipes/}: {@code list.json} there names the
  * recipe folders in the order of the screens, and this puts every {@code recipe.json} it names into one file, whole.
- * The same file is built into the app and, signed by the maintainer, offered for download.
+ * The examples of the countries it names ({@code <country>/example.json}) go in after the recipes. The same file is
+ * built into the app and, signed by the maintainer, offered for download.
  *
- * <p>Each recipe goes in exactly as its file is written, so the same folder always gives the same bytes. Whether the
- * recipes are right is not judged here: the tests of the project read every recipe and its test texts.
+ * <p>Each recipe and each example goes in exactly as its file is written, so the same folder always gives the same
+ * bytes. Whether the recipes are right is not judged here: the tests of the project read every recipe and its test
+ * texts. An example is judged here, to the letter of contracts/list.md §2-3: a phone has no test that would catch it.
  */
 public final class RecipeListFile {
     public static final int SCHEMA = 1;
@@ -42,12 +44,20 @@ public final class RecipeListFile {
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}");
     /** One line on a phone's screen: no longer, counted in characters as the person reads them. */
     private static final int MAX_NOTE = 200;
+    // What may stand in the example of a country (contracts/list.md §2-3).
+    private static final Pattern COUNTRY_FOLDER = Pattern.compile("[a-z]{2}");
+    private static final List<String> EXAMPLE_FIELDS = List.of("sample", "sender", "alert");
+    private static final List<String> ALERT_FIELDS = List.of("source", "from", "app", "label", "title", "text", "sorted");
+    private static final List<String> SORTED_FIELDS = List.of("direction", "amount", "counterparty", "institution");
+    private static final int MAX_NAME = 40;
+    private static final int MAX_TITLE = 100;
+    private static final int MAX_TEXT = 300;
 
     private RecipeListFile() {
     }
 
     /** The number and the day of a list, for telling the person who signs it what is being signed. */
-    public record Summary(int version, String published, int recipes, int contributions, int releases) {
+    public record Summary(int version, String published, int recipes, int examples, int contributions, int releases) {
     }
 
     /** The list file for the folder {@code recipes/}. */
@@ -57,10 +67,10 @@ public final class RecipeListFile {
 
     public static Summary summary(File recipesDir) {
         Built built = read(recipesDir);
-        return new Summary(built.version, built.published, built.recipes, built.contributions, built.releases);
+        return new Summary(built.version, built.published, built.recipes, built.examples, built.contributions, built.releases);
     }
 
-    private record Built(String text, int version, String published, int recipes, int contributions, int releases) {
+    private record Built(String text, int version, String published, int recipes, int examples, int contributions, int releases) {
     }
 
     private static Built read(File recipesDir) {
@@ -131,6 +141,7 @@ public final class RecipeListFile {
         for (String key : seen) {
             ids.add(key.substring(0, key.indexOf(' ')));
         }
+        List<String> examples = examples(recipesDir, root.get("examples"), problems);
         List<String> contributions = contributions(root.get("contributions"), ids, problems);
         List<String> releases = releases(root.get("releases"), problems);
         if (!problems.isEmpty()) {
@@ -146,6 +157,14 @@ public final class RecipeListFile {
             out.append(i == 0 ? "\n" : ",\n").append(recipes.get(i));
         }
         out.append(recipes.isEmpty() ? "]" : "\n]");
+        // The examples of the countries, each as its file has it. No line while there is none.
+        if (!examples.isEmpty()) {
+            out.append(",\"examples\":{");
+            for (int i = 0; i < examples.size(); i++) {
+                out.append(i == 0 ? "\n" : ",\n").append(examples.get(i));
+            }
+            out.append("\n}");
+        }
         // Left out while there is nothing to tell, so that a list without contributions keeps the bytes it always had.
         if (!contributions.isEmpty()) {
             out.append(",\"contributions\":{");
@@ -163,7 +182,146 @@ public final class RecipeListFile {
             out.append("\n}");
         }
         out.append("}\n");
-        return new Built(out.toString(), version, published, recipes.size(), contributions.size(), releases.size());
+        return new Built(out.toString(), version, published, recipes.size(), examples.size(), contributions.size(), releases.size());
+    }
+
+    /**
+     * What an alert about money looks like in each country (contracts/list.md §2-3): one entry per country, in the
+     * order of the country codes, each as its file is written. {@code recipes/list.json} names the folders under
+     * {@code "examples"} ({@code kr} for {@code recipes/kr/example.json}); the folder is the country.
+     *
+     * <p>An app shows these before it has read anything and sends the alert of its country as its test. A phone skips
+     * an example it cannot read, and then shows the one of no country: so one that a phone could not read is refused
+     * here, where the person who wrote it is told why.
+     */
+    private static List<String> examples(File recipesDir, Object value, List<String> problems) {
+        List<String> lines = new ArrayList<>();
+        if (value == null) {
+            return lines;
+        }
+        if (!(value instanceof List<?> entries)) {
+            problems.add("\"examples\" must be a list of country folders such as kr");
+            return lines;
+        }
+        TreeMap<String, String> sorted = new TreeMap<>();
+        for (Object entry : entries) {
+            if (!(entry instanceof String folder) || !COUNTRY_FOLDER.matcher(folder).matches()) {
+                problems.add("\"examples\" must name country folders such as kr, not " + entry);
+                continue;
+            }
+            String country = folder.toUpperCase(java.util.Locale.ROOT);
+            if (sorted.containsKey(country)) {
+                problems.add("\"examples\" names " + folder + " twice");
+                continue;
+            }
+            String where = "recipes/" + folder + "/example.json";
+            File file = new File(recipesDir, folder + "/example.json");
+            if (!file.isFile()) {
+                problems.add(where + " is missing");
+                continue;
+            }
+            // The file goes into the list as it is written, so it must be JSON to the letter.
+            String text = text(file).strip();
+            Object parsed;
+            try {
+                parsed = parse(text, where);
+            } catch (GradleException e) {
+                problems.add(e.getMessage());
+                continue;
+            }
+            if (!(parsed instanceof Map<?, ?> example)) {
+                problems.add(where + " must be a JSON object");
+                continue;
+            }
+            int before = problems.size();
+            example(example, where, problems);
+            if (problems.size() == before) {
+                sorted.put(country, "\"" + country + "\":" + text);
+            }
+        }
+        lines.addAll(sorted.values());
+        return lines;
+    }
+
+    private static void example(Map<?, ?> example, String where, List<String> problems) {
+        onlyFields(example, EXAMPLE_FIELDS, where, problems);
+        // A field that is there is read, also when it holds null: a phone would not read that example at all.
+        if (!example.containsKey("sample") && !example.containsKey("sender") && !example.containsKey("alert")) {
+            problems.add(where + " says nothing: an example has \"sample\", \"sender\" or \"alert\"");
+        }
+        if (example.containsKey("sample")) {
+            line(example.get("sample"), MAX_NAME, where + ": \"sample\"", problems);
+        }
+        if (example.containsKey("sender") && !(example.get("sender") instanceof String sender && SENDER.matcher(sender).matches())) {
+            problems.add(where + ": \"sender\" must be shaped like a sender, such as 1588-0000");
+        }
+        if (!example.containsKey("alert")) {
+            return;
+        }
+        if (!(example.get("alert") instanceof Map<?, ?> alert)) {
+            problems.add(where + ": \"alert\" must be an object");
+            return;
+        }
+        String at = where + ": \"alert\"";
+        onlyFields(alert, ALERT_FIELDS, at, problems);
+        line(alert.get("text"), MAX_TEXT, at + ".text", problems);
+        String source = alert.get("source") instanceof String text ? text : "";
+        if (source.equals("sms")) {
+            if (!(alert.get("from") instanceof String from) || !SENDER.matcher(from).matches()) {
+                problems.add(at + ".from must be the sender of the text as a recipe writes it, such as 15882100");
+            }
+            for (String field : List.of("app", "label", "title")) {
+                if (alert.containsKey(field)) {
+                    problems.add(at + "." + field + " is for an app notification: a text has a sender only");
+                }
+            }
+        } else if (source.equals("push")) {
+            if (!(alert.get("app") instanceof String app) || !PACKAGE.matcher(app).matches()) {
+                problems.add(at + ".app must be a package name such as com.example.app");
+            }
+            line(alert.get("label"), MAX_NAME, at + ".label", problems);
+            if (alert.containsKey("title")) {
+                line(alert.get("title"), MAX_TITLE, at + ".title", problems);
+            }
+            if (alert.containsKey("from")) {
+                problems.add(at + ".from is for a text: an app notification has an app only");
+            }
+        } else {
+            problems.add(at + ".source must be \"sms\" (a text) or \"push\" (an app notification)");
+        }
+        if (!alert.containsKey("sorted")) {
+            return;
+        }
+        if (!(alert.get("sorted") instanceof Map<?, ?> shown)) {
+            problems.add(at + ".sorted must be an object");
+            return;
+        }
+        onlyFields(shown, SORTED_FIELDS, at + ".sorted", problems);
+        if (!(shown.get("direction") instanceof String direction) || !List.of("in", "out").contains(direction)) {
+            problems.add(at + ".sorted.direction must be \"in\" (money came in) or \"out\" (money went out)");
+        }
+        line(shown.get("amount"), MAX_NAME, at + ".sorted.amount", problems);
+        for (String field : List.of("counterparty", "institution")) {
+            if (shown.containsKey(field)) {
+                line(shown.get(field), MAX_NAME, at + ".sorted." + field, problems);
+            }
+        }
+    }
+
+    private static void onlyFields(Map<?, ?> object, List<String> fields, String where, List<String> problems) {
+        for (Object field : object.keySet()) {
+            if (!fields.contains(String.valueOf(field))) {
+                problems.add(where + "." + field + " is not a field (the fields are " + fields + ")");
+            }
+        }
+    }
+
+    /** One line a screen shows as it is: there, not blank, not long, without a space in front or behind. */
+    private static void line(Object value, int most, String where, List<String> problems) {
+        if (!(value instanceof String text) || text.isBlank() || !text.equals(text.strip())
+                || text.codePointCount(0, text.length()) > most || text.codePoints().anyMatch(RecipeListFile::breaksLine)) {
+            problems.add(where + " must be one line of at most " + most + " characters, without a space in front or behind");
+        }
     }
 
     /**

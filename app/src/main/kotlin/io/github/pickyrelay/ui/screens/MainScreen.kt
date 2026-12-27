@@ -42,7 +42,6 @@ import io.github.pickyrelay.app.Route
 import io.github.pickyrelay.app.bookNow
 import io.github.pickyrelay.fake.SampleRecipe
 import io.github.pickyrelay.fake.SampleRecipes
-import io.github.pickyrelay.fake.Samples
 import io.github.pickyrelay.fake.rememberSampleRecipes
 import io.github.pickyrelay.recipe.RecipeChoices
 import io.github.pickyrelay.ui.kit.BrandIcon
@@ -73,11 +72,14 @@ import io.github.pickyrelay.ui.theme.ts
 fun MainScreen(simCountry: String = "KR", pickingCountry: Boolean = false) {
     val nav = LocalNav.current
     val live = LocalWorld.current.live
+    // What an alert about money looks like where this phone is: the example of its country, if the list has one.
+    val sample = exampleNow(stageCountry = simCountry)?.sample
     if (live == null) {
         MainView(
             recipes = rememberSampleRecipes(),
             home = simCountry,
             homeNote = R.string.country_sim,
+            sample = sample,
             pickingCountry = pickingCountry,
             // The design walks through the bank recipe; the other recipes of the sample have no settings to show.
             onStart = { chosen -> nav.go(if (chosen.isBank && chosen.country == "KR") Route.Recipe() else Route.Destination()) },
@@ -96,6 +98,7 @@ fun MainScreen(simCountry: String = "KR", pickingCountry: Boolean = false) {
         recipes = remember(book) { liveRecipes(book) },
         home = home.code,
         homeNote = home.note,
+        sample = sample,
         pickingCountry = pickingCountry,
         onStart = { chosen -> nav.go(Route.Recipe(chosen.real?.id)) },
         onCustom = {
@@ -111,6 +114,7 @@ fun MainScreen(simCountry: String = "KR", pickingCountry: Boolean = false) {
  *
  * @param home the country of this phone, with how it was found ([homeNote]); empty when the phone tells none: then
  *   the suggestions start with the first country that has recipes, and no country is called the person's own
+ * @param sample the few words of the band at the top: the example of the phone's country, or null when there is none
  * @param onStart "start with this recipe" was pressed
  * @param onCustom "choose by hand" was pressed
  */
@@ -119,6 +123,7 @@ private fun MainView(
     recipes: SampleRecipes,
     home: String,
     @StringRes homeNote: Int,
+    sample: String?,
     pickingCountry: Boolean,
     onStart: (SampleRecipe) -> Unit,
     onCustom: () -> Unit,
@@ -154,7 +159,7 @@ private fun MainView(
 
     PickScaffold(
         topColor = Pick.colors.box,
-        topBar = { MainHero(simCountry = home, onImport = importSettings) },
+        topBar = { MainHero(sample = sample, onImport = importSettings) },
         bodyPadding = PaddingValues(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 16.dp),
         bodyGap = 18.dp,
         bottomGap = 4.dp,
@@ -230,12 +235,20 @@ internal fun RecipeCard(recipe: SampleRecipe, selected: Boolean, stacked: Boolea
 }
 
 /**
+ * The words of the band at the top of the first screen: the example of the phone's country leaves for "my server". A
+ * country without an example is not shown another country's: its band says what leaves in words of no country.
+ */
+@Composable
+internal fun mainFlow(sample: String?): String =
+    if (sample != null) t(R.string.main_flow, "sample" to sample) else t(R.string.main_flow_any)
+
+/**
  * The top of the first screen: the app's name and icon, the way to import settings, and a small picture of
  * what the app does — grey lines stay, one blue line leaves. With large text the picture is left out and
  * the two things at the top go one under another.
  */
 @Composable
-private fun MainHero(simCountry: String, onImport: () -> Unit) {
+private fun MainHero(sample: String?, onImport: () -> Unit) {
     val measurer = rememberTextMeasurer()
     val appName = t(R.string.app_name)
     val importText = t(R.string.main_import)
@@ -268,7 +281,7 @@ private fun MainHero(simCountry: String, onImport: () -> Unit) {
             }
             return@BoxWithConstraints
         }
-        val sample = t(R.string.main_flow, "sample" to Samples.heroLine(simCountry))
+        val flow = mainFlow(sample)
         Box(Modifier.fillMaxWidth().height(180.dp).clipToBounds()) {
             Row(
                 modifier = Modifier.padding(start = 24.dp, top = 24.dp),
@@ -307,7 +320,7 @@ private fun MainHero(simCountry: String, onImport: () -> Unit) {
                         .padding(start = 14.dp, end = 14.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    Txt(sample, style = ts(14, 600), color = Pick.colors.onFilled, maxLines = 1)
+                    Txt(flow, style = ts(14, 600), color = Pick.colors.onFilled, maxLines = 1)
                 }
             }
         }

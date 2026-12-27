@@ -25,6 +25,8 @@ import java.util.Base64
  * @param published the day the maintainer checked that list
  * @param contributions how far contributed formats got, by the number of their issue
  * @param releases the newest version of the apps that read the list, by application id
+ * @param examples what an alert about money looks like in each country, by country code: what the screens show
+ *   before anything was read, and what a test sends
  */
 class Book(
     val version: Int,
@@ -32,6 +34,7 @@ class Book(
     val recipes: List<LoadedRecipe>,
     val contributions: Map<Int, ContributionState> = emptyMap(),
     val releases: Map<String, Release> = emptyMap(),
+    val examples: Map<String, CountryExample> = emptyMap(),
 ) {
     private val byId: Map<String, LoadedRecipe> = recipes.associateBy { it.id }
 
@@ -116,7 +119,7 @@ class RecipeBook(private val bundled: () -> ByteArray, private val file: File, p
             byId.getValue(id).sortedByDescending { Recipes.schemaOf(it) ?: 0 }.firstNotNullOfOrNull { Recipes.load(it) }
                 ?: kept[id]?.let { Recipes.load(it) }?.takeIf { it.id == id }
         }
-        return Book(list.version, list.published, recipes, list.contributions, list.releases)
+        return Book(list.version, list.published, recipes, list.contributions, list.releases, list.examples)
     }
 
     /** For every id of [list] that this app cannot read there: the copy in use until now, to go on with. */

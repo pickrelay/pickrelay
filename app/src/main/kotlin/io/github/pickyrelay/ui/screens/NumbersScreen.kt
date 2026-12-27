@@ -379,11 +379,13 @@ internal fun senderShown(sender: String, region: String): String =
 @Composable
 private fun NumbersAddRow(draft: String, onDraft: (String) -> Unit, onAdd: () -> Unit) {
     val label = t(R.string.senders_add)
-    val hint = t(R.string.senders_add_hint)
+    // A number shaped like the ones of the phone's country. A country without an example gets no hint: the numbers
+    // of another country would be the wrong shape.
+    val hint = exampleNow()?.sender?.let { t(R.string.senders_add_hint, "number" to it) }.orEmpty()
     WordsAndButton(
         // The field keeps room for its example on one line (16 at each side of it); when it cannot next to
-        // the button, the button goes under the field.
-        wordsMin = widestText(listOf(hint), ts(16, 500)) + 32.dp,
+        // the button, the button goes under the field. Without an example it keeps room for a number of eight digits.
+        wordsMin = widestText(listOf(hint.ifEmpty { "00000000" }), ts(16, 500)) + 32.dp,
         gap = 8.dp,
         buttonAtBottom = true,
         words = {

@@ -11,6 +11,42 @@
   "contributions-as-list.json": [
     "/contributions type"
   ],
+  "example-alert-of-a-source-nobody-reads.json": [
+    "/examples/KR/alert/source enum"
+  ],
+  "example-alert-without-text.json": [
+    "/examples/KR/alert required(text)"
+  ],
+  "example-app-alert-by-name-not-package.json": [
+    "/examples/US/alert/app pattern"
+  ],
+  "example-app-alert-without-name.json": [
+    "/examples/US/alert required(label)"
+  ],
+  "example-by-country-name.json": [
+    "/examples propertyNames(Korea)"
+  ],
+  "example-sample-of-two-lines.json": [
+    "/examples/KR/sample pattern"
+  ],
+  "example-sorted-direction-unknown.json": [
+    "/examples/KR/alert/sorted/direction enum"
+  ],
+  "example-sorted-without-amount.json": [
+    "/examples/KR/alert/sorted required(amount)"
+  ],
+  "example-text-alert-names-an-app.json": [
+    "/examples/KR/alert/app false"
+  ],
+  "example-text-alert-without-sender.json": [
+    "/examples/KR/alert required(from)"
+  ],
+  "example-with-nothing-in-it.json": [
+    "/examples/KR minProperties"
+  ],
+  "examples-as-list.json": [
+    "/examples type"
+  ],
   "no-recipes-field.json": [
     "/ required(recipes)"
   ],

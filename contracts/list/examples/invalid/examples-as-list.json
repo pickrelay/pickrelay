@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "version": 5,
+  "published": "2026-12-27",
+  "recipes": [],
+  "examples": [
+    {
+      "sample": "입금 73,000원",
+      "sender": "1588-0000",
+      "alert": {
+        "source": "sms",
+        "from": "15882100",
+        "text": "농협 입금73,000원 11/04 23:34 352-****-4054-93 홍길동 잔액123,189원",
+        "sorted": {
+          "direction": "in",
+          "amount": "73,000원",
+          "counterparty": "홍길동",
+          "institution": "농협은행"
+        }
+      }
+    }
+  ]
+}

@@ -339,8 +339,28 @@
           "$ref": "#/$defs/androidPackage"
         },
         "label": {
+          "description": "The app's name for lists. Where the app has other names in some languages, this is the one for every other language.",
           "type": "string",
           "minLength": 1
+        },
+        "labels": {
+          "description": "The app's name in the languages where it differs from `label` (KakaoTalk is 카카오톡 in Korean), as the app itself is named on Google Play in that language. A reader shows the name of the person's language, else `label`. Only for showing: nothing is read by it.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+            "$ref": "#/$defs/oneLine"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "home": {
+          "description": "The country of the app's maker (ISO 3166-1), as the developer's address on Google Play says. A phone of that country lists this app before the other apps of the recipe. Only for the order of a list: nothing is read by it.",
+          "type": "string",
+          "pattern": "^[A-Z]{2}$",
+          "$ref": "#/$defs/oneLine"
         },
         "title": {
           "description": "For apps that carry many channels (KakaoTalk, LINE): only notifications with this title. Null = every title.",

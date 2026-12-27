@@ -125,6 +125,143 @@
           }
         }
       }
+    },
+    "examples": {
+      "description": "What an alert about money looks like in each country (contracts/list.md §2-3): the ISO 3166-1 code of a country to its example. An app shows the example of the phone's country before it has read anything, and its test send sends the alert of that example, marked as a test, to the person's own server. Everything in an example is made up; an example never says what to read or where to send. Left out while there is none. A reader looks only at the entry of the phone's country, skips an entry it cannot read (that country then has no example), and looks at nothing else in an entry.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Z]{2}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/example"
+      }
+    }
+  },
+  "$defs": {
+    "line": {
+      "description": "One line to show as it is.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]*$"
+    },
+    "sender": {
+      "description": "A sender as a recipe writes it in sources.sms, or a number shaped like one.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._&+-]{0,18}[A-Za-z0-9]$"
+    },
+    "example": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "sample": {
+          "description": "A few words for the band of the first screen: how an alert about money that came in reads in this country.",
+          "$ref": "#/$defs/line",
+          "maxLength": 40
+        },
+        "sender": {
+          "description": "A made-up number for the hint of the field where a sender is typed: the shape of the numbers alerts come from in this country. Without it the field shows no hint.",
+          "$ref": "#/$defs/sender"
+        },
+        "alert": {
+          "description": "One made-up alert: what the preview 'what will be sent' shows, and what a test send sends.",
+          "$ref": "#/$defs/alert"
+        }
+      }
+    },
+    "alert": {
+      "type": "object",
+      "required": ["source", "text"],
+      "properties": {
+        "source": {
+          "description": "sms = a text, push = an app notification: the words of raw.source in an event.",
+          "enum": ["sms", "push"]
+        },
+        "from": {
+          "description": "The sender of a text.",
+          "$ref": "#/$defs/sender"
+        },
+        "app": {
+          "description": "The package name of the app of a notification.",
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$"
+        },
+        "label": {
+          "description": "The name of that app as the screens show it.",
+          "$ref": "#/$defs/line",
+          "maxLength": 40
+        },
+        "title": {
+          "description": "The title of the notification.",
+          "$ref": "#/$defs/line",
+          "maxLength": 100
+        },
+        "text": {
+          "description": "The text of the alert.",
+          "$ref": "#/$defs/line",
+          "maxLength": 300
+        },
+        "sorted": {
+          "description": "Only where a recipe of this country turns the alert into amounts and names: what the preview shows sorted. Without it the preview shows the alert as it arrives. A test send sends the alert as it arrives either way.",
+          "type": "object",
+          "required": ["direction", "amount"],
+          "properties": {
+            "direction": {
+              "description": "in = money came in, out = money went out.",
+              "enum": ["in", "out"]
+            },
+            "amount": {
+              "description": "The amount, letter for letter as the screen shows it.",
+              "$ref": "#/$defs/line",
+              "maxLength": 40
+            },
+            "counterparty": {
+              "$ref": "#/$defs/line",
+              "maxLength": 40
+            },
+            "institution": {
+              "description": "The name of the bank as the screen shows it.",
+              "$ref": "#/$defs/line",
+              "maxLength": 40
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "sms"
+              }
+            },
+            "required": ["source"]
+          },
+          "then": {
+            "required": ["from"],
+            "properties": {
+              "app": false,
+              "label": false,
+              "title": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "push"
+              }
+            },
+            "required": ["source"]
+          },
+          "then": {
+            "required": ["app", "label"],
+            "properties": {
+              "from": false
+            }
+          }
+        }
+      ]
     }
   }
 }

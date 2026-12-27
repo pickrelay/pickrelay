@@ -111,13 +111,13 @@ class RecipesLiveTest {
     }
 
     @Test
-    fun `a messenger has chats to choose, and its app is ticked because it is the only one`() {
+    fun `a messenger has chats to choose, and the app that already sent notifications is ticked`() {
         val kind = liveKind(messenger, ko, home = "KR", kept = mapOf("com.kakao.talk" to 12))
         assertTrue(kind.chats)
         assertFalse(kind.isBank)
         assertNull("it is a recipe of every country", kind.country)
         assertEquals(2, kind.way)
-        assertEquals(listOf("push:com.kakao.talk"), kind.sources)
+        assertEquals(7, kind.sources.size)
         assertEquals("카카오톡", kind.label("push:com.kakao.talk"))
         assertEquals(12, kind.savedOf("push:com.kakao.talk"))
 
@@ -126,6 +126,37 @@ class RecipesLiveTest {
         val use = liveUse(messenger.recipe, kind, null, start)
         assertEquals(setOf("com.kakao.talk"), use.apps)
         assertEquals(start, liveEntry(use, kind, sent = 0, ever = false))
+
+        // Nothing is known of this phone: no app is ticked for the person, whatever the country.
+        assertEquals(emptySet<String>(), myRecipeStart(liveKind(messenger, ko, home = "KR", kept = emptyMap())).picked)
+    }
+
+    @Test
+    fun `the apps of a messenger recipe start with the ones made in the phone's country, by their names in its language`() {
+        val inOrder = listOf(
+            "push:com.whatsapp", "push:com.whatsapp.w4b", "push:com.facebook.orca", "push:org.telegram.messenger",
+            "push:org.thoughtcrime.securesms", "push:jp.naver.line.android", "push:com.kakao.talk",
+        )
+        fun kind(home: String, locale: Locale = Locale.ENGLISH) = liveKind(messenger, locale, home = home, kept = emptyMap())
+
+        // A country that made none of them, and a phone that tells no country: the order of the recipe.
+        assertEquals(inOrder, kind("GB").sources)
+        assertEquals(inOrder, kind("").sources)
+        // South Korea: KakaoTalk first, the rest as they were.
+        assertEquals(listOf("push:com.kakao.talk") + (inOrder - "push:com.kakao.talk"), kind("KR").sources)
+        // Japan: LINE first.
+        assertEquals(listOf("push:jp.naver.line.android") + (inOrder - "push:jp.naver.line.android"), kind("JP").sources)
+        // The United States: its four first, in the order they have among themselves.
+        val american = listOf("push:com.whatsapp", "push:com.whatsapp.w4b", "push:com.facebook.orca", "push:org.thoughtcrime.securesms")
+        assertEquals(american + (inOrder - american.toSet()), kind("US").sources)
+
+        // The name follows the language of the phone, not its country; an app with one name has it everywhere.
+        assertEquals("KakaoTalk", kind("KR").label("push:com.kakao.talk"))
+        assertEquals("카카오톡", kind("US", ko).label("push:com.kakao.talk"))
+        assertEquals("카카오톡", kind("US", Locale.forLanguageTag("ko-KR")).label("push:com.kakao.talk"))
+        assertEquals("KakaoTalk", kind("JP", Locale.JAPANESE).label("push:com.kakao.talk"))
+        assertEquals("WhatsApp", kind("KR", ko).label("push:com.whatsapp"))
+        assertEquals("LINE", kind("KR", ko).label("push:jp.naver.line.android"))
     }
 
     @Test

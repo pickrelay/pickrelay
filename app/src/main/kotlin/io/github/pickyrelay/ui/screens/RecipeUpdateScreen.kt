@@ -48,6 +48,7 @@ import io.github.pickyrelay.recipe.RecipeChoices
 import io.github.pickyrelay.recipe.RecipeSource
 import io.github.pickyrelay.recipe.SmsSource
 import io.github.pickyrelay.recipe.localized
+import io.github.pickyrelay.recipe.name
 import io.github.pickyrelay.relay.Senders
 import io.github.pickyrelay.send.Hosts
 import io.github.pickyrelay.ui.kit.BoxTone
@@ -221,7 +222,7 @@ private fun RecipeUpdateLive(live: Live) {
     val recipe = pending.recipe.recipe
     val use = pending.use
     val bankOf: (RecipeSource) -> String = { source ->
-        source.institution?.let { id -> recipe.institutions.firstOrNull { it.id == id } }?.let { localized(it.name, locale) } ?: source.label
+        source.institution?.let { id -> recipe.institutions.firstOrNull { it.id == id } }?.let { localized(it.name, locale) } ?: source.name(locale)
     }
     // What it reads now: the texts of a bank count once, whatever its numbers; every app by its name.
     val chips = LinkedHashSet<String>()
@@ -233,7 +234,7 @@ private fun RecipeUpdateLive(live: Live) {
             chips += t(R.string.update_source_texts, "name" to bankOf(source))
         }
     }
-    for (source in recipe.sources.push) if (RecipeChoices.reads(use, source)) chips += source.label
+    for (source in recipe.sources.push) if (RecipeChoices.reads(use, source)) chips += source.name(locale)
     val asks = ArrayList<RecipeUpdateAsk>()
     for (source in pending.sources) {
         val bank = bankOf(source)
@@ -252,8 +253,8 @@ private fun RecipeUpdateLive(live: Live) {
         }
         asks += when (source) {
             is PushSource -> RecipeUpdateAsk(
-                chip = source.label,
-                name = t(R.string.update_source_app, "name" to source.label),
+                chip = source.name(locale),
+                name = t(R.string.update_source_app, "name" to source.name(locale)),
                 why = why,
             )
             is SmsSource -> RecipeUpdateAsk(

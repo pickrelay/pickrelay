@@ -97,7 +97,12 @@ test('the strong words of a sentence come out as HTML, the sent ones in blue', (
 })
 
 const samples = readFileSync(repo('app/src/main/kotlin/io/github/pickyrelay/fake/Samples.kt'), 'utf8')
-const preview = readFileSync(repo('app/src/main/kotlin/io/github/pickyrelay/ui/screens/DestinationParts.kt'), 'utf8')
+
+// What the app shows before it has read anything follows the country of the phone: the example of each country comes
+// with the recipe list (contracts/list.md §2-3), from recipes/<country>/example.json. The list names the countries.
+const exampleCountries = JSON.parse(readFileSync(repo('recipes/list.json'), 'utf8')).examples ?? []
+const appExample = (country) =>
+  exampleCountries.includes(country) ? JSON.parse(readFileSync(repo(`recipes/${country}/example.json`), 'utf8')) : null
 
 test('the address in the phones is the address of the app’s sample screens', () => {
   for (const value of [address.url, address.host]) assert.ok(samples.includes(`"${value}"`), `${value} is not in Samples.kt`)
@@ -105,19 +110,30 @@ test('the address in the phones is the address of the app’s sample screens', (
 
 test('South Korea: the sample alert in the phones is the sample alert of the app', () => {
   const { sample } = kr
-  assert.ok(samples.includes(`"${sample.heroLine}"`), `${sample.heroLine} is not in Samples.kt`)
-  for (const value of [sample.amount, sample.name, sample.bank]) assert.ok(preview.includes(`"${value}"`), `${value} is not in DestinationParts.kt`)
+  const app = appExample('kr')
+  assert.equal(app.sample, sample.heroLine, 'the line that leaves on the first screen')
+  // the alert as the recipe sorts it: what the preview of 'What will be sent' shows
+  assert.equal(app.alert.sorted.direction, 'in')
+  assert.deepEqual([app.alert.sorted.amount, app.alert.sorted.counterparty, app.alert.sorted.institution], [sample.amount, sample.name, sample.bank])
 })
 
-// The app shows its Korean sample on every phone today. Its samples are to follow the country of the phone
-// (docs/이어서-개발하기.md); until they do, the page of the United States draws the screens the app is to show.
-// When the app has the sample, this passes: take the word "todo" away then.
-test('the United States: the sample alert in the phones is the sample alert of the app', { todo: 'the app has no sample for the United States yet' }, () => {
-  assert.ok(samples.includes(`"${us.sample.heroLine}"`), `${us.sample.heroLine} is not in Samples.kt`)
+// The app shows the example of the phone's country (2026-12-27). A country that has a page here has its example in
+// the app: the page draws the very screens a phone of that country shows.
+test('the United States: the sample alert in the phones is the sample alert of the app', () => {
+  const app = appExample('us')
+  assert.equal(app.sample, us.sample.heroLine, 'the line that leaves on the first screen')
+  // no recipe sorts it: the preview shows the alert as it arrives, under the name of its app
+  assert.equal(app.alert.sorted, undefined)
+  assert.equal(app.alert.source, us.example.source)
+  assert.deepEqual([app.alert.app, app.alert.title, app.alert.text], [us.example.app, us.example.title, us.example.text])
+  assert.equal(app.alert.label, us.sender)
 })
 
-test('the United Kingdom: the sample alert in the phones is the sample alert of the app', { todo: 'the app has no sample for the United Kingdom yet' }, () => {
-  assert.ok(samples.includes(`"${gb.sample.heroLine}"`), `${gb.sample.heroLine} is not in Samples.kt`)
+// The app has no example for the United Kingdom yet: a phone there is shown the app's own example of no country.
+// The example is one file, recipes/gb/example.json, named in recipes/list.json: no new version of the app is needed.
+// When it is there, this passes: take the word "todo" away then.
+test('the United Kingdom: the sample alert in the phones is the sample alert of the app', { todo: 'the app has no example for the United Kingdom yet' }, () => {
+  assert.equal(appExample('gb')?.sample, gb.sample.heroLine, 'the line that leaves on the first screen')
 })
 
 test('what Android writes itself is there for every language', () => {

@@ -1,0 +1,11 @@
+{
+  "sample": "You received $120.00",
+  "sender": "12345",
+  "alert": {
+    "source": "push",
+    "app": "com.usbank.mobilebanking",
+    "label": "U.S. Bank",
+    "title": "You received a Zelle® payment",
+    "text": "Jane Doe sent you $120.00. Memo: Order 1042"
+  }
+}

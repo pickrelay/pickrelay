@@ -67,6 +67,8 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
     val state = rememberSaveable(saver = remember(live) { DestinationState.saver(live?.memory) }) {
         DestinationState(edit, start, real = live != null)
     }
+    // The made-up alert of this phone's country: the preview shows it, and the test sends this very one.
+    val shown = shownAlert()
 
     // The real app starts from the saved server, and from why nothing reaches it when that is so (design §36).
     if (live != null) {
@@ -82,7 +84,7 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
                 delay(TestMillis)
                 state.finishTest()
             } else {
-                val result = live.test(state.url, state.key, state.headers)
+                val result = live.test(state.url, state.key, state.headers, shown.alert)
                 // Home tells how many tests the server took, until something else was sent.
                 if (result is Tested.Ok) world.countTest()
                 state.finish(result)
@@ -220,11 +222,12 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
                 Txt(t(R.string.test_ok), style = ts(16, 600), color = Pick.colors.blue)
                 // How many were sent and what became of them. When the server took the one with a wrong key too,
                 // the box under this says so instead.
+                // The example of a country is an alert about money; the app's own, of no country, is only an alert.
                 val note = when (state.keyChecked) {
-                    true -> t(R.string.test_ok_key)
+                    true -> t(if (shown.ofCountry) R.string.test_ok_key else R.string.test_ok_key_alert)
                     false -> null
                     null -> t(
-                        R.string.test_ok_note,
+                        if (shown.ofCountry) R.string.test_ok_note else R.string.test_ok_note_alert,
                         "sec" to NumberFormat.getInstance(locale).apply { maximumFractionDigits = 1 }.format(state.tookMs / 1000.0),
                     )
                 }
@@ -241,7 +244,7 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
             },
         )
 
-        if (!edit && state.failure == null) DestinationPreview()
+        if (!edit && state.failure == null) DestinationPreview(shown)
     }
 }
 

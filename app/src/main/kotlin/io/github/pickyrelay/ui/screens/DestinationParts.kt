@@ -46,7 +46,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.pickyrelay.R
-import io.github.pickyrelay.fake.Samples
 import io.github.pickyrelay.send.Fail
 import io.github.pickyrelay.ui.kit.BoxTone
 import io.github.pickyrelay.ui.kit.Divider
@@ -72,10 +71,6 @@ import io.github.pickyrelay.ui.theme.Pick
 import io.github.pickyrelay.ui.theme.Type
 import io.github.pickyrelay.ui.theme.ts
 
-/** The sample transaction of the preview, as the recipe sorts it. */
-private const val PreviewAmount = "73,000원"
-private const val PreviewName = "홍길동"
-private const val PreviewBank = "농협은행"
 
 /** A value that is kept but never shown. */
 private const val Hidden = "••••"
@@ -220,28 +215,36 @@ internal fun FactRows(rows: List<Pair<String, String>>, labelColor: Color) {
     }
 }
 
-/** "What will be sent": the sample alert as the server will get it, and the text it came from. */
+/**
+ * "What will be sent": the made-up alert the test sends ([shown]). Where a recipe of the phone's country sorts it,
+ * the amounts and names it is sorted into stand above it; else it is shown as it goes, as it arrived.
+ */
 @Composable
-internal fun DestinationPreview() {
+internal fun DestinationPreview(shown: ShownAlert) {
+    val sorted = shown.sorted
+    val title = shown.title
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Txt(t(R.string.preview_title), style = Type.section, modifier = Modifier.semantics { heading() })
         ToneBox(tone = BoxTone.Blue, gap = 4.dp) {
             FactRows(
-                rows = listOf(
-                    t(R.string.preview_type) to t(R.string.money_in),
-                    t(R.string.preview_amount) to PreviewAmount,
-                    t(R.string.preview_name) to PreviewName,
-                    t(R.string.preview_bank) to PreviewBank,
-                ),
+                rows = if (sorted != null) {
+                    listOfNotNull(
+                        t(R.string.preview_type) to t(if (sorted.moneyIn) R.string.money_in else R.string.money_out),
+                        t(R.string.preview_amount) to sorted.amount,
+                        sorted.counterparty?.let { t(R.string.preview_name) to it },
+                        sorted.institution?.let { t(R.string.preview_bank) to it },
+                    )
+                } else {
+                    listOf(t(R.string.common_original) to shown.by)
+                },
                 labelColor = Pick.colors.blueSub,
             )
-            Txt(
-                Samples.RAW_TEXT,
-                style = Type.note,
-                color = Pick.colors.blueSub,
-                // 6 more above the line, 1 for the line itself and 10 under it.
-                modifier = Modifier.padding(top = 6.dp).topLine(Pick.colors.blueLine).padding(top = 11.dp),
-            )
+            // 6 more above the line, 1 for the line itself and 10 under it.
+            Column(Modifier.fillMaxWidth().padding(top = 6.dp).topLine(Pick.colors.blueLine).padding(top = 11.dp)) {
+                // The title of a notification, in heavier letters above its text.
+                if (title != null) Txt(title, style = ts(14, 600, 1.5), color = Pick.colors.blueSub)
+                Txt(shown.alert.text, style = Type.note, color = Pick.colors.blueSub)
+            }
         }
     }
 }

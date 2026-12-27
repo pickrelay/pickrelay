@@ -19,11 +19,13 @@ import io.github.pickyrelay.notify.AppNames
 import io.github.pickyrelay.permission.AccessLog
 import io.github.pickyrelay.permission.Permissions
 import io.github.pickyrelay.recipe.Book
+import io.github.pickyrelay.recipe.name
 import io.github.pickyrelay.relay.Chooser
 import io.github.pickyrelay.relay.Mode
 import io.github.pickyrelay.relay.Settings
 import io.github.pickyrelay.send.SendStatus
 import io.github.pickyrelay.store.RelayDb
+import io.github.pickyrelay.ui.kit.currentLocale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -82,9 +84,10 @@ fun Live.appNamer(): (String) -> String {
     val context = LocalContext.current
     val learned = produceState(relay.names.value?.names.orEmpty(), this) { names.collect { value = it.names } }.value
     val book = bookNow()
-    return remember(context, learned, book) {
+    val locale = currentLocale
+    return remember(context, learned, book, locale) {
         val byRecipe = HashMap<String, String>()
-        for (recipe in book?.recipes.orEmpty()) for (source in recipe.recipe.sources.push) byRecipe.getOrPut(source.app) { source.label }
+        for (recipe in book?.recipes.orEmpty()) for (source in recipe.recipe.sources.push) byRecipe.getOrPut(source.app) { source.name(locale) }
         val known = byRecipe + learned
         // Asked once for each app while the screen shows: the phone is not asked again for every line of a list.
         val shown = HashMap<String, String>()

@@ -374,6 +374,7 @@ class LiveScreensTest {
 
     @Test
     fun aServerThatTookTheTestIsSaved() {
+        simCountry("us")
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse = MockResponse.Builder().code(204).build()
         }
@@ -387,10 +388,11 @@ class LiveScreensTest {
         until { clickable(word(R.string.common_next)) }
         sees(word(R.string.test_ok))
 
-        // One made-up alert went, marked as a test, and nothing else.
+        // One made-up alert went, marked as a test, and nothing else. It is the example of this phone's country (the
+        // region of the test phone is the United States): the one the screen showed under "what will be sent".
         assertEquals(1, server.requestCount)
         val sent = server.takeRequest().body?.utf8().orEmpty()
-        assertTrue(sent, sent.contains("\"test\":true") && sent.contains(TestSend.TEST_FROM))
+        assertTrue(sent, sent.contains("\"test\":true") && sent.contains("\"source\":\"push\"") && sent.contains("\"app\":\"com.usbank.mobilebanking\""))
         assertEquals("home tells the test until something else is sent", 1, prefs.tests)
         assertEquals("nothing is saved before 'next'", Settings(), stored())
 
@@ -535,9 +537,13 @@ class LiveScreensTest {
         until { shown("메신저 알림") }
         notShown(bankRecipe)
 
-        // A recipe without banks: the first step is the list of what it can read.
+        // A recipe without banks: the first step is the list of what it can read. No app is ticked for the person:
+        // "next" waits for one, and nothing is stored yet.
         press(word(R.string.main_start))
         until { shown("카카오톡") }
+        assertFalse(clickable(word(R.string.common_next)))
+        assertEquals(Settings(), stored())
+        press("카카오톡")
         press(word(R.string.common_next))
         until { stored().recipes.singleOrNull()?.apps == setOf(talk) }
         assertEquals(Mode.PICKED, stored().apps.mode)

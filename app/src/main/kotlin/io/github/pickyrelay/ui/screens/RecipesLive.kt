@@ -32,6 +32,7 @@ import io.github.pickyrelay.recipe.RecipeChoices
 import io.github.pickyrelay.recipe.RecipeSource
 import io.github.pickyrelay.recipe.Recipes
 import io.github.pickyrelay.recipe.localized
+import io.github.pickyrelay.recipe.name
 import io.github.pickyrelay.relay.Chooser
 import io.github.pickyrelay.relay.Mode
 import io.github.pickyrelay.relay.RecipeUse
@@ -134,7 +135,7 @@ internal fun liveBanks(recipe: Recipe, locale: Locale): List<SampleBank> = recip
         id = row.id,
         name = localized(row.name, locale) ?: row.id,
         sorted = texts.any { sorts(recipe, it) },
-        apps = apps.map { it.label }.distinct(),
+        apps = apps.map { it.name(locale) }.distinct(),
         textsToo = texts.isNotEmpty(),
         appsSorted = apps.any { sorts(recipe, it) },
         appsToo = apps.isNotEmpty(),
@@ -146,13 +147,18 @@ internal fun liveBanks(recipe: Recipe, locale: Locale): List<SampleBank> = recip
  *
  * @param home the country of this phone: a recipe of several countries counts as its own when this is one of them
  * @param kept how many notifications of each app are saved on this phone, by package name
+ * @param phone the country the phone itself tells, empty when it tells none: the apps made there are listed first.
+ *   It differs from [home] where a phone that tells no country is shown the recipes of the first country that has any
  */
-internal fun liveKind(loaded: LoadedRecipe, locale: Locale, home: String, kept: Map<String, Int>): MyRecipeKind {
+internal fun liveKind(loaded: LoadedRecipe, locale: Locale, home: String, kept: Map<String, Int>, phone: String = home): MyRecipeKind {
     val recipe = loaded.recipe
     val ways = RecipeChoices.ways(recipe, Edition.readsTexts)
+    // An app made in the country of this phone comes first (KakaoTalk in Korea, LINE in Japan); the rest keep the
+    // order of the recipe. Only the order of the list changes: nothing is ticked for the person.
     val all = RecipeChoices.offered(recipe, null, Way.BOTH, Edition.readsTexts)
+        .sortedBy { if (phone.isNotEmpty() && (it as? PushSource)?.home == phone) 0 else 1 }
     val labels = LinkedHashMap<String, String>()
-    for (source in all) labels.getOrPut(RecipeChoices.key(source)) { source.label }
+    for (source in all) labels.getOrPut(RecipeChoices.key(source)) { source.name(locale) }
     val saved = HashMap<String, Int>()
     for (source in all) if (source is PushSource) kept[source.app]?.takeIf { it > 0 }?.let { saved[RecipeChoices.key(source)] = it }
     return MyRecipeKind(
@@ -251,7 +257,8 @@ internal fun RecipeFirstLive(live: Live, id: String?) {
         PickScaffold {}
         return
     }
-    val kind = remember(loaded, locale) { liveKind(loaded, locale, home = "", kept = emptyMap()) }
+    val home = rememberHomeCountry().code
+    val kind = remember(loaded, locale, home) { liveKind(loaded, locale, home = home, kept = emptyMap()) }
     val name = localized(loaded.recipe.name, locale) ?: loaded.id
     val before = settings.recipes.firstOrNull { it.id == loaded.id }
     val start = remember(loaded) { before?.let { liveEntry(it, kind, sent = 0, ever = false) } ?: myRecipeStart(kind) }
@@ -326,7 +333,9 @@ internal fun MyRecipesLive(live: Live, view: MyRecipesView, recipe: String?) {
     val recipes = remember(book) { liveRecipes(book) }
     // A phone that tells no country starts with the first country that has recipes; no country is called its own.
     val country = home.code.ifEmpty { recipes.countries(locale).firstOrNull().orEmpty() }
-    val kinds = remember(book, locale, country, numbers.kept) { book.offered().map { liveKind(it, locale, country, numbers.kept) } }
+    val kinds = remember(book, locale, country, numbers.kept, home) {
+        book.offered().map { liveKind(it, locale, country, numbers.kept, phone = home.code) }
+    }
     val catalog = remember(recipes, kinds, home, settings) {
         val byId = kinds.associateBy { it.id }
         MyRecipesCatalog(

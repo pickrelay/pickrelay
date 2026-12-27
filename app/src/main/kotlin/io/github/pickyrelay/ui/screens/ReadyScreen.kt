@@ -35,6 +35,7 @@ import io.github.pickyrelay.recipe.Book
 import io.github.pickyrelay.recipe.RecipeChoices
 import io.github.pickyrelay.recipe.RecipeSource
 import io.github.pickyrelay.recipe.localized
+import io.github.pickyrelay.recipe.name
 import io.github.pickyrelay.relay.Chooser
 import io.github.pickyrelay.relay.Mode
 import io.github.pickyrelay.relay.Settings
@@ -230,7 +231,7 @@ private fun recipeNames(settings: Settings, book: Book?, locale: Locale, texts: 
             // A number two banks share is named by the banks the person chose.
             if (use.rows != null && source.institution != null && source.institution !in use.rows) continue
             val row = source.institution?.let { id -> recipe.institutions.firstOrNull { it.id == id } }
-            names += row?.let { localized(it.name, locale) } ?: source.label
+            names += row?.let { localized(it.name, locale) } ?: source.name(locale)
         }
     }
     return names.takeIf { it.isNotEmpty() }?.joinToString(", ")

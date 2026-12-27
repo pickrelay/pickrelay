@@ -4,6 +4,12 @@
   "tests": [
     {"name": "kakaotalk-chat-original-only", "via": "push", "app": "com.kakao.talk", "title": "예시 가게", "text": "주문하신 상품이 준비됐어요.", "receivedAt": "2026-12-19T09:00:01+09:00", "expect": {"read": "original"}},
     {"name": "kakaotalk-without-title", "via": "push", "app": "com.kakao.talk", "title": null, "text": "새 메시지가 왔어요.", "receivedAt": "2026-12-19T09:00:05+09:00", "expect": {"read": "original"}},
+    {"name": "whatsapp-chat-original-only", "via": "push", "app": "com.whatsapp", "title": "Example Shop", "text": "Your order is ready for pickup.", "receivedAt": "2026-12-19T09:00:13-05:00", "expect": {"read": "original"}},
+    {"name": "whatsapp-business-chat-original-only", "via": "push", "app": "com.whatsapp.w4b", "title": "Jane Doe", "text": "Is this still available?", "receivedAt": "2026-12-19T09:00:17-05:00", "expect": {"read": "original"}},
+    {"name": "messenger-chat-original-only", "via": "push", "app": "com.facebook.orca", "title": "Jane Doe", "text": "See you at three.", "receivedAt": "2026-12-19T09:00:21-05:00", "expect": {"read": "original"}},
+    {"name": "telegram-chat-original-only", "via": "push", "app": "org.telegram.messenger", "title": "Example Shop", "text": "Your parcel was handed to the courier.", "receivedAt": "2026-12-19T09:00:25+04:00", "expect": {"read": "original"}},
+    {"name": "signal-chat-original-only", "via": "push", "app": "org.thoughtcrime.securesms", "title": "Jane Doe", "text": "On my way.", "receivedAt": "2026-12-19T09:00:29-05:00", "expect": {"read": "original"}},
+    {"name": "line-chat-original-only", "via": "push", "app": "jp.naver.line.android", "title": "Example Shop", "text": "Your order has shipped.", "receivedAt": "2026-12-19T09:00:33+09:00", "expect": {"read": "original"}},
     {"name": "another-messenger-is-not-read", "via": "push", "app": "com.example.messenger", "title": "예시 가게", "text": "주문하신 상품이 준비됐어요.", "receivedAt": "2026-12-19T09:00:09+09:00", "expect": {"read": "none"}}
   ]
 }

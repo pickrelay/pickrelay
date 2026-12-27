@@ -25,11 +25,21 @@ const plain = (html) => decode(html.replace(/<[^>]*>/g, ''))
 
 // ---- South Korea: the app's own test send, read by the recipe ----------------------------------------------------
 
+// The app's test send sends the example alert of the phone's country, which comes with the recipe list
+// (contracts/list.md §2-3): recipes/<country>/example.json.
+const appAlert = (country) => JSON.parse(readFileSync(repo(`recipes/${country}/example.json`), 'utf8')).alert
+
 test('South Korea: the example is the text of the app’s test send', () => {
-  const source = readFileSync(repo('app/src/main/kotlin/io/github/pickyrelay/send/TestSend.kt'), 'utf8')
-  const constant = (name) => new RegExp(`const val ${name} = "([^"]*)"`).exec(source)?.[1]
-  assert.equal(kr.example.text, constant('TEST_TEXT'))
-  assert.equal(kr.example.from, constant('TEST_FROM'))
+  const alert = appAlert('kr')
+  assert.equal(alert.source, kr.example.source)
+  assert.equal(kr.example.text, alert.text)
+  assert.equal(kr.example.from, alert.from)
+})
+
+test('the United States: the example is the notification of the app’s test send', () => {
+  const alert = appAlert('us')
+  assert.equal(alert.source, us.example.source)
+  assert.deepEqual([us.example.app, us.example.title, us.example.text], [alert.app, alert.title, alert.text])
 })
 
 test('South Korea: the recipe reads the example as the page says', () => {

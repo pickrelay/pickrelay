@@ -49,6 +49,7 @@ class Release(val version: String, val code: Int, val notes: Map<String, String>
  * @param recipes every recipe of the list in the order of the screens, also those this app cannot read
  * @param contributions how far contributed formats got, by the number of their issue (contracts/list.md §2-1)
  * @param releases the newest version of the apps that read this list, by application id (contracts/list.md §2-2)
+ * @param examples what an alert about money looks like in each country, by country code (contracts/list.md §2-3)
  */
 class RecipeList(
     val version: Int,
@@ -56,6 +57,7 @@ class RecipeList(
     val recipes: List<JsonObject>,
     val contributions: Map<Int, ContributionState> = emptyMap(),
     val releases: Map<String, Release> = emptyMap(),
+    val examples: Map<String, CountryExample> = emptyMap(),
 ) {
     companion object {
         /** The list shape this app reads. A list with another number is served at another address. */
@@ -87,7 +89,10 @@ class RecipeList(
             val recipes = (root["recipes"] as? JsonArray ?: return null).mapNotNull { entry ->
                 (entry as? JsonObject)?.takeIf { Recipes.idOf(it) != null && Recipes.schemaOf(it) != null }
             }
-            return RecipeList(version, published, recipes, contributions(root["contributions"]), releases(root["releases"]))
+            return RecipeList(
+                version, published, recipes, contributions(root["contributions"]), releases(root["releases"]),
+                CountryExample.all(root["examples"]),
+            )
         }
 
         private val ISSUE = Regex("[1-9][0-9]{0,9}")

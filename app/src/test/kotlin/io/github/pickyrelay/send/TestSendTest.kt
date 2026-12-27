@@ -27,6 +27,9 @@ class TestSendTest {
     private var calls = 0
     private val key = "K7QF 2M4X 9RTD 7Q2F"
 
+    /** The made-up alert that is sent: the screen gives the one of the phone's country (ui/screens/Examples). */
+    private val alert = TestAlert.Text("15882100", "농협 입금73,000원 11/04 23:34 352-****-4054-93 홍길동 잔액123,189원")
+
     private fun test() = TestSend(Webhook(client, onCall = { calls++ }), { net })
 
     private fun url() = server.url("/hook").toString()
@@ -65,7 +68,7 @@ class TestSendTest {
     @Test
     fun aServerThatChecksTheKeyIsFoundToCheckIt() = runBlocking {
         checking(key)
-        val result = test().run(Ready(url(), key, emptyList()))
+        val result = test().run(Ready(url(), key, emptyList()), alert)
         assertTrue("$result", result is Tested.Ok)
         assertEquals(true, (result as Tested.Ok).checksKey)
         assertTrue(result.tookMs >= 0)
@@ -77,7 +80,8 @@ class TestSendTest {
         val second = server.takeRequest()
         for (r in listOf(first, second)) {
             assertTrue("marked as a test: ${r.text()}", r.text().contains("\"test\":true"))
-            assertTrue(r.text().contains(TestSend.TEST_FROM))
+            assertTrue(r.text().contains("\"from\":\"15882100\""))
+            assertTrue(r.text().contains("\"source\":\"sms\""))
         }
         assertNotEquals(first.headers["X-PickyRelay-Signature"], second.headers["X-PickyRelay-Signature"])
         // Each is an alert of its own: a server that stores by id is not told the same one twice.
@@ -85,9 +89,33 @@ class TestSendTest {
     }
 
     @Test
+    fun theAlertGoesAsItWouldHaveArrived() = runBlocking {
+        answering(204)
+        // A text: the sender and the text, nothing of an app.
+        assertTrue(test().run(Ready(url(), null, emptyList()), alert) is Tested.Ok)
+        val text = server.takeRequest().text()
+        assertTrue(text, text.contains("\"test\":true") && text.contains("\"recipe\":null"))
+        assertTrue(text, text.contains("\"source\":\"sms\"") && text.contains("\"from\":\"15882100\"") && text.contains("\"app\":null"))
+        assertTrue(text, text.contains("\"text\":\"농협 입금73,000원 11/04 23:34 352-****-4054-93 홍길동 잔액123,189원\""))
+
+        // An app notification: the app, its title and its text, nothing of a sender.
+        val notified = TestAlert.App("com.example.bank", "You received a payment", "Jane Doe sent you \$120.00.")
+        assertTrue(test().run(Ready(url(), null, emptyList()), notified) is Tested.Ok)
+        val app = server.takeRequest().text()
+        assertTrue(app, app.contains("\"test\":true") && app.contains("\"recipe\":null"))
+        assertTrue(app, app.contains("\"source\":\"push\"") && app.contains("\"app\":\"com.example.bank\"") && app.contains("\"from\":null"))
+        assertTrue(app, app.contains("\"title\":\"You received a payment\"") && app.contains("\"text\":\"Jane Doe sent you \$120.00.\""))
+        assertTrue(app, app.contains("\"redacted\":false"))
+
+        // One without a title, as an app may send it.
+        assertTrue(test().run(Ready(url(), null, emptyList()), TestAlert.App("com.example.bank", null, "Paid")) is Tested.Ok)
+        assertTrue(server.takeRequest().text().contains("\"title\":null"))
+    }
+
+    @Test
     fun aServerThatTakesAWrongKeyIsFoundNotToCheck() = runBlocking {
         answering(200)
-        val result = test().run(Ready(url(), key, emptyList())) as Tested.Ok
+        val result = test().run(Ready(url(), key, emptyList()), alert) as Tested.Ok
         assertEquals(false, result.checksKey)
         assertEquals(2, server.requestCount)
     }
@@ -95,7 +123,7 @@ class TestSendTest {
     @Test
     fun withoutAKeyOneTestGoesAndNothingIsSaidAboutTheKey() = runBlocking {
         answering(204)
-        val result = test().run(Ready(url(), null, listOf(Header("Authorization", "Bearer abc")))) as Tested.Ok
+        val result = test().run(Ready(url(), null, listOf(Header("Authorization", "Bearer abc"))), alert) as Tested.Ok
         assertNull(result.checksKey)
         assertEquals(1, server.requestCount)
         val r = server.takeRequest()
@@ -106,7 +134,7 @@ class TestSendTest {
     @Test
     fun aKeyOfSpacesOnlyCountsAsNoKey() = runBlocking {
         answering(204)
-        val result = test().run(Ready(url(), "   ", emptyList())) as Tested.Ok
+        val result = test().run(Ready(url(), "   ", emptyList()), alert) as Tested.Ok
         assertNull(result.checksKey)
         assertEquals(1, server.requestCount)
     }
@@ -114,7 +142,7 @@ class TestSendTest {
     @Test
     fun aRefusedTestTellsWhyAndIsNotSentAgain() = runBlocking {
         server.enqueue(MockResponse.Builder().code(401).body("invalid signature").build())
-        val result = test().run(Ready(url(), key, emptyList())) as Tested.Failed
+        val result = test().run(Ready(url(), key, emptyList()), alert) as Tested.Failed
         assertEquals(Fail.REFUSED, result.why.fail)
         assertEquals(401, result.why.code)
         assertEquals("invalid signature", result.why.said)
@@ -125,7 +153,7 @@ class TestSendTest {
     fun noAnswerToTheSecondOneSaysNothingAboutTheKey() = runBlocking {
         server.enqueue(MockResponse.Builder().code(204).build())
         server.enqueue(MockResponse.Builder().code(200).onResponseStart(SocketEffect.CloseSocket()).build())
-        val result = test().run(Ready(url(), key, emptyList())) as Tested.Ok
+        val result = test().run(Ready(url(), key, emptyList()), alert) as Tested.Ok
         assertNull(result.checksKey)
     }
 
@@ -133,16 +161,16 @@ class TestSendTest {
     fun withoutANetworkNothingIsSent() = runBlocking {
         answering(204)
         net = NetNow.OFFLINE
-        assertEquals(Fail.OFFLINE, (test().run(Ready(url(), key, emptyList())) as Tested.Failed).why.fail)
+        assertEquals(Fail.OFFLINE, (test().run(Ready(url(), key, emptyList()), alert) as Tested.Failed).why.fail)
         net = NetNow.PORTAL
-        assertEquals(Fail.PORTAL, (test().run(Ready(url(), key, emptyList())) as Tested.Failed).why.fail)
+        assertEquals(Fail.PORTAL, (test().run(Ready(url(), key, emptyList()), alert) as Tested.Failed).why.fail)
         assertEquals(0, server.requestCount)
         assertEquals(0, calls)
     }
 
     @Test
     fun anAddressThatIsNoneFailsBeforeAnythingIsSent() = runBlocking {
-        val result = test().run(Ready("not an address", null, emptyList())) as Tested.Failed
+        val result = test().run(Ready("not an address", null, emptyList()), alert) as Tested.Failed
         assertEquals(Fail.FORMAT, result.why.fail)
         assertEquals(0, calls)
     }

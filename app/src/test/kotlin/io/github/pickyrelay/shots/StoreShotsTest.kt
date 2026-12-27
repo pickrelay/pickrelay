@@ -581,7 +581,9 @@ private fun FeatureGraphic(language: String) {
                         .padding(horizontal = 14.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    Txt(t(R.string.main_flow, "sample" to Samples.heroLine("KR")), style = ts(14, 600), color = Pick.colors.onFilled, maxLines = 1)
+                    // The example of the country the pictures are taken for (the SIM of the phone they show is Korean).
+                    val sample = Samples.examples(LocalContext.current).getValue("KR").sample.orEmpty()
+                    Txt(t(R.string.main_flow, "sample" to sample), style = ts(14, 600), color = Pick.colors.onFilled, maxLines = 1)
                 }
             }
         }
