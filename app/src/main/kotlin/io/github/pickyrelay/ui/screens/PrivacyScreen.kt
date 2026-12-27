@@ -35,6 +35,8 @@ import io.github.pickyrelay.ui.theme.Pick
 import io.github.pickyrelay.ui.theme.Type
 import io.github.pickyrelay.ui.theme.ts
 import okhttp3.HttpUrl
+import java.time.LocalDate
+import java.util.Locale
 
 /** Where to ask about privacy on the samples of the design. The real app shows the address its build names. */
 private const val PolicySampleMail = "help@example.com"
@@ -64,7 +66,18 @@ fun PrivacyScreen() {
     fun open(url: HttpUrl) {
         Permissions.open(context, Intent(Intent.ACTION_VIEW, Uri.parse(url.toString())), fallback = null)
     }
-    PrivacyPage(mail = links.email, onWeb = links.privacyUrl?.let { url -> { open(url) } })
+    // The page of this edition in the language the app is shown in, where the brand names one.
+    PrivacyPage(mail = links.email, onWeb = links.privacyUrl(currentLocale)?.let { url -> { open(url) } })
+}
+
+/**
+ * The day the policy last changed, written the way [locale] writes a day with its year. [day] is how the table of
+ * screen texts names it (`policy_day`: 2026-12-25). The page of the policy on the web reads the same line, so the
+ * screen and the page cannot name two days.
+ */
+internal fun policyDate(day: String, locale: Locale): String {
+    val date = runCatching { LocalDate.parse(day) }.getOrNull() ?: return day
+    return SampleTime.fullDate(date.year, date.monthValue, date.dayOfMonth, locale)
 }
 
 /**
@@ -85,7 +98,7 @@ private fun PrivacyPage(mail: String?, onWeb: (() -> Unit)?) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Txt(t(R.string.about_privacy), style = Type.title, modifier = Modifier.semantics { heading() })
             Txt(
-                t(R.string.policy_date, "date" to SampleTime.fullDate(2026, 12, 25, locale)),
+                t(R.string.policy_date, "date" to policyDate(t(R.string.policy_day), locale)),
                 style = Type.titleSub,
                 color = Pick.colors.sub,
             )

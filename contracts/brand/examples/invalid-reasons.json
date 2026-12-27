@@ -62,6 +62,24 @@
   "package-name-not-valid.json": [
     "/applicationId/direct pattern"
   ],
+  "policy-page-language-not-a-tag.json": [
+    "/about/privacyUrl not",
+    "/about/privacyUrl oneOf",
+    "/about/privacyUrl propertyNames(Korean)",
+    "/about/privacyUrl type"
+  ],
+  "policy-page-without-default.json": [
+    "/about/privacyUrl not",
+    "/about/privacyUrl oneOf",
+    "/about/privacyUrl required(default)",
+    "/about/privacyUrl type"
+  ],
+  "policy-page-without-https.json": [
+    "/about/privacyUrlPlay not",
+    "/about/privacyUrlPlay oneOf",
+    "/about/privacyUrlPlay type",
+    "/about/privacyUrlPlay/default pattern"
+  ],
   "recipe-key-not-a-key.json": [
     "/recipes/publicKeys/0 pattern"
   ],

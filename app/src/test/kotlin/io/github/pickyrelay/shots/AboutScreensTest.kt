@@ -39,6 +39,7 @@ import io.github.pickyrelay.recipe.RepoFiles
 import io.github.pickyrelay.security.PlainSecretBox
 import io.github.pickyrelay.send.ConnectionLog
 import io.github.pickyrelay.ui.kit.Times
+import io.github.pickyrelay.ui.screens.policyDate
 import io.github.pickyrelay.update.AboutLinks
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -65,6 +66,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.LocalDate
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -89,9 +91,15 @@ class AboutScreensTest {
     private lateinit var relay: Relay
     private lateinit var world: World
 
-    private val korean: Context by lazy {
-        val config = Configuration(compose.activity.resources.configuration).apply { setLocales(LocaleList.forLanguageTags("ko")) }
-        compose.activity.createConfigurationContext(config)
+    private val korean: Context by lazy { inLanguage("ko") }
+    private val english: Context by lazy { inLanguage("en") }
+
+    /** The language the screens are shown in; set before the first of them is shown. */
+    private var language = "ko"
+
+    private fun inLanguage(tag: String): Context {
+        val config = Configuration(compose.activity.resources.configuration).apply { setLocales(LocaleList.forLanguageTags(tag)) }
+        return compose.activity.createConfigurationContext(config)
     }
 
     @Before
@@ -328,7 +336,8 @@ class AboutScreensTest {
 
     @Test
     fun thePolicyNamesWhereToAskAndOpensItsPageOnTheWeb() {
-        start(about = AboutLinks(null, null, null, privacyUrl = "https://example.com/privacy".toHttpUrl(), email = "privacy@example.com"))
+        val onTheWeb = mapOf(AboutLinks.EVERY_LANGUAGE to "https://example.com/privacy".toHttpUrl())
+        start(about = AboutLinks(null, null, null, privacyUrls = onTheWeb, email = "privacy@example.com"))
         show(Route.Privacy)
         until { clickable(word(R.string.policy_web)) }
         sees(word(R.string.policy_ask))
@@ -360,6 +369,59 @@ class AboutScreensTest {
         sees(word(R.string.policy_delete))
     }
 
+    /** A brand whose policy has a page for every language and one of its own in Korean. */
+    private val pagePerLanguage = AboutLinks(
+        null, null, null,
+        privacyUrls = mapOf(
+            AboutLinks.EVERY_LANGUAGE to "https://example.com/privacy".toHttpUrl(),
+            "ko" to "https://example.com/ko/privacy".toHttpUrl(),
+        ),
+    )
+
+    @Test
+    fun shownInKoreanThePolicyOpensItsKoreanPage() {
+        start(about = pagePerLanguage)
+        show(Route.Privacy)
+        until { clickable(word(R.string.policy_web)) }
+        press(word(R.string.policy_web))
+        assertEquals("https://example.com/ko/privacy", shadowOf(compose.activity).nextStartedActivity.dataString)
+        assertNull(shadowOf(compose.activity).nextStartedActivity)
+        assertEquals("nothing was sent by the app itself", 0, server.requestCount)
+    }
+
+    @Test
+    fun shownInALanguageWithoutAPageOfItsOwnThePolicyOpensThePageForEveryLanguage() {
+        language = "en"
+        start(about = pagePerLanguage)
+        show(Route.Privacy)
+        val button = english.getString(R.string.policy_web)
+        until { clickable(button) }
+        press(button)
+        assertEquals("https://example.com/privacy", shadowOf(compose.activity).nextStartedActivity.dataString)
+        assertNull(shadowOf(compose.activity).nextStartedActivity)
+        assertEquals("nothing was sent by the app itself", 0, server.requestCount)
+    }
+
+    @Test
+    fun thePolicyNamesTheDayItLastChangedTheWayTheLanguageWritesADay() {
+        // The year, the month by its name, the day.
+        assertEquals("2026년 12월 25일", policyDate("2026-12-25", Locale.KOREA))
+        assertEquals("December 25, 2026", policyDate("2026-12-25", Locale.US))
+        assertEquals("2027년 1월 3일", policyDate("2027-01-03", Locale.KOREA))
+        assertEquals("January 3, 2027", policyDate("2027-01-03", Locale.US))
+
+        // The table of screen texts names the day once, as a day there is. It is not a text to translate.
+        val day = word(R.string.policy_day)
+        assertEquals(day, LocalDate.parse(day).toString())
+        assertEquals(day, english.getString(R.string.policy_day))
+
+        start(about = AboutLinks.NONE)
+        show(Route.Privacy)
+        until { shown(word(R.string.policy_change)) }
+        sees(word(R.string.policy_date).replace("{date}", policyDate(day, Locale.KOREA)))
+        assertFalse("the day is shown as a date, not the way the table writes it", anyWith(day))
+    }
+
     @Test
     fun thePolicyOfThisBuildShowsWhatItsBrandNames() {
         // Read the way the app reads it, so this holds whatever the brand of this build names.
@@ -369,7 +431,8 @@ class AboutScreensTest {
         until { shown(word(R.string.policy_change)) }
         val mail = named.email
         if (mail != null) sees(mail) else notShown(word(R.string.policy_ask))
-        assertEquals(named.privacyUrl != null, clickable(word(R.string.policy_web)))
+        // The screens of this test are shown in Korean.
+        assertEquals(named.privacyUrl(Locale.forLanguageTag(language)) != null, clickable(word(R.string.policy_web)))
     }
 
     // ── licences ──
@@ -433,7 +496,7 @@ class AboutScreensTest {
     private fun show(route: Route) {
         val first = showing == null
         showing = (showing?.first ?: 0) + 1 to route
-        if (first) compose.setContent { showing?.let { (turn, now) -> key(turn) { Stage(Look("live", now), world) } } }
+        if (first) compose.setContent { showing?.let { (turn, now) -> key(turn) { Stage(Look("live", now, language = language), world) } } }
         compose.waitForIdle()
     }
 

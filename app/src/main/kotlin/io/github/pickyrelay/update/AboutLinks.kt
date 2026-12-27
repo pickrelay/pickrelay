@@ -1,12 +1,16 @@
 package io.github.pickyrelay.update
 
 import android.content.Context
+import io.github.pickyrelay.app.Edition
 import io.github.pickyrelay.recipe.Recipes
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
+import java.util.Locale
 
 /**
  * What the About screen (50) and the privacy policy (51) point to outside the app: `about` in the brand's brand.json,
@@ -16,16 +20,31 @@ import java.io.IOException
  * @param sourceUrl where the published code is
  * @param issuesUrl where a problem is reported
  * @param updatesUrl where a new version of the direct edition is downloaded; the Play edition never uses it
- * @param privacyUrl the privacy policy on a website
+ * @param privacyUrls the privacy policy of this edition on a website, per language: the tag of a language ("ko",
+ *   "pt-BR"), or [EVERY_LANGUAGE] for every language that has no page of its own. Empty: it has no page on the web
  * @param email where to ask about privacy. The policy shows it as text: the app never writes to it
  */
 class AboutLinks(
     val sourceUrl: HttpUrl?,
     val issuesUrl: HttpUrl?,
     val updatesUrl: HttpUrl?,
-    val privacyUrl: HttpUrl? = null,
+    val privacyUrls: Map<String, HttpUrl> = emptyMap(),
     val email: String? = null,
 ) {
+    /**
+     * The page of the privacy policy for a person who reads the app in [locale]: the page of that language, as closely
+     * as the brand names it ("pt-BR" before "pt"), else the page for every language. Null: there is no page to open.
+     */
+    fun privacyUrl(locale: Locale): HttpUrl? {
+        var tag = locale.toLanguageTag()
+        while (true) {
+            privacyUrls.entries.firstOrNull { it.key.equals(tag, ignoreCase = true) }?.let { return it.value }
+            val cut = tag.lastIndexOf('-')
+            if (cut < 0) return privacyUrls[EVERY_LANGUAGE]
+            tag = tag.substring(0, cut)
+        }
+    }
+
     /**
      * The page a problem is reported on.
      *
@@ -58,8 +77,14 @@ class AboutLinks(
 
     companion object {
         val NONE = AboutLinks(null, null, null)
+
+        /** How the brand names the page for every language that has no page of its own, as in its `name`. */
+        const val EVERY_LANGUAGE = "default"
         private const val BRAND = "brand.json"
         private const val GITHUB = "github.com"
+
+        /** The tag of a language the way the contract writes one: "ko", "pt-BR". */
+        private val LANGUAGE = Regex("""[a-z]{2,3}(-[A-Za-z0-9]{2,8})*""")
 
         /**
          * A mail address as the screen can show it: a name, "@" and a host with a dot, written in the letters, digits
@@ -78,19 +103,38 @@ class AboutLinks(
         /** How a place is named on a row: a name people know, else the host of the address. Never translated. */
         fun nameOf(url: HttpUrl): String = if (url.host == GITHUB) "GitHub" else url.host.removePrefix("www.")
 
-        /** What [brandJson] says; nothing when it says nothing, or says it in a way that cannot be used. */
-        fun parse(brandJson: ByteArray): AboutLinks {
+        /**
+         * What [brandJson] says; nothing when it says nothing, or says it in a way that cannot be used.
+         *
+         * @param play read it for the Play edition, whose privacy policy may have a page of its own
+         */
+        fun parse(brandJson: ByteArray, play: Boolean = Edition.isPlay): AboutLinks {
             val about = try {
                 (Recipes.json.parseToJsonElement(brandJson.toString(Charsets.UTF_8)) as? JsonObject)?.get("about") as? JsonObject
             } catch (e: IllegalArgumentException) {
                 null
             } ?: return NONE
             fun text(key: String): String? = (about[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-            fun url(key: String): HttpUrl? = text(key)?.toHttpUrlOrNull()?.takeIf { it.isHttps }
+            fun https(value: JsonElement?): HttpUrl? =
+                (value as? JsonPrimitive)?.takeIf { it.isString }?.content?.toHttpUrlOrNull()?.takeIf { it.isHttps }
+            fun url(key: String): HttpUrl? = https(about[key])
+            // One address for every language, or an address per language.
+            fun pages(key: String): Map<String, HttpUrl> = when (val value = about[key]) {
+                is JsonObject -> buildMap {
+                    for ((language, address) in value) {
+                        if (language == EVERY_LANGUAGE || LANGUAGE.matches(language)) https(address)?.let { put(language, it) }
+                    }
+                }
+                else -> https(value)?.let { mapOf(EVERY_LANGUAGE to it) } ?: emptyMap()
+            }
+            // The Play edition has a page of its own where the brand names one. Named in a way that cannot be used, it
+            // has no page at all: the page of the other edition says that the app reads texts, which this one never does.
+            val ofPlay = about["privacyUrlPlay"]
+            val privacy = if (play && ofPlay != null && ofPlay !is JsonNull) pages("privacyUrlPlay") else pages("privacyUrl")
             val email = text("email")?.takeIf {
                 it.length <= MAIL_LENGTH && it.substringBefore('@').length <= MAIL_NAME_LENGTH && MAIL.matches(it)
             }
-            return AboutLinks(url("sourceUrl"), url("issuesUrl"), url("updatesUrl"), url("privacyUrl"), email)
+            return AboutLinks(url("sourceUrl"), url("issuesUrl"), url("updatesUrl"), privacy, email)
         }
 
         fun of(context: Context): AboutLinks = try {
