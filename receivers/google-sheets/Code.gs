@@ -10,6 +10,11 @@
  * What arrives is described there in contracts/event (schema 1) and contracts/signing.md §3.
  *
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * 이 코드는 붙여 넣은 시트 하나만 읽고 씁니다. 아래 한 줄이 있어서 구글도 그 시트 하나에 대한 허락만 묻습니다.
+ * This code reads and writes only the sheet it is pasted into. The line below makes Google ask for that sheet alone.
+ *
+ * @OnlyCurrentDoc
  */
 
 // ── 고칠 곳은 이 한 줄뿐입니다 · This is the only line to change ───────────────────────────────────────────
