@@ -370,6 +370,31 @@ class WebhookTest {
     }
 
     @Test
+    fun aGoogleSheetThatIsNotOpenToEveryoneIsLockedAndNotAServerThatRefused() {
+        val dest = Ready(url("/macros/s/abc/exec"), null, emptyList())
+        // Deployed for "Only me" or for "Anyone with a Google account", Google answers the send itself: 401 and a page
+        // of its own, not a redirect to a sign-in page and never the script's JSON (seen on a real sheet, 2026-12-28).
+        for (code in listOf(401, 403)) {
+            reply(code, "<!DOCTYPE html><html lang=\"ko\"><head><title>Page not found</title></head></html>")
+            val sent = hook(sheetRule()).send(dest, id, body) as Sent.Failed
+            assertEquals(Fail.SHEET, sent.fail)
+            assertEquals(code, sent.code)
+        }
+        // The same, where the answer is read after Google's redirect.
+        reply(302, "", "Location" to "/answer")
+        reply(401, "<html>")
+        assertEquals(Fail.SHEET, (hook(sheetRule()).send(dest, id, body) as Sent.Failed).fail)
+        // A wrong address of a sheet and Google in trouble are not "locked".
+        reply(404, "<html>")
+        assertEquals(Fail.PATH, (hook(sheetRule()).send(dest, id, body) as Sent.Failed).fail)
+        reply(500, "<html>")
+        assertEquals(Fail.SERVER, (hook(sheetRule()).send(dest, id, body) as Sent.Failed).fail)
+        // A server that is not a sheet keeps the meaning of 401: it refused.
+        reply(401, "no")
+        assertEquals(Fail.REFUSED, (hook(sheetRule()).send(Ready(url(), null, emptyList()), id, body) as Sent.Failed).fail)
+    }
+
+    @Test
     fun theRealSheetRuleIsGoogleOverHttpsOnly() {
         fun u(s: String) = okhttp3.HttpUrl.Companion.run { s.toHttpUrl() }
         assertTrue(SheetRule.GOOGLE.isSheet(u("https://script.google.com/macros/s/x/exec")))

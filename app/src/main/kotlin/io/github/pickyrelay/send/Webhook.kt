@@ -178,9 +178,14 @@ class Webhook(
         return if (ok) Sent.Ok(r.code) else Sent.Failed(Fail.REFUSED, r.code, said(text))
     }
 
-    /** A sign-in page or a redirect elsewhere means the sheet is not open to the app; other answers keep their meaning. */
+    /**
+     * A sign-in page, a redirect elsewhere, or Google's own 401 or 403 means the sheet is not open to the app. The
+     * script never chooses the code of its answer, so those two codes are Google's: a sheet deployed for "Only me" or
+     * for "Anyone with a Google account" answers a send with 401 and a page of its own (seen on a real sheet,
+     * 2026-12-28). Other answers keep their meaning.
+     */
     private fun sheetFailed(r: Response): Sent.Failed =
-        if (r.code in REDIRECTS || r.code in 200..299) Sent.Failed(Fail.SHEET, r.code, said(r)) else refused(r)
+        if (r.code in REDIRECTS || r.code in 200..299 || r.code in SHEET_CLOSED) Sent.Failed(Fail.SHEET, r.code, said(r)) else refused(r)
 
     private fun refused(r: Response): Sent.Failed {
         val code = r.code
@@ -262,6 +267,9 @@ class Webhook(
         const val SHEET_SIG = "pickyrelay_sig"
         private val JSON = "application/json; charset=utf-8".toMediaType()
         private val REDIRECTS = setOf(301, 302, 303, 307, 308)
+
+        /** What Google answers for a sheet that is not open to everyone ([sheetFailed]). */
+        private val SHEET_CLOSED = setOf(401, 403)
         private val APP_HEADERS = setOf("idempotency-key", "content-type", "host", "content-length", "transfer-encoding", "connection")
         private const val SAID_BYTES = 4096L
         private const val SAID_CHARS = 200
