@@ -10,7 +10,7 @@
   },
   "give": {
     "repository": "pickyrelay/pickyrelay",
-    "relayUrl": "https://pickrelay-give.pickrelay.workers.dev",
+    "relayUrl": "https://give.pickyrelay.com",
     "githubClientId": "Iv23ligwYK56bnpdEnx4"
   },
   "about": {

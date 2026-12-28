@@ -1,10 +1,14 @@
 # 익명 기부 중계를 Cloudflare Workers에 올릴 때의 설정 (relay/README.md).
+# 프로그램의 이름은 처음 올릴 때의 이름 그대로다(앱 이름을 바꾸기 전) — 주소에는 나오지 않는다.
+# 이름을 바꾸면 Cloudflare에 새 프로그램이 생기고, 봇의 키(비밀 값)를 거기에 새로 넣어야 한다.
 name = "pickrelay-give"
 main = "src/worker.mjs"
 compatibility_date = "2026-12-01"
 
-# 주소는 <name>.<계정의 하위 도메인>.workers.dev 가 된다.
-workers_dev = true
+# 주소는 아래 [[routes]]의 하나뿐이다. <name>.<계정의 하위 도메인>.workers.dev 주소와 올릴 때마다 생기는 미리 보기 주소는 열지 않는다 —
+# 앱이 아는 주소는 하나이고, 그 주소가 내놓은 앱 안에 들어간다.
+workers_dev = false
+preview_urls = false
 
 # 올리는 도구(wrangler)가 쓰임새 통계를 Cloudflare에 보내지 않게 한다. 이 폴더에서 돌리는 명령에만 해당한다.
 send_metrics = false
@@ -14,6 +18,13 @@ send_metrics = false
 # (폰의 인터넷 주소가 든 헤더도 남을 수 있다). 그래서 이 줄들을 지우거나 true로 바꾸면 안 된다.
 # 검사(test/config.test.mjs)가 이 값을 본다.
 logpush = false
+
+# 중계의 주소. Cloudflare가 이 주소를 이 프로그램에 잇는다(Custom Domain) — DNS 기록 하나와 인증서를 Cloudflare가 만든다.
+# 도메인이 같은 Cloudflare 계정에 있어야 한다. 앱의 brand.json(give.relayUrl)에 같은 주소가 들어간다 — 검사가 둘을 견준다.
+# 내놓은 앱 안에 들어가는 주소라서, 앱을 내놓은 뒤에는 바꾸지 않는다.
+[[routes]]
+pattern = "give.pickyrelay.com"
+custom_domain = true
 
 [observability]
 enabled = false
@@ -26,7 +37,7 @@ invocation_logs = false
 [vars]
 # 기부가 이슈로 올라갈 저장소: "주인/이름".
 GITHUB_REPOSITORY = "pickyrelay/pickyrelay"
-# 프로젝트 봇(GitHub App 'PickRelay')의 Client ID. 비밀이 아니다 — 앱의 brand.json에도 같은 값이 들어간다.
+# 프로젝트 봇(GitHub App 'PickyRelay')의 Client ID. 비밀이 아니다 — 앱의 brand.json에도 같은 값이 들어간다.
 GITHUB_CLIENT_ID = "Iv23ligwYK56bnpdEnx4"
 # 한 시간에 받는 기부 수(모두 합쳐서). 1~100.
 HOURLY_CAP = "30"

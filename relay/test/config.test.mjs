@@ -4,22 +4,27 @@ import { test } from 'node:test'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
-/** A small reader for the few shapes wrangler.toml uses: [table] headers and key = value lines. */
+/** A small reader for the few shapes wrangler.toml uses: [table] and [[list]] headers and key = value lines. */
 function toml(text) {
   const tables = { '': {} }
-  let current = ''
+  let current = tables['']
   for (const raw of text.split('\n')) {
     const line = raw.trim()
     if (line === '' || line.startsWith('#')) continue
+    const list = /^\[\[([A-Za-z0-9_.]+)\]\]$/.exec(line)
     const header = /^\[([A-Za-z0-9_.]+)\]$/.exec(line)
+    if (list) {
+      current = {}
+      ;(tables[list[1]] ??= []).push(current)
+      continue
+    }
     if (header) {
-      current = header[1]
-      tables[current] ??= {}
+      current = tables[header[1]] ??= {}
       continue
     }
     const pair = /^([A-Za-z0-9_]+)\s*=\s*(.+)$/.exec(line)
     assert.ok(pair, 'a line this test cannot read: ' + raw)
-    tables[current][pair[1]] = JSON.parse(pair[2])
+    current[pair[1]] = JSON.parse(pair[2])
   }
   return tables
 }
@@ -36,9 +41,22 @@ test('the relay is put up with every kind of log turned off', () => {
   assert.equal(config[''].send_metrics, false)
   // Nothing that could keep data is bound to it: no database, no key-value store, no queue, no analytics.
   for (const table of Object.keys(config)) {
-    assert.ok(['', 'observability', 'observability.logs', 'vars'].includes(table), 'an unexpected table: ' + table)
+    assert.ok(['', 'observability', 'observability.logs', 'routes', 'vars'].includes(table), 'an unexpected table: ' + table)
   }
-  assert.deepEqual(Object.keys(config['']).sort(), ['compatibility_date', 'logpush', 'main', 'name', 'send_metrics', 'workers_dev'])
+  assert.deepEqual(Object.keys(config['']).sort(), ['compatibility_date', 'logpush', 'main', 'name', 'preview_urls', 'send_metrics', 'workers_dev'])
+})
+
+test('the relay has one address, and it is the one the app sends to', () => {
+  const config = toml(read('../wrangler.toml'))
+  assert.deepEqual(config.routes, [{ pattern: 'give.pickyrelay.com', custom_domain: true }])
+  // Neither the workers.dev address nor an address for each upload: an app knows one address, and it is in every released app.
+  assert.equal(config[''].workers_dev, false)
+  assert.equal(config[''].preview_urls, false)
+  // The app is built with brands/default/brand.json: the address, the repository and the bot are the same there.
+  const give = JSON.parse(read('../../brands/default/brand.json')).give
+  assert.equal(give.relayUrl, `https://${config.routes[0].pattern}`)
+  assert.equal(give.repository, config.vars.GITHUB_REPOSITORY)
+  assert.equal(give.githubClientId, config.vars.GITHUB_CLIENT_ID)
 })
 
 test('no secret is written in the settings file', () => {
