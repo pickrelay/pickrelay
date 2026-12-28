@@ -2,10 +2,10 @@
 
 export const NAME = 'PickyRelay'
 
-export const REPO_URL = 'https://github.com/pickrelay/pickrelay'
+export const REPO_URL = 'https://github.com/pickyrelay/pickyrelay'
 
 // The status table of the project site: made every day from the recipes and the open contributions (site/README.md).
-export const STATUS_URL = 'https://pickrelay.github.io/pickrelay/status/'
+export const STATUS_URL = 'https://pickyrelay.github.io/pickyrelay/status/'
 
 export const LINKS = {
   contracts: `${REPO_URL}/tree/main/contracts`,
