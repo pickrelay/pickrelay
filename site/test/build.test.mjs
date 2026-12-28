@@ -280,8 +280,8 @@ test('the address of the list is the one promised to apps, and brand.json names 
   // The number in the address is the schema of the list: a list of another shape gets another address, and this
   // one stays for the apps that know it (contracts/list.md §5). When this fails, add the new address; keep the old.
   assert.equal(LIST_PATH, `recipes/v${list.schema}/list.json`)
-  assert.equal(siteUrl(brand), 'https://pickrelay.github.io/pickrelay/')
-  assert.equal(siteUrl(brand) + LIST_PATH, 'https://pickrelay.github.io/pickrelay/recipes/v1/list.json')
+  assert.equal(siteUrl(brand), 'https://pickyrelay.github.io/pickyrelay/')
+  assert.equal(siteUrl(brand) + LIST_PATH, 'https://pickyrelay.github.io/pickyrelay/recipes/v1/list.json')
   // Empty until the maintainer's key exists and a list is published; then exactly this address.
   assert.ok(brand.recipes.listUrl === null || brand.recipes.listUrl === siteUrl(brand) + LIST_PATH, String(brand.recipes.listUrl))
   // An app is not sent to a list that is not there, and a list is not left where no app looks.

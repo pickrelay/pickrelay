@@ -37,4 +37,4 @@
 • 은행, 카드사, 메신저 회사와 관계없이 만든 공개 소스 앱이에요. 그 회사들이 만들었거나 인정한 앱이 아니에요.
 
 코드는 모두 공개했어요(Apache-2.0).
-https://github.com/pickrelay/pickrelay
+https://github.com/pickyrelay/pickyrelay

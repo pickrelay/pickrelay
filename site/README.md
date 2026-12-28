@@ -1,7 +1,7 @@
 # 홈페이지 (site/)
 
 프로젝트의 홈페이지를 만드는 곳이다. 홈페이지는 GitHub가 저장소의 파일로 무료로 열어 주는 작은 웹사이트(GitHub Pages)이고,
-주소는 <https://pickrelay.github.io/pickrelay/>다.
+주소는 <https://pickyrelay.github.io/pickyrelay/>다.
 
 **켜 두었다(2026-12-24).** 저장소 설정에서 한 번 켜는 일이고(아래 '켜기'), 그 뒤로는 '올리는 작업'이 알아서 만들어 올린다.
 올린 뒤 처음 돈 작업이 통과해서 주소가 열린다.
@@ -38,7 +38,7 @@ node site/build.mjs --out build/site
 기다리는 기부까지 세려면 열린 이슈를 파일로 받아 넘긴다. GitHub에서 도는 작업이 이렇게 한다.
 
 ```bash
-gh issue list --repo pickrelay/pickrelay --state open --limit 1000 --json number,title,body,labels > issues.json
+gh issue list --repo pickyrelay/pickyrelay --state open --limit 1000 --json number,title,body,labels > issues.json
 ```
 
 ```bash

@@ -38,4 +38,4 @@ Good to know
 • PickyRelay is an independent open-source project. It isn’t affiliated with or endorsed by any bank, card company or messenger.
 
 All the code is open (Apache-2.0).
-https://github.com/pickrelay/pickrelay
+https://github.com/pickyrelay/pickyrelay

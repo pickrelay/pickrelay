@@ -10,7 +10,7 @@ PickyRelay는 누구나 보탤 수 있는 공개 소스 앱입니다. 코드를 
 앱이 은행이나 카드사의 글에서 금액과 이름을 읽으려면, 그 글이 어떤 모양으로 오는지 알아야 합니다. 모양을 알려 주는 것이 가장 큰 도움입니다.
 
 - **앱에서**: '이 알림 모양 기부하기'를 누릅니다. 앱이 숫자를 다른 숫자로 바꾸고 이름처럼 보이는 곳을 가린 뒤, 공개될 글 전체를 먼저 보여 줍니다. GitHub 계정이 없어도 올릴 수 있습니다.
-- **GitHub에서**: [새 이슈](https://github.com/pickrelay/pickrelay/issues/new/choose)에서 셋 가운데 하나를 고릅니다.
+- **GitHub에서**: [새 이슈](https://github.com/pickyrelay/pickyrelay/issues/new/choose)에서 셋 가운데 하나를 고릅니다.
   - **모양 구함** — 이 은행 · 카드 · 앱도 읽어 달라고 할 때
   - **모양 기부** — 가린 예시 글을 직접 올릴 때
   - **규칙이 깨졌어요** — 전에는 읽히던 글이 읽히지 않거나 틀리게 읽힐 때
@@ -69,7 +69,7 @@ GPL · AGPL이거나 라이선스가 없는 곳의 코드는 가져오지 않습
 ## 그 밖에
 
 - **보안 문제**는 이슈에 쓰지 말고 [SECURITY.md](SECURITY.md)의 길로 알려 주세요.
-- **질문**은 [이슈](https://github.com/pickrelay/pickrelay/issues)로 해 주세요. 양식에 맞지 않으면 빈 이슈로 쓰면 됩니다.
+- **질문**은 [이슈](https://github.com/pickyrelay/pickyrelay/issues)로 해 주세요. 양식에 맞지 않으면 빈 이슈로 쓰면 됩니다.
 - **전용 앱(포크)**을 만든다면 기댈 것은 [contracts/](contracts/README.md)에 있습니다. 엔진을 고쳐야 하면 포크에서 고치지 말고 이 저장소에 PR로 보내 주세요 — 그래야 포크가 멀어지지 않습니다.
 
 ---
@@ -84,7 +84,7 @@ This page says what to send and how. Write in Korean or English.
 To read the amount and the name in a bank's or a card company's message, the app has to know what that message looks like. Telling us is the biggest help.
 
 - **In the app**: tap “Contribute this format”. The app changes the digits, hides anything that looks like a name, and shows you everything that will go public before it posts. You don't need a GitHub account.
-- **On GitHub**: open a [new issue](https://github.com/pickrelay/pickrelay/issues/new/choose) and pick one of three.
+- **On GitHub**: open a [new issue](https://github.com/pickyrelay/pickyrelay/issues/new/choose) and pick one of three.
   - **Format wanted** — ask for a bank, card or app to be read
   - **Contribute a format** — post a masked sample by hand
   - **A rule broke** — a message that used to be read no longer is, or is read wrongly
@@ -143,5 +143,5 @@ The maintainer reads it and answers. There is one maintainer for now, so it may 
 ## Other things
 
 - **Security problems**: don't open an issue. Report them the way [SECURITY.md](SECURITY.md) says.
-- **Questions**: open an [issue](https://github.com/pickrelay/pickrelay/issues). If no form fits, use a blank one.
+- **Questions**: open an [issue](https://github.com/pickyrelay/pickyrelay/issues). If no form fits, use a blank one.
 - **Your own app (a fork)**: what you can rely on is in [contracts/](contracts/README.md). If the engine needs a change, send it here as a pull request instead of changing it in your fork. That keeps your fork from drifting away.

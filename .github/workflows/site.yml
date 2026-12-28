@@ -32,7 +32,7 @@ concurrency:
 jobs:
   build:
     name: Build
-    if: github.repository == 'pickrelay/pickrelay'
+    if: github.repository == 'pickyrelay/pickyrelay'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

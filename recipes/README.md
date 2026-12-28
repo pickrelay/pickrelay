@@ -287,5 +287,5 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
 
 `brands/default/brand.json`의 `recipes.listUrl`(목록 주소)과 `recipes.publicKeys`(공개 쪽 키)는 지금 비어 있다.
 키는 2026-12-28에 위의 명령으로 만들었다. 공개 쪽 키는 주소와 함께 채운다 — 앱은 주소와 키가 둘 다 있어야 목록을 받는다.
-주소는 서명한 목록이 홈페이지에 올라간 뒤에 채운다 — `https://pickrelay.github.io/pickrelay/recipes/v1/list.json`([`site/`](../site/README.md)).
+주소는 서명한 목록이 홈페이지에 올라간 뒤에 채운다 — `https://pickyrelay.github.io/pickyrelay/recipes/v1/list.json`([`site/`](../site/README.md)).
 둘 다 채워지기 전의 앱은 **앱 안의 목록만 쓰고, 목록 때문에 인터넷에 나가지 않는다.**
