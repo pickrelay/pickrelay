@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.annotation.StringRes
+import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -18,6 +19,7 @@ import io.github.pickyrelay.MainActivity
 import io.github.pickyrelay.R
 import io.github.pickyrelay.app.Prefs
 import io.github.pickyrelay.core.L
+import io.github.pickyrelay.permission.Permissions
 
 /**
  * The always-on service. It does no work of its own: while it runs, Android treats the app as one the person can
@@ -55,12 +57,17 @@ class AliveService : Service() {
 
     override fun onDestroy() {
         shown = null
+        couldShow = false
         super.onDestroy()
     }
 
     private fun foreground(line: String): Boolean = try {
+        // Asked before the notification goes up, never after: allowed in between, it counts as not showing, and the
+        // worst that comes of that is the same line put up once more ([start]).
+        val can = Permissions.quietShows(this)
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(line), FOREGROUND_TYPE)
         shown = line
+        couldShow = can
         true
     } catch (e: Exception) {
         L.w(TAG) { "could not go to the foreground: ${e.javaClass.simpleName}" }
@@ -126,13 +133,26 @@ class AliveService : Service() {
         @Volatile
         private var shown: String? = null
 
+        /** Whether the notification could show when [shown] went up ([Permissions.quietShows]). */
+        @Volatile
+        private var couldShow = false
+
+        /**
+         * Whether a service that already shows this line must be asked to put it up once more: only when its
+         * notification could not show as the line went up and can now. That is the first setup from Android 13 on:
+         * the service starts when reading is allowed, the person allows notifications a screen later, and Android
+         * does not put up by itself what it held back before (seen on a phone, 2026-12-28).
+         */
+        @VisibleForTesting
+        internal fun putUpAgain(couldShowThen: Boolean, canShowNow: Boolean): Boolean = !couldShowThen && canShowNow
+
         internal fun start(ctx: Context, @StringRes title: Int) {
             // The words in the language the app shows, read here rather than on the main thread. Comparing the
             // words, not the text's name, lets a change of the app's language reach the notification too.
             val line = Prefs.wrap(ctx).getString(title)
             // Already running with this line: asking again would only bring back a notification the person
-            // swiped away (Android 14+ lets them).
-            if (wanted && shown == line) return
+            // swiped away (Android 14+ lets them). Unless it never showed ([putUpAgain]).
+            if (wanted && shown == line && !putUpAgain(couldShow, Permissions.quietShows(ctx))) return
             wanted = true
             starting = true
             try {
