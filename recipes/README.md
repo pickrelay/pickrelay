@@ -219,10 +219,10 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
 
 1. `list.json`의 `version`을 **1 올리고** `published`를 오늘 날짜로 바꿔 커밋한다.
    번호가 폰이 가진 것보다 높지 않으면 폰은 새 목록을 받지 않는다.
-2. 키가 든 USB 메모리를 꽂고 실행한다. 키 파일은 USB에 둔 채로 가리킨다(컴퓨터로 복사하지 않는다).
+2. 키 파일을 가리켜 실행한다. 키 파일은 저장소 밖에 둔 채로 가리킨다(저장소 폴더 안으로 복사하지 않는다).
 
    ```bash
-   tools/sign-recipe-list.sh /Volumes/<USB 이름>/pickyrelay-recipes-<날짜>.key.pem
+   tools/sign-recipe-list.sh <키 폴더>/pickyrelay-recipes-<날짜>.key.pem
    ```
 
    이 명령이 하는 일: ① 검사를 돌리고 목록 파일을 만든다 — 앱의 검사에 더해 서버 쪽 해석기 둘의 시험도 돌리고,
@@ -231,7 +231,7 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
    스크립트도 빌드도 비밀번호와 비밀 쪽 키를 읽거나 적어 두지 않는다) ③ `brand.json`에 넣어 둔 공개 쪽 키로 다시 확인해서,
    **앱이 받아들일 파일일 때만** 파일을 만든다 ④ 그 파일을 홈페이지가 내보내는 자리(`site/static/recipes/v1/list.json`)에 둔다.
    커밋하지 않은 레시피 변경이 있으면 멈춘다 — 서명한 목록은 저장소에 올라간 것과 같아야 한다.
-3. USB를 뽑는다. 바뀐 `site/static/recipes/v1/list.json`을 커밋해서 GitHub에 올린다.
+3. 바뀐 `site/static/recipes/v1/list.json`을 커밋해서 GitHub에 올린다.
    홈페이지를 올리는 작업이 그 파일을 **한 글자도 바꾸지 않고** 목록 주소에 내보내고, 앱이 하루 안에 받아 간다([`site/`](../site/README.md)).
    그 작업도 올리기 전에 서명을 한 번 더 확인한다 — 앱이 받아들이지 않을 파일이면 홈페이지를 바꾸지 않고 멈춘다.
 
@@ -262,19 +262,21 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
 
 ## 관리자 키
 
-- **비밀 쪽 키**: 비밀번호로 잠긴 파일 하나. USB 메모리 2개에 똑같이 넣어 서로 다른 곳에 둔다.
-  저장소에도, GitHub에도, 늘 쓰는 컴퓨터에도 두지 않는다. 비밀번호는 키 파일과 다른 곳에 적어 둔다.
+- **비밀 쪽 키**: 비밀번호로 잠긴 파일 하나. 관리자의 컴퓨터에 — 저장소 밖의, 저절로 다른 곳에 올라가지 않는 폴더에 — 두고 쓰고,
+  USB 메모리 2개에 똑같이 복사해 서로 다른 곳에 둔다(백업). 저장소에도, GitHub에도 두지 않는다.
+  비밀번호는 키 파일과 다른 곳에 적어 둔다 — 키 파일이 있는 컴퓨터의 파일에는 적지 않는다.
+  처음에는 'USB 2개에만 두고, 늘 쓰는 컴퓨터에는 두지 않는다'로 정했고(2026-12-22), 2026-12-28에 바꿨다 — 앱 서명 키와 같다(`docs/내놓기.md` §2).
 - **공개 쪽 키**: 비밀이 아닌 한 줄. `brands/default/brand.json`의 `recipes.publicKeys`에 넣으면 앱에 들어가고,
   앱은 이 키로 확인되는 목록만 받는다.
-- 처음 만들 때(USB를 꽂고):
+- 처음 만들 때:
 
   ```bash
-  tools/new-recipe-key.sh /Volumes/<USB 이름>
+  tools/new-recipe-key.sh <키를 둘 폴더>
   ```
 
-  비밀번호를 정해 두 번 넣으면 잠긴 키 파일이 USB에 생기고, 공개 쪽 키 한 줄이 화면에 나온다.
-  그 줄을 `brand.json`에 넣고, 키 파일을 두 번째 USB에도 복사한다.
-- **키를 잃어버렸거나(USB 둘 다 · 비밀번호) 남의 손에 들어갔을 때**: 새 키를 만들고, 새 공개 쪽 키를 넣은 앱을 내놓는다.
+  비밀번호를 정해 두 번 넣으면 잠긴 키 파일이 그 폴더에 생기고, 공개 쪽 키 한 줄이 화면에 나온다.
+  그 줄을 `brand.json`에 넣고, 키 파일을 USB 메모리 2개에 복사한다.
+- **키를 잃어버렸거나(키 파일과 사본 모두 · 비밀번호) 남의 손에 들어갔을 때**: 새 키를 만들고, 새 공개 쪽 키를 넣은 앱을 내놓는다.
   옛 앱은 가진 목록으로 그대로 돌고, 새 앱으로 올린 폰부터 새 목록을 받는다.
   남의 손에 들어간 키로는 목록 주소까지 뚫어야 폰에 가짜 목록을 줄 수 있고, 그때도 레시피로는 보낼 곳을 바꿀 수 없으며
   더 읽으려는 변경은 이용자가 허락해야 켜진다([`contracts/list.md`](../contracts/list.md) §4).
@@ -284,6 +286,6 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
 ## 아직 비어 있는 것
 
 `brands/default/brand.json`의 `recipes.listUrl`(목록 주소)과 `recipes.publicKeys`(공개 쪽 키)는 지금 비어 있다.
-키는 관리자가 USB 메모리 2개를 준비해 위의 명령으로 만든 뒤에 채운다.
+키는 2026-12-28에 위의 명령으로 만들었다. 공개 쪽 키는 주소와 함께 채운다 — 앱은 주소와 키가 둘 다 있어야 목록을 받는다.
 주소는 서명한 목록이 홈페이지에 올라간 뒤에 채운다 — `https://pickrelay.github.io/pickrelay/recipes/v1/list.json`([`site/`](../site/README.md)).
 둘 다 채워지기 전의 앱은 **앱 안의 목록만 쓰고, 목록 때문에 인터넷에 나가지 않는다.**
