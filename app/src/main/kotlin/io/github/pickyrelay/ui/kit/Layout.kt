@@ -224,7 +224,10 @@ fun PickScaffold(
             val pinned = bottomHeight <= constraints.maxHeight * 0.4f
 
             val bodyHeight = (constraints.maxHeight - topHeight - if (pinned) bottomHeight else 0).coerceAtLeast(0)
-            val body = subcompose(if (pinned) "body" else "bodyWithBottom") {
+            // One slot whether the buttons are pinned or not. The keyboard coming up can change that in the middle
+            // of typing, and content built anew in another slot would be a new field, without the cursor: the
+            // keyboard went away after the first letter and did not come back (seen on a phone, 2026-12-28).
+            val body = subcompose("body") {
                 Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(bodyPadding),
