@@ -42,7 +42,7 @@ PickyRelay 앱이 보낸 문자 · 앱 알림을 **서버에서 다시 읽는** 
   두 글을 모두 싣는다(`LICENSE` · `LICENSE-CC0`). 저장소의 글(`LICENSE` · `recipes/LICENSE`)과 글자 하나까지 같은지 꾸러미의 시험이 본다.
 - 새 목록을 쓰려면 관리자 키로 서명된 목록 파일을 받아 공개키와 함께 넘긴다(`fromSignedList` · `from_signed_list`).
   서명이 맞지 않으면 쓰지 않는다. **해석기는 스스로 인터넷에 나가지 않는다** — 받는 일은 서버가 한다.
-- 지금은 목록을 내려받을 주소와 관리자 키가 아직 없다(`recipes/README.md`의 '아직 비어 있는 것'). 생기기 전에는 꾸러미 안의 목록을 쓴다.
+- 목록을 내려받을 주소와 관리자의 공개 쪽 키는 2026-12-28에 생겼다 — 기본 앱의 `brand.json`에 적혀 있다(`recipes.listUrl` · `recipes.publicKeys`. [`recipes/README.md`](../recipes/README.md)의 '목록 주소와 공개 쪽 키'). 받아 쓰지 않으면 꾸러미 안의 목록을 쓴다.
 
 ## 고치는 사람에게
 

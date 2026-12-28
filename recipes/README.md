@@ -219,6 +219,8 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
 
 1. `list.json`의 `version`을 **1 올리고** `published`를 오늘 날짜로 바꿔 커밋한다.
    번호가 폰이 가진 것보다 높지 않으면 폰은 새 목록을 받지 않는다.
+   `list.json`을 고쳤으면 해석기 꾸러미 안의 목록도 다시 만들어 함께 커밋한다(`./gradlew :app:parserRecipeLists`) — 다르면 아래 명령이 서명하지 않고 멈춘다.
+   처음 내놓은 날(2026-12-28)에는 번호를 1 그대로 두고 날짜만 고쳤다 — 그 판이 처음 내놓는 목록이다.
 2. 키 파일을 가리켜 실행한다. 키 파일은 저장소 밖에 둔 채로 가리킨다(저장소 폴더 안으로 복사하지 않는다).
 
    ```bash
@@ -283,9 +285,9 @@ node tools/status-table/status-table.mjs --issues issues.json --out status-with-
 - **키를 바꿀 때**: 먼저 `recipes.publicKeys`에 새 키를 더한 앱을 내놓는다(옛 키도 둔다). 그동안 목록은 두 키로 함께 서명한다 —
   `tools/sign-recipe-list.sh <옛 키 파일> <새 키 파일>`. 옛 앱이 거의 없어지면 옛 키를 뺀다.
 
-## 아직 비어 있는 것
+## 목록 주소와 공개 쪽 키
 
-`brands/default/brand.json`의 `recipes.listUrl`(목록 주소)과 `recipes.publicKeys`(공개 쪽 키)는 지금 비어 있다.
-키는 2026-12-28에 위의 명령으로 만들었다. 공개 쪽 키는 주소와 함께 채운다 — 앱은 주소와 키가 둘 다 있어야 목록을 받는다.
-주소는 서명한 목록이 홈페이지에 올라간 뒤에 채운다 — `https://pickyrelay.github.io/pickyrelay/recipes/v1/list.json`([`site/`](../site/README.md)).
-둘 다 채워지기 전의 앱은 **앱 안의 목록만 쓰고, 목록 때문에 인터넷에 나가지 않는다.**
+`brands/default/brand.json`의 `recipes.listUrl`(목록 주소)과 `recipes.publicKeys`(공개 쪽 키)는 2026-12-28에 채웠다.
+키는 그날 위의 명령으로 만들었고, 같은 날 목록(1판)에 처음 서명해 홈페이지에 내놓았다 — 서명한 목록 · 주소 · 공개 쪽 키를 한 커밋으로 넣었다(앱은 주소와 키가 둘 다 있어야 목록을 받는다).
+주소는 `https://pickyrelay.github.io/pickyrelay/recipes/v1/list.json`이다([`site/`](../site/README.md)). **앱을 내놓은 뒤에는 이 주소를 바꾸지 않는다.**
+둘이 비어 있던 때에 만든 앱은 **앱 안의 목록만 쓰고, 목록 때문에 인터넷에 나가지 않는다.**

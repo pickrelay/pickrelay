@@ -115,6 +115,6 @@
 - `brands/default/brand.json`의 처리방침 주소(`about.privacyUrl` · `about.privacyUrlPlay`)는 넣었다(2026-12-27) — 소개 홈페이지에 만들어 연 쪽 넷이다(말마다 · 판마다 하나씩).
   앱을 내놓은 뒤에는 이 주소들을 바꾸지 않는다([이어서-개발하기.md](../docs/이어서-개발하기.md) §1의 '처리방침 쪽 — 소개 홈페이지에 둔다').
   물어볼 메일(`about.email`)은 넣었다(2026-12-26 — `docs/구상.md` §11의 15). 저장소 주소 셋(`sourceUrl` · `issuesUrl` · `updatesUrl`)은 넣었다(2026-12-23).
-  같은 파일의 `recipes.listUrl`과 `recipes.publicKeys`는 비어 있다 — 목록을 둘 주소와 관리자 키가 생기면 채운다([list.md](list.md) §5).
-  `give`의 세 칸은 채웠다(2026-12-24) — 저장소 · 익명 중계의 주소 · 프로젝트 봇의 Client ID. 그래서 공식 앱에는 기부하는 줄이 나온다.
+  같은 파일의 `recipes.listUrl`과 `recipes.publicKeys`도 채웠다(2026-12-28) — 관리자 키를 만들고, 서명한 목록을 처음 내놓은 날이다([list.md](list.md) §5).
+  `give`의 세 칸은 채웠다(2026-12-24 — 저장소 이름과 중계의 주소는 2026-12-28에 새 이름의 것으로 바꿨다) — 저장소 · 익명 중계의 주소 · 프로젝트 봇의 Client ID. 그래서 공식 앱에는 기부하는 줄이 나온다.
   앱을 내놓은 뒤에는 중계의 주소와 Client ID를 바꾸지 않는다 — 이미 깔린 앱은 옛 값으로 보낸다.

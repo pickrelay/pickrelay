@@ -10,14 +10,13 @@ GitHub 계정이 없는 사람도 알림의 모양을 기부할 수 있게 하�
 - 공식 앱의 것은 관리자가 Cloudflare의 무료 요금제에 둔다(2026-12-23 정함).
   전용 앱(포크)을 만드는 사람은 자기 것을 따로 두거나, 두지 않아도 된다 — `brand.json`의 `give`를 비워 두면 앱에 기부하는 줄이 나오지 않는다.
 
-> **2026-12-24에 올렸다.** 주소는 `https://pickrelay-give.pickrelay.workers.dev`이고, 이슈는 봇 `pickrelay[bot]`(GitHub App 'PickRelay')의 이름으로
-> [pickrelay/pickrelay](https://github.com/pickrelay/pickrelay/issues)에 생긴다. 올린 차례는 [아래](#올리는-차례)에 있다.
+> **2026-12-24에 올렸고, 2026-12-28에 다시 올렸다.** 주소는 `https://give.pickyrelay.com`이고, 이슈는 봇 `pickyrelay[bot]`(GitHub App 'PickyRelay')의 이름으로
+> [pickyrelay/pickyrelay](https://github.com/pickyrelay/pickyrelay/issues)에 생긴다. 올린 차례는 [아래](#올리는-차례)에 있다.
 >
-> **올려 둔 중계는 앱 이름을 바꾸기 전의 코드다(2026-12-26).** 이 폴더의 코드는 새 이름(PickyRelay)을 쓰지만 아직 다시 올리지 않았다 —
-> 지금 주소를 열면 옛 이름의 한 줄(`PickRelay contribution relay. Nothing is stored.`)이 나오고, 이름 없이 올린 기부의 이슈는 옛 첫 줄(`<!-- pickrelay:contribution.v1 -->`)로 생긴다.
-> 이 저장소의 이름표 붙이기 · 현황표 · 새 중계는 새 첫 줄만 알아본다. 다시 올리면 맞는다(관리자의 허락을 받고 — [아래](#올리는-차례)).
-> 주소 · 프로그램 이름(`pickrelay-give`) · 봇의 이름은 바꾸지 않았다 — 내놓는 앱 안에 들어가는 값이라 관리자가 정할 때까지 그대로 둔다.
-> 올린 날 시험 기부 둘(이름 없이 하나 · 내 GitHub 이름으로 하나)로 확인했다 — 본 것과 아직 보지 못한 것은 [맨 아래](#올린-뒤에-확인할-것)에 적었다.
+> **다시 올리면서 바뀐 것(2026-12-28)** — 앱 이름을 바꾼 뒤의 코드로 올렸고(이슈의 첫 줄이 `<!-- pickyrelay:contribution.v1 -->`다), GitHub의 조직 · 저장소를 새 이름으로 옮긴 데 맞춰 저장소 이름과 봇의 이름을 바꿨고,
+> 주소를 이 프로젝트의 도메인으로 바꿨다 — 처음 주소 `https://pickrelay-give.pickrelay.workers.dev`는 닫았다(내놓은 앱이 없을 때라 바꿀 수 있었다).
+> 프로그램 이름(`pickrelay-give`)과 Cloudflare 계정의 이름은 처음 그대로다 — 주소에도 앱에도 나오지 않는다. 봇의 Client ID도 그대로다.
+> 올린 날마다 시험 기부로 확인했다 — 본 것과 아직 보지 못한 것은 [맨 아래](#올린-뒤에-확인할-것)에 적었다.
 > 이 폴더의 시험은 GitHub를 흉내 낸 대역 위에서 돈다 — 무엇을 받고 무엇을 거절하는지, GitHub에 무엇을 보내는지는 그 시험이 지킨다.
 > 시험은 진짜 중계나 진짜 GitHub로 나가지 않는다.
 
@@ -87,7 +86,7 @@ GitHub와 Cloudflare 화면의 이름은 2026-12-23에 두 곳의 공식 문서�
 먼저 만들어 두는 까닭: GitHub는 저장소에 없는 이름표를 이슈 양식에서 붙여 주지 않는다.
 이름을 다르게 지으면 안 된다 — 중계와 도구가 이 이름으로 찾는다.
 GitHub가 새 저장소에 넣어 두는 기본 이름표(`bug` · `question` 등 10개)는 그대로 두어도 된다 — 중계와 도구는 위의 다섯 개만 본다.
-설명과 색은 마음대로 붙여도 된다(이름만 본다). 이 프로젝트의 저장소(`pickrelay/pickrelay`)에는 2026-12-23에 다섯 개를 만들었다.
+설명과 색은 마음대로 붙여도 된다(이름만 본다). 이 프로젝트의 저장소에는 2026-12-23에 다섯 개를 만들었다(그때의 이름은 `pickrelay/pickrelay`다 — 2026-12-28에 `pickyrelay/pickyrelay`로 옮길 때 이름표도 함께 왔다).
 
 ### 2. 조직에서 '이슈 지우기' 허용하기
 
@@ -97,7 +96,7 @@ GitHub가 새 저장소에 넣어 두는 기본 이름표(`bug` · `question` �
 
 조직의 **Settings** → 'Access'의 **Member privileges** → 'Issue deletion'의 **Allow repository administrators to delete issues for this organization** → **Save**.
 켜 두면 조직 주인과 그 저장소의 관리 권한(admin)을 받은 사람이 지울 수 있다. 화면의 설명에는 "꺼져 있으면 조직 주인만 지울 수 있다"고 적혀 있어서 위 문서와 조금 다르다 —
-어느 쪽이 맞든 지울 수 있게 켜 둔다. 이 프로젝트의 조직(`pickrelay`)에서는 2026-12-23에 켰다.
+어느 쪽이 맞든 지울 수 있게 켜 둔다. 이 프로젝트에서는 2026-12-23에 그때의 조직(`pickrelay`)에서 켰고, 저장소를 옮긴 조직(`pickyrelay`)에서도 2026-12-28에 켰다 — 조직마다 따로 켠다.
 
 ### 3. 봇(GitHub App) 만들기
 
@@ -130,16 +129,31 @@ GitHub가 새 저장소에 넣어 두는 기본 이름표(`bug` · `question` �
 - 권한을 하나라도 고르면 GitHub가 **Metadata: Read-only**(저장소의 기본 정보 읽기)를 저절로 붙인다. 뺄 수 없다.
 - **New key**를 누르면 `<봇 이름>.<날짜>.private-key.pem`이 내려받아진다. 브라우저 설정에 따라 저장할 곳을 묻는 창이 뜬다.
 - 까는 화면에는 봇이 받을 권한이 적혀 나온다 — 이슈 읽고 쓰기와 기본 정보 읽기, 둘뿐인지 본다. 저장소는 **All repositories**가 아니라 **Only select repositories**로 하나만 고른다.
-- 이 프로젝트의 봇은 이름이 `PickRelay`이고, 이슈의 글쓴이로는 `pickrelay[bot]`으로 보인다.
+- 이 프로젝트의 봇은 처음 이름이 `PickRelay`였고(이슈의 글쓴이 `pickrelay[bot]`), 2026-12-28에 `PickyRelay`로 바꿨다(`pickyrelay[bot]`). 이름을 바꿔도 App ID와 Client ID는 그대로다.
+
+저장소를 다른 조직으로 옮길 때(2026-12-28에 해 보니):
+
+- 봇을 **Only select repositories**로 깔아 두었으면, 저장소가 조직을 떠날 때 봇이 깔려 있던 자리도 사라진다 — 옮긴 뒤에 보니 옛 조직에도 새 조직에도 깔린 봇이 없었다.
+- 봇(GitHub App)의 주인도 옮길 수 있다 — 옛 조직의 봇 설정 → **Advanced** → **Transfer ownership**에 새 조직의 이름을 넣고(GitHub가 본인 확인을 다시 묻는다), 새 조직 쪽에서 **Complete transfer**를 누른다.
+  App ID · Client ID · 키가 그대로라서 중계의 비밀 값도 앱 안의 값도 바꾸지 않는다.
+- 그다음 새 조직에서 3의 3(**Install App**)을 다시 하고, 2('이슈 지우기' 허용)도 새 조직에서 다시 켠다.
 
 ### 4. Cloudflare 계정 만들기
 
 [Cloudflare](https://dash.cloudflare.com/sign-up)에서 계정을 만든다. 무료 요금제면 된다.
-주소는 `pickrelay-give.<계정의 하위 도메인>.workers.dev`가 된다 — 도메인을 따로 살 필요가 없다.
+주소는 둘 가운데 하나로 정한다([`wrangler.toml`](wrangler.toml)).
+
+- **Cloudflare가 주는 주소** — `<프로그램 이름>.<계정의 하위 도메인>.workers.dev`. 도메인을 따로 살 필요가 없다. `wrangler.toml`에서 `[[routes]]`의 세 줄을 지우고 `workers_dev = true`로 바꾼다.
+  이 프로젝트도 처음에는 이 주소를 썼다(2026-12-24부터 12-28까지).
+- **자기 도메인의 주소** — Cloudflare에 둔 도메인이 있으면 `[[routes]]`의 `pattern`에 쓸 주소를 적는다. 올릴 때 Cloudflare가 그 주소의 DNS 기록과 인증서를 만든다.
+  이 프로젝트는 2026-12-28부터 이렇게 쓴다(`give.pickyrelay.com`) — `workers.dev` 주소와 올릴 때마다 생기는 미리 보기 주소는 닫았다.
+
+이 폴더의 시험(`test/config.test.mjs`)은 이 프로젝트의 주소를 지킨다 — 자기 중계를 두는 사람은 자기 주소에 맞게 고친다.
 
 Cloudflare를 이미 쓰고 있으면 새로 가입하지 않아도 된다 — 대시보드 왼쪽 위의 계정 이름을 눌러 **Create Account**로, 같은 로그인 아래에 계정을 하나 더 만든다(무료).
 프로젝트의 것이 다른 일의 것과 섞이지 않고, 주소에도 이 계정의 이름만 들어간다. 이 프로젝트는 그렇게 `PickRelay`라는 계정을 따로 두었다(2026-12-24).
-계정의 하위 도메인은 계정을 만들자 저절로 정해져 있었다(`pickrelay`). Workers & Pages에서 바꿀 수 있지만, **앱을 내놓은 뒤에는 바꾸지 않는다** — 주소가 앱 안에 들어간다.
+계정의 하위 도메인은 계정을 만들자 저절로 정해져 있었다(`pickrelay`). Workers & Pages에서 바꿀 수 있지만, Cloudflare가 주는 주소를 쓴다면 **앱을 내놓은 뒤에는 바꾸지 않는다** — 주소가 앱 안에 들어간다.
+자기 도메인의 주소를 쓴다면 그 도메인의 갱신을 놓치지 않고, 그 주소의 DNS 기록을 지우지 않는다.
 
 ### 5. 올리기
 
@@ -172,11 +186,13 @@ Cloudflare를 이미 쓰고 있으면 새로 가입하지 않아도 된다 — �
 
 **컴퓨터의 `wrangler`가 이미 다른 Cloudflare 계정에 로그인해 있을 때** — 그대로 올리면 그 계정에 올라갈 수 있다.
 2의 `login` 대신 이 프로젝트의 계정용 허락을 따로 받고, 명령마다 계정을 번호로 못박는다. 이 프로젝트의 것은 이렇게 올렸다
-(2026-12-24, wrangler 4.176.2 — `auth` 명령은 이 판에서 '시험 중'으로 표시되어 있다. 달라졌으면 `npx wrangler auth --help`를 본다).
+(2026-12-24 · 12-28, wrangler 4.176.2 — `auth` 명령은 이 판에서 '시험 중'으로 표시되어 있다. 달라졌으면 `npx wrangler auth --help`를 본다).
 
 ```bash
 npx wrangler auth create pickyrelay --scopes account:read user:read workers:write workers_scripts:write
 ```
+
+자기 도메인의 주소를 붙일 때는 `--scopes`에 `workers_routes:write zone:read`를 더한다(2026-12-28에 다시 올릴 때 그렇게 받았다 — 허락 화면에는 권한이 일곱으로 나온다).
 
 브라우저에 뜨는 허락 화면에서 'Grant access to all accounts'를 끄고 **이 프로젝트의 계정만** 고른 다음 **Review permissions** → **Authorize**를 누른다
 (그 단추 옆에 도구의 개인정보 처리방침을 읽고 동의한다는 줄이 있다). 도구는 2분만 기다린다 — 늦으면 처음부터 다시 한다.
@@ -204,7 +220,7 @@ npx wrangler auth delete pickyrelay
 ```json
 "give": {
   "repository": "주인/이름",
-  "relayUrl": "https://pickrelay-give.<계정의 하위 도메인>.workers.dev",
+  "relayUrl": "https://<중계의 주소>",
   "githubClientId": "3에서 적어 둔 Client ID"
 }
 ```
@@ -212,7 +228,8 @@ npx wrangler auth delete pickyrelay
 세 값이 모두 `null`인 동안에는 앱에 '이 알림 모양 기부하기' 줄이 나오지 않는다.
 `githubClientId`만 `null`이면 '이름 없이 올리기'만 나온다.
 
-이 프로젝트의 `brand.json`은 2026-12-24에 채웠다. **앱을 내놓은 뒤에는 중계의 주소와 Client ID를 바꾸지 않는다** — 이미 깔린 앱은 옛 값으로 보낸다.
+이 프로젝트의 `brand.json`은 2026-12-24에 채웠고, 2026-12-28에 저장소 이름과 중계의 주소를 새것으로 바꿨다(앱을 내놓기 전이었다).
+시험이 `wrangler.toml`의 주소 · 저장소 · Client ID를 이 세 칸과 견준다. **앱을 내놓은 뒤에는 중계의 주소와 Client ID를 바꾸지 않는다** — 이미 깔린 앱은 옛 값으로 보낸다.
 
 ### 7. 맞는지 보기
 
@@ -269,6 +286,17 @@ npx wrangler auth delete pickyrelay
 | 봇이 만든 이슈에도 저장소의 일꾼이 도는지 | 돈다 — 이름표가 이미 있어서 건너뛴다(skipped) |
 | 기다리는 기부가 현황표에 세어지는지 | 세어진다 — 홈페이지 작업과 같은 명령으로 열린 이슈를 받아 만들어 보니 '기다리는 기부' 표에 그 줄이 나왔다(이 컴퓨터에서) |
 | 폰의 앱이 보낸 글을 받는지 | **아직 보지 않았다.** '올리는 차례'의 7대로 폰에서 본다 |
+
+**2026-12-28에 다시 올린 뒤에 본 것** — 새 코드 · 새 저장소 · 새 봇 이름 · 새 주소로 올린 날이다. 이름 없이 올리는 시험 기부 하나로 보았고, 그 이슈는 본 뒤에 지웠다.
+
+- 새 주소(`https://give.pickyrelay.com/`)가 `PickyRelay contribution relay. Nothing is stored.` 한 줄로 답한다. 처음 주소(`…workers.dev`)는 닫혔다(`404`).
+- 시험 기부가 이슈가 되었다 — `201`, 글쓴이 `pickyrelay[bot]`, 이름표 `contribution` · `anonymous`, 첫 줄 `<!-- pickyrelay:contribution.v1 -->`. 봇이 만든 이슈에 저장소의 일꾼은 건너뛰었다(skipped).
+- 지워 달라고 하기 — 틀린 지움 값에는 `404`이고 아무것도 바뀌지 않는다. 맞는 값에는 `200`이고 제목과 글이 비워지고, 닫히고, `remove-requested`가 붙는다. 한 번 더 물어도 `200`이다. 관리자가 지운 뒤에는 `410`으로 답한다.
+- 없는 주소에는 `404`, JSON이 아니라고 적혀 온 요청에는 `415`로 답한다.
+- 접속 기록 — Cloudflare에서 읽은 프로그램의 설정에 기록을 내보내는 곳이 없다(`logpush` 꺼짐 · `observability` 설정 없음 · 기록을 받아 가는 프로그램 없음). 대시보드의 화면으로는 다시 보지 않았다.
+- 주소 — 붙은 주소는 `give.pickyrelay.com` 하나이고, `workers.dev` 주소와 미리 보기 주소는 꺼져 있다. 봇의 키(비밀 값)는 처음 넣은 것 그대로 있다.
+- `pickyrelay.com`의 메일용 DNS 기록은 올리기 전과 같다. 올리는 데 쓴 Cloudflare 허락은 바로 지웠다.
+- **보지 않은 것**: '내 GitHub 이름으로 올리기'를 옮긴 뒤에 끝까지(기기 코드를 받는 데까지만 보았다 — 허락 화면에 봇의 새 이름이 나오는지는 보지 않았다) · 한 시간에 서른 건이 찼을 때의 `429` · 폰의 앱이 새 주소로 보낸 글.
 
 **'내 GitHub 이름으로 올리기'에서 그 사람이 GitHub에서 보는 것**(2026-12-24에 본 화면 — 처리방침과 화면의 글을 다듬을 때 맞춰 본다)
 
