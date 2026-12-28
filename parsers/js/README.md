@@ -76,7 +76,7 @@ const { RecipeBook } = require("pickyrelay-parser");
 
 const book = RecipeBook.bundled();        // 꾸러미 안의 목록 — parse()가 쓰는 것
 book.version;                             // 1
-book.published;                           // "2026-12-22"
+book.published;                           // "2026-12-28"
 book.recipes;                             // [{ id: "kr.bank.transactions", version: 1 }, …]
 book.parse(event);                        // parse(event)와 같다
 
