@@ -213,4 +213,4 @@ echo "다 됐습니다: build/release/$version_name/"
 echo "  커밋 $sha${tag:+ (태그: ${tag% })}"
 sed -n 's/^\([0-9a-f]\{64\}\)  \([0-9]*\)  \(.*\)$/  \3\
       크기 \2 바이트 · SHA-256 \1/p' "$out/built-from.txt"
-echo "서명은 하지 않았습니다. 직접 설치판은 키가 든 USB를 꽂고 tools/sign-release.sh 로 서명합니다."
+echo "서명은 하지 않았습니다. 직접 설치판은 tools/sign-release.sh <키 파일> 로 서명합니다."

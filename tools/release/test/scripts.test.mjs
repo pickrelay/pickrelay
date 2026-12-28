@@ -78,7 +78,7 @@ test('a tool that is told nothing, or something that is not there, says so and d
       assert.deepEqual(run('new-app-key.sh', ...args), {
         status: 2,
         stdout: '',
-        stderr: '쓰는 법: tools/new-app-key.sh <USB 메모리의 폴더> [<키에 적을 이름>]\n',
+        stderr: '쓰는 법: tools/new-app-key.sh <키를 둘 폴더> [<키에 적을 이름>]\n',
       })
     }
     assert.equal(run('new-app-key.sh', missing).status, 2)

@@ -1,27 +1,28 @@
 #!/bin/sh
 # 레시피 목록에 서명할 관리자 키를 새로 만든다 (recipes/README.md). 처음 한 번, 그리고 키를 바꿀 때만 쓴다.
 #
-#   tools/new-recipe-key.sh <USB 메모리의 폴더>
+#   tools/new-recipe-key.sh <키를 둘 폴더>
 #
+# 폴더는 저장소 밖이어야 한다 — 저절로 다른 곳에 올라가지 않는(클라우드 동기화 · 백업에 들지 않는) 폴더나 USB 메모리.
 # 비밀 쪽 키는 비밀번호로 잠긴 파일 하나로 그 폴더에만 생긴다. 이 컴퓨터의 디스크에는 잠기지 않은 키가
 # 한 번도 적히지 않는다. 비밀번호는 openssl이 직접 두 번 묻는다 — 이 스크립트는 비밀번호를 읽지 않는다.
 # 끝나면 공개 쪽 키 한 줄을 보여 준다. 그 줄은 비밀이 아니고, brand.json 에 넣는다.
 set -eu
 
 if [ "$#" -ne 1 ]; then
-  echo "쓰는 법: tools/new-recipe-key.sh <USB 메모리의 폴더>" >&2
+  echo "쓰는 법: tools/new-recipe-key.sh <키를 둘 폴더>" >&2
   exit 2
 fi
 folder=$1
 if [ ! -d "$folder" ]; then
-  echo "폴더가 없습니다: $folder (USB 메모리를 꽂았는지 확인해 주세요)" >&2
+  echo "폴더가 없습니다: $folder (USB 메모리의 폴더라면 꽂았는지 확인해 주세요)" >&2
   exit 2
 fi
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
 folder=$(CDPATH= cd -- "$folder" && pwd -P)
 case "$folder/" in
   "$root"/*)
-    echo "저장소 폴더 안에는 키를 만들지 않습니다. USB 메모리의 폴더를 적어 주세요." >&2
+    echo "저장소 폴더 안에는 키를 만들지 않습니다. 저장소 밖의 폴더를 적어 주세요." >&2
     exit 2
     ;;
 esac
@@ -70,7 +71,7 @@ fi
 echo
 echo "다 됐습니다."
 echo "  비밀 쪽 키(잠긴 파일): $key"
-echo "  → 이 파일을 두 번째 USB 메모리에도 똑같이 복사하고, 두 USB를 서로 다른 곳에 두세요."
+echo "  → 이 파일을 USB 메모리 2개에도 똑같이 복사해, 서로 다른 곳에 두세요(백업)."
 echo
 echo "  공개 쪽 키(비밀이 아님) — brands/default/brand.json 의 recipes.publicKeys 에 넣는 한 줄:"
 echo "$public"
