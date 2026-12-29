@@ -2,7 +2,9 @@ package io.github.pickyrelay.permission
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,6 +17,7 @@ import androidx.core.content.ContextCompat
 import io.github.pickyrelay.alive.AliveService
 import io.github.pickyrelay.core.L
 import io.github.pickyrelay.edition.EditionParts
+import io.github.pickyrelay.notify.NotificationReader
 
 /**
  * One place for what Android lets this app do, and for the phone's screens where the person changes it.
@@ -27,9 +30,27 @@ import io.github.pickyrelay.edition.EditionParts
 object Permissions {
     private const val TAG = "Permissions"
 
-    /** App notifications can be read: this app is on in the phone's notification access list. */
-    fun canReadApps(ctx: Context): Boolean =
-        NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+    /**
+     * App notifications can be read: this app is on in the phone's notification access list.
+     *
+     * Android itself is asked where it answers (from Android 8.1). The list an app can read on its own is a copy
+     * Android writes a moment after it made up its mind: read at the moment the reader is told it was cut off or
+     * connected, the copy still said the opposite (on a phone it came 0.26 s later), so what was decided from it at
+     * that moment, like the line of the quiet notification, stayed wrong until something else changed.
+     */
+    fun canReadApps(ctx: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            val answer = try {
+                ctx.getSystemService(NotificationManager::class.java)
+                    ?.isNotificationListenerAccessGranted(ComponentName(ctx, NotificationReader::class.java))
+            } catch (e: RuntimeException) {
+                L.w(TAG) { "Android did not say whether notifications may be read: ${e.javaClass.simpleName}" }
+                null
+            }
+            if (answer != null) return answer
+        }
+        return NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
+    }
 
     /** Texts can be read. Never in the Play edition, which has no text permission at all. */
     fun canReadTexts(ctx: Context): Boolean = EditionParts.canReadTexts(ctx)

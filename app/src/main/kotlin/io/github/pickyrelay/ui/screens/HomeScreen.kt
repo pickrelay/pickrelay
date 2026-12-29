@@ -41,6 +41,8 @@ import io.github.pickyrelay.relay.Chooser
 import io.github.pickyrelay.relay.Mode
 import io.github.pickyrelay.send.Fail
 import io.github.pickyrelay.send.Hosts
+import io.github.pickyrelay.send.ServerTrouble
+import io.github.pickyrelay.send.trouble
 import io.github.pickyrelay.store.LogMark
 import io.github.pickyrelay.store.LogResult
 import io.github.pickyrelay.ui.permission.rememberPermissionGrantAction
@@ -269,9 +271,6 @@ fun HomeScreen(state: HomeState = HomeState.Normal, recipes: Int = 1) {
 
 private val TodayStyle = ts(17, 500, 1.5)
 
-/** How long nothing must have reached the server before home turns orange (design §36). */
-private const val ServerStuckMillis = 10 * 60_000L
-
 /** A bar of the chart keeps inside the line: the last alert of the day is drawn just before "now". */
 private const val LastBarAt = 99f
 
@@ -328,10 +327,11 @@ private fun HomeLive(live: Live) {
     val host = destination?.let { Hosts.hostOf(it.url) ?: it.url }
     val last = status.last
     val failingSince = status.failingSince
-    val stuck = destination != null && last != null && failingSince != null &&
-        now - failingSince >= ServerStuckMillis && day.waiting > 0
+    // Decided where the quiet notification decides it too, so that the two change together (design §25).
+    val trouble = status.trouble(destination?.url, day.waiting, now)
+    val stuck = trouble != ServerTrouble.NONE
     // A server at home that cannot be reached from outside: nothing to fix, it is waited for (design §36).
-    val away = stuck && host != null && Hosts.isHome(host) && last?.code == null
+    val away = trouble == ServerTrouble.AWAY
     val orangeServer = stuck && !away && !accessOff && !settings.paused
     val toPermission = { nav.go(Route.Permission) }
     val turnBackOn: () -> Unit = {

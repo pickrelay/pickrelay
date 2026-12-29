@@ -115,6 +115,7 @@ class CountryExampleScreensTest {
         android.provider.Settings.Secure.putString(
             app.contentResolver, "enabled_notification_listeners", "${app.packageName}/io.github.pickyrelay.notify.NotificationReader",
         )
+        io.github.pickyrelay.permission.TestAccess.set(app, true)
         AccessLog.forget(app)
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse = MockResponse.Builder().code(204).build()
@@ -126,6 +127,7 @@ class CountryExampleScreensTest {
     fun tearDown() {
         server.close()
         android.provider.Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", "")
+        io.github.pickyrelay.permission.TestAccess.set(app, false)
         WorkManagerTestInitHelper.closeWorkDatabase()
         Relay.forgetForTests()
     }

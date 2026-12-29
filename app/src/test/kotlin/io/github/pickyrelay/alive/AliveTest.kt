@@ -30,8 +30,9 @@ import org.robolectric.Shadows.shadowOf
 import java.io.File
 
 /**
- * When the always-on service runs (exactly while something is read) and the one line of its quiet notification
- * (design §25). Texts count only while this edition may read them: never in the Play edition, and in the direct
+ * When the always-on service runs (exactly while something is read), and what its one line says as far as the
+ * settings alone tell (design §25; the whole order is in QuietLineTest, and what is read from the phone for it in
+ * AliveLineTest). Texts count only while this edition may read them: never in the Play edition, and in the direct
  * edition only with all the text permissions. Both editions run these tests.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -113,25 +114,20 @@ class AliveTest {
     // ── the line it shows ──
 
     @Test
-    fun theLineSaysPausedThenNoServerThenSending() {
-        assertEquals(R.string.quiet_on, Alive.title(Settings(destination = server)))
-        assertEquals("no server yet: kept on the phone", R.string.home_no_dest, Alive.title(Settings()))
-        assertEquals(R.string.home_paused, Alive.title(Settings(destination = server, paused = true)))
-        assertEquals("paused comes first", R.string.home_paused, Alive.title(Settings(paused = true)))
+    fun withNothingElseToTellTheLineSaysPausedThenNoServerThenSending() {
+        fun line(s: Settings) = QuietLine.of(QuietLine.Facts(s))
+        assertEquals(QuietLine.USUAL, line(Settings(destination = server)))
+        assertEquals("no server yet: kept on the phone", QuietLine.Plain(R.string.home_no_dest), line(Settings()))
+        assertEquals(QuietLine.Plain(R.string.home_paused), line(Settings(destination = server, paused = true)))
+        assertEquals("paused comes first", QuietLine.Plain(R.string.home_paused), line(Settings(paused = true)))
     }
 
     @Test
     fun whatIsReadDoesNotChangeTheLine() {
+        fun line(s: Settings) = QuietLine.of(QuietLine.Facts(s))
         for (s in everyChoice()) {
-            assertEquals("$s", Alive.title(Settings(destination = s.destination, paused = s.paused)), Alive.title(s))
+            assertEquals("$s", line(Settings(destination = s.destination, paused = s.paused)), line(s))
         }
-    }
-
-    @Test
-    fun theThreeLinesSayDifferentThings() {
-        val lines = listOf(R.string.home_paused, R.string.home_no_dest, R.string.quiet_on).map { app.getString(it) }
-        assertTrue(lines.none { it.isBlank() })
-        assertEquals(3, lines.toSet().size)
     }
 
     // ── where reading app notifications got to ──

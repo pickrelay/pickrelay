@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,23 +95,36 @@ internal fun DestinationAlert(text: String) {
  */
 @Composable
 @ReadOnlyComposable
-internal fun failTitle(fail: Fail, code: Int?): String = when (fail) {
-    Fail.FORMAT, Fail.ADDRESS -> t(R.string.fail_address)
-    Fail.OFFLINE -> t(R.string.fail_offline)
-    Fail.PORTAL -> t(R.string.fail_portal)
-    Fail.SILENT -> t(R.string.fail_silent)
-    Fail.CLOSED -> t(R.string.fail_closed)
-    Fail.HOME -> t(R.string.fail_home)
-    Fail.SECURE -> t(R.string.fail_secure)
-    Fail.REFUSED -> t(R.string.fail_refused)
-    Fail.PATH -> t(R.string.fail_path)
-    Fail.SERVER -> t(R.string.fail_server)
-    Fail.MOVED -> t(R.string.fail_moved)
-    Fail.SHEET -> t(R.string.fail_sheet)
-    Fail.OTHER -> t(R.string.fail_other, "code" to (code ?: 0).toString())
-    Fail.SECRET -> t(R.string.key_need)
-    Fail.HEADER -> t(R.string.head_need)
+internal fun failTitle(fail: Fail, code: Int?): String = t(failTitleText(fail), FailCodePlace to failCode(code))
+
+/**
+ * The text [failTitle] shows, for where no screen is drawn (the quiet notification says the same words, design §25).
+ * Only the one of [Fail.OTHER] has a place to fill: the server's code, at [FailCodePlace], written as [failCode].
+ */
+@StringRes
+internal fun failTitleText(fail: Fail): Int = when (fail) {
+    Fail.FORMAT, Fail.ADDRESS -> R.string.fail_address
+    Fail.OFFLINE -> R.string.fail_offline
+    Fail.PORTAL -> R.string.fail_portal
+    Fail.SILENT -> R.string.fail_silent
+    Fail.CLOSED -> R.string.fail_closed
+    Fail.HOME -> R.string.fail_home
+    Fail.SECURE -> R.string.fail_secure
+    Fail.REFUSED -> R.string.fail_refused
+    Fail.PATH -> R.string.fail_path
+    Fail.SERVER -> R.string.fail_server
+    Fail.MOVED -> R.string.fail_moved
+    Fail.SHEET -> R.string.fail_sheet
+    Fail.OTHER -> R.string.fail_other
+    Fail.SECRET -> R.string.key_need
+    Fail.HEADER -> R.string.head_need
 }
+
+/** The place of the server's code in the title of a failure. */
+internal const val FailCodePlace = "code"
+
+/** The server's code as a title shows it: its digits as they are, never grouped the way a language writes a number. */
+internal fun failCode(code: Int?): String = (code ?: 0).toString()
 
 /** The orange box that says why the test did not arrive and what to do about it. */
 @Composable

@@ -103,6 +103,14 @@ class Live(context: Context, tester: TestSend? = null) {
         EditionParts.watchTexts(app)
     }
 
+    /**
+     * The person reached home for the first time: from here on the quiet notification tells of a permission that is
+     * off, as home does (design §25). That is no change of the settings either.
+     */
+    fun reachedHome() {
+        Alive.update(app)
+    }
+
     // ── what the person chose ──
 
     /** What the person chose, and every change of it. Nothing comes while it cannot be read (the phone's key store). */

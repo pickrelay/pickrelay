@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
@@ -26,7 +25,8 @@ import io.github.pickyrelay.permission.Permissions
  * see working and rarely ends it in the background, so notifications and texts are read and sent as they arrive.
  *
  * Android requires one notification for it. It is the app's only notification, and a quiet one: no sound, no
- * vibration, no badge, and one line saying whether alerts are sent, paused or kept on the phone ([Alive.title]).
+ * vibration, no badge, and one line: that alerts are sent, or what the person should know first, in the words home
+ * says it with ([QuietLine]). A change of the line changes this one notification; it never puts up another.
  * From Android 13 it shows only if the person allowed notifications (design §42); the service runs and sends
  * either way. It is no harder to dismiss than Android itself makes it. It reports nothing anywhere.
  *
@@ -146,10 +146,10 @@ class AliveService : Service() {
         @VisibleForTesting
         internal fun putUpAgain(couldShowThen: Boolean, canShowNow: Boolean): Boolean = !couldShowThen && canShowNow
 
-        internal fun start(ctx: Context, @StringRes title: Int) {
+        internal fun start(ctx: Context, title: QuietLine) {
             // The words in the language the app shows, read here rather than on the main thread. Comparing the
             // words, not the text's name, lets a change of the app's language reach the notification too.
-            val line = Prefs.wrap(ctx).getString(title)
+            val line = title.words(Prefs.wrap(ctx))
             // Already running with this line: asking again would only bring back a notification the person
             // swiped away (Android 14+ lets them). Unless it never showed ([putUpAgain]).
             if (wanted && shown == line && !putUpAgain(couldShow, Permissions.quietShows(ctx))) return

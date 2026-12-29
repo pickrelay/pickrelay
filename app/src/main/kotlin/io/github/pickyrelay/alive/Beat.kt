@@ -234,7 +234,12 @@ class BeatReceiver : BroadcastReceiver() {
                 Beat.rearm(app)
                 val needed = withTimeoutOrNull(RUN_MS) {
                     EditionParts.watchTexts(app)
-                    Beat.needed(app).also { if (it) SendWorker.enqueueNow(app) }
+                    val needed = Beat.needed(app).also { if (it) SendWorker.enqueueNow(app) }
+                    // Once the server has taken nothing for ten minutes, the quiet notification says so (design §36).
+                    // The app's own timer for that moment is late on a phone that sleeps, so the line is looked at
+                    // here too: this wake-up comes exactly while something waits to be sent.
+                    Alive.updateNow(app)
+                    needed
                 }
                 // The next one stays only while alerts wait that can be sent: not once nothing waits, and not while
                 // sending is paused or no server is set (resuming or saving a server sends at once). After a

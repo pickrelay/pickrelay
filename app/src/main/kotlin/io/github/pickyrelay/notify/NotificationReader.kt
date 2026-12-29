@@ -18,6 +18,7 @@ import android.service.notification.StatusBarNotification
 import androidx.annotation.RequiresApi
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
+import io.github.pickyrelay.alive.Alive
 import io.github.pickyrelay.alive.CatchUpAlarm
 import io.github.pickyrelay.alive.Wake
 import io.github.pickyrelay.app.Edition
@@ -106,14 +107,18 @@ class NotificationReader : NotificationListenerService() {
         L.i(TAG) { "connected" }
         // Only remembered for home: reading does not depend on it.
         runCatching { AccessLog.look(applicationContext, at) }
+        // Notification access is on (again): the quiet notification no longer says it cannot read (design §25).
+        runCatching { Alive.update(applicationContext) }
         handIn { engine.onConnected(at) { showing() } }
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
         L.i(TAG) { "disconnected" }
-        // When the person just turned notification access off, this is the moment: home tells it (design §41).
+        // When the person just turned notification access off, this is the moment: home tells it (design §41), and
+        // so does the quiet notification (design §25), also while the app is not open.
         runCatching { AccessLog.look(applicationContext) }
+        runCatching { Alive.update(applicationContext) }
         // The one call Android allows now. It brings the reader back where Android only paused it; after the person
         // turned notification access off it does nothing. When the app's process ends or the app is updated, Android
         // binds the reader again by itself.

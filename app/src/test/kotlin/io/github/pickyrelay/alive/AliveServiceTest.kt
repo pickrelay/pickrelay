@@ -52,30 +52,30 @@ class AliveServiceTest {
     fun allowingNotificationsAfterTheServiceStartedPutsTheSameLineUpOnce() {
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         // Reading was just allowed: the service starts, and its notification cannot show yet.
-        AliveService.start(app, R.string.quiet_on)
+        AliveService.start(app, QuietLine.USUAL)
         startedAsAsked()
-        AliveService.start(app, R.string.quiet_on)
+        AliveService.start(app, QuietLine.USUAL)
         assertNull("the same line, and it still cannot show: nothing is asked", shadowOf(app).peekNextStartedService())
 
         // The person allows notifications: the same line is asked for once more, and now it shows.
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        AliveService.start(app, R.string.quiet_on)
+        AliveService.start(app, QuietLine.USUAL)
         startedAsAsked()
 
         // From then on it is left alone, as before: asked again, it would bring back one the person swiped away.
-        AliveService.start(app, R.string.quiet_on)
+        AliveService.start(app, QuietLine.USUAL)
         assertNull("it shows now: not asked again", shadowOf(app).peekNextStartedService())
     }
 
     @Test
     fun aLineThatShowedFromTheStartIsNotPutUpAgain() {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        AliveService.start(app, R.string.quiet_on)
+        AliveService.start(app, QuietLine.USUAL)
         startedAsAsked()
-        AliveService.start(app, R.string.quiet_on)
+        AliveService.start(app, QuietLine.USUAL)
         assertNull(shadowOf(app).peekNextStartedService())
         // Another line is another matter: it always goes up.
-        AliveService.start(app, R.string.home_paused)
+        AliveService.start(app, QuietLine.Plain(R.string.home_paused))
         startedAsAsked()
     }
 

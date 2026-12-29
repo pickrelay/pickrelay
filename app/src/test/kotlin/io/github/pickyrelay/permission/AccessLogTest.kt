@@ -27,6 +27,7 @@ class AccessLogTest {
     private val direct = BuildConfig.EDITION == "direct"
 
     private fun notificationAccess(on: Boolean) {
+        io.github.pickyrelay.permission.TestAccess.set(app, on)
         Settings.Secure.putString(
             app.contentResolver,
             "enabled_notification_listeners",

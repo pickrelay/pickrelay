@@ -470,6 +470,7 @@ class StoreShotsTest {
 
     /** Puts this app on the phone's list of apps that may read notifications, or takes it off. */
     private fun notificationAccess(on: Boolean) {
+        io.github.pickyrelay.permission.TestAccess.set(app, on)
         android.provider.Settings.Secure.putString(
             app.contentResolver,
             "enabled_notification_listeners",

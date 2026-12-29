@@ -34,7 +34,10 @@ class World(private val prefs: Prefs? = null, private val onLanguageChanged: () 
 
     /** Home was reached: the first screens are over. */
     fun markStarted() {
-        if (prefs?.started == false) prefs.started = true
+        if (prefs?.started == false) {
+            prefs.started = true
+            live?.reachedHome()
+        }
     }
 
     /** Something the app reads came once (it stays so when the log is deleted). */
