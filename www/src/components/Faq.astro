@@ -1,6 +1,7 @@
 ---
 // Questions and answers. They open and close without a script (details), the first one starts open, and the same
 // questions go to search engines as data (layouts/Base.astro).
+import Fingerprints from './Fingerprints.astro'
 import Icon from './Icon.astro'
 import Title from './Title.astro'
 
@@ -20,6 +21,8 @@ const { faq } = page
               <Icon name="plus" />
             </summary>
             <p>{item.a}</p>
+            {item.fingerprints && <Fingerprints words={item.fingerprints} />}
+            {item.moreHtml && <p set:html={item.moreHtml} />}
           </details>
         ))
       }

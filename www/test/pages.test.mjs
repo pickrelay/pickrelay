@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
+import { answerOf } from '../src/lib/answers.mjs'
 import { fallback, pages } from '../src/pages.mjs'
 import { policyPages } from '../src/policy.mjs'
 import { PLAY_URL, REPO_URL } from '../src/site.mjs'
@@ -99,7 +100,7 @@ for (const page of pages) {
     // nobody's rating is on the page, and there is no file to download
     for (const claim of ['aggregateRating', 'review', 'downloadUrl']) assert.equal(app[claim], undefined, claim)
     const questions = of('FAQPage').mainEntity.map((item) => ({ q: item.name, a: item.acceptedAnswer.text }))
-    assert.deepEqual(questions, page.faq.items)
+    assert.deepEqual(questions, page.faq.items.map((item) => ({ q: item.q, a: answerOf(item) })))
     // the questions the data names are the ones a reader sees (the part of the page that asks them: the top bar
     // opens a list of its own)
     const asked = one([...html.matchAll(/<section id="faq"[^>]*>([\s\S]*?)<\/section>/g)], 'part with the questions')[1]

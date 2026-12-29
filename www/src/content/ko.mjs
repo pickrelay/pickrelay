@@ -41,6 +41,7 @@ export default {
     code: '코드',
     status: '현황표',
     fix: '이 홈페이지 고치기',
+    fingerprint: '앱 지문',
   },
 
   hero: {
@@ -209,6 +210,13 @@ export default {
       {
         q: '어디서 받나요?',
         a: '구글 플레이에서 받아요. 한국에 먼저 열었어요. 구글 플레이판은 앱 알림만 읽어요. 문자까지 읽는 판은 GitHub와 F‑Droid에 올릴 준비를 하고 있어요. 그 전에 쓰려면 공개된 코드로 직접 빌드하면 돼요.',
+      },
+      {
+        // 앱의 '이 앱이 연결하는 곳' 화면이 여기로 보낸다(links_real_1) — 같은 낱말을 쓴다
+        q: '받은 앱이 진짜인지 어떻게 확인하나요?',
+        a: '앱 지문이 아래와 같으면 진짜예요. 앱 지문은 만든 사람마다 다른 긴 글자예요. 폰에 깔린 앱의 지문은 AppVerifier 같은 다른 앱으로 볼 수 있어요.',
+        fingerprints: { of: '구글 플레이에서 받은 앱', until16: '안드로이드 16까지', since17: '안드로이드 17부터', two: '지문이 둘이에요' },
+        moreHtml: `AppVerifier는 <a href="${LINKS.appVerifier}">만든 사람의 GitHub</a>에서 받아요. 같은 지문이 <a href="${LINKS.readme}">피키릴레이의 GitHub</a>에도 있어요.`,
       },
     ],
   },

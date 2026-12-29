@@ -1,0 +1,27 @@
+---
+// The app's fingerprints: long codes that a reader holds against the ones on their phone. One press takes a whole code
+// (user-select in site.css), and it is copied as it is: the places where a line may break (wbr) add no letter to it.
+import { PLAY_APP, PLAY_FINGERPRINTS } from '../site.mjs'
+
+const { words } = Astro.props
+const rows = [
+  { when: words.until16, codes: PLAY_FINGERPRINTS.until16 },
+  { when: words.since17, note: words.two, codes: PLAY_FINGERPRINTS.since17 },
+]
+// eight pairs to a line on a phone, sixteen where there is room
+const breakable = (code) => code.match(/.{1,24}/g).join('<wbr>')
+---
+
+<div class="prints" id="fingerprint">
+  <p>{words.of} <code>{PLAY_APP}</code></p>
+  <dl>
+    {
+      rows.map(({ when, note, codes }) => (
+        <div>
+          <dt>{when}{note && <span>{note}</span>}</dt>
+          <dd>{codes.map((code) => <code set:html={breakable(code)} />)}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</div>

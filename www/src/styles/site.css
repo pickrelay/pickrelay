@@ -939,6 +939,70 @@ p {
   color: var(--sub);
 }
 
+/* the app's fingerprints: codes to hold against the ones on a phone. One press takes a whole code. */
+.faq .prints {
+  /* the link at the foot of the page leads here: the question and its answer stay in sight above the codes */
+  scroll-margin-top: 260px;
+  margin-bottom: 22px;
+  background: var(--box);
+  border-radius: 20px;
+  padding: clamp(18px, 2.2vw, 28px);
+}
+.faq .prints p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 0;
+  max-width: none;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink);
+}
+.prints code {
+  font-family: var(--mono);
+  word-break: normal;
+}
+.prints p code {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--sub);
+}
+/* the codes stand beside their label where a line of eight pairs fits there, and under it on a phone */
+.prints dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bar);
+}
+.prints dt {
+  flex: 0 0 8.4em;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--sub);
+}
+.prints dt span {
+  display: block;
+}
+.prints dd {
+  flex: 1 1 225px;
+}
+.prints dd code {
+  display: block;
+  max-width: 49ch;
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: normal;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.prints dd code + code {
+  margin-top: 12px;
+}
+
 /* ---- the last band ------------------------------------------------------------------------------------------------ */
 
 .last {

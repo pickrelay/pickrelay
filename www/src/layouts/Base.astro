@@ -15,6 +15,7 @@ import korean700 from '../fonts/relay-sans-700-ko.woff2?url'
 import { fallback, pages } from '../pages.mjs'
 import { policyFor, policyPages } from '../policy.mjs'
 import { policyName } from '../policy-texts.mjs'
+import { answerOf } from '../lib/answers.mjs'
 import { MIN_ANDROID, NAME, PLAY_URL, REPO_URL, STATUS_URL, LINKS } from '../site.mjs'
 
 // A country's page gives `page` alone. A page that is not one (the privacy policy) says the rest:
@@ -68,7 +69,7 @@ const aboutTheApp = () => [
     '@type': 'FAQPage',
     '@id': `${address}#faq`,
     inLanguage: page.hreflang,
-    mainEntity: page.faq.items.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    mainEntity: page.faq.items.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: answerOf(item) } })),
   },
 ]
 const data = {
@@ -165,6 +166,7 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c')
             <li><a href={REPO_URL}>{page.ui.code}</a></li>
             <li><a href={STATUS_URL}>{page.ui.status}</a></li>
             <li><a href={LINKS.www}>{page.ui.fix}</a></li>
+            {page.ui.fingerprint && <li><a href={`${homePath}#fingerprint`}>{page.ui.fingerprint}</a></li>}
             <li><a href={policy.path} aria-current={policy.path === page.path ? 'page' : undefined}>{policyName(page.lang)}</a></li>
             {others.map((other) => <li><a href={other.path} hreflang={other.hreflang}>{same.text(other)}</a></li>)}
           </ul>
