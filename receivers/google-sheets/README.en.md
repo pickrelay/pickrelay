@@ -49,10 +49,10 @@ The titles in the first row are in Korean when the sheet's language is Korean, a
 | B | Occurred | When the transaction happened, as the message says (`occurredAt`). Empty when the message gives no time |
 | C | Received | When the phone got the text or notification. Empty when you chose not to send the original |
 | D | Type | `transaction.v1` (amount and name taken out), `raw.v1` (the message as it came), and so on |
-| E | Institution | The short name of the bank or card company: `nh` |
+| E | Institution | The short name of the bank or card company, when a recipe reads it. Empty when the message goes as it came |
 | F | Direction | `in` money in · `out` money out · `payment` a payment |
 | G | Amount | A number |
-| H | Currency | `KRW` |
+| H | Currency | `USD` |
 | I | Counterparty | As written in the message |
 | J | Balance | A number. Empty when the message has none or hides it |
 | K | Account | As written in the message (usually partly hidden) |
@@ -61,8 +61,8 @@ The titles in the first row are in Korean when the sheet's language is Korean, a
 | N | Title | The title of the app notification |
 | O | Text | The message |
 | P | Hidden | `TRUE` when Android hid what the notification says (then Text is empty) |
-| Q | Recipe | The recipe that picked this message, and its version: `kr.bank.transactions v3` |
-| R | Rule | The rule that read the message, and its version: `nh-2 v3` |
+| Q | Recipe | The recipe that picked this message, and its version: `global.messenger.chat v2` |
+| R | Rule | The rule that read the message, and its version. Empty when the message goes as it came |
 | S | Confidence | `high` a rule checked with real messages · `low` one not checked yet |
 | T | Extra | Fields only some banks have (JSON) |
 | U | Dedupe key | The same value for one transaction that came twice, as a text and as an app notification (`dedupeKey`) |
@@ -72,7 +72,7 @@ The titles in the first row are in Korean when the sheet's language is Korean, a
   A number with more than 16 digits is written as text, so that no digit is lost.
   The sheet may show a very large number in a short form — the 15-digit number `999999999999999` showed as `1E+15` (the value in the cell is unchanged).
 - **Times are dates.** They show in the sheet's time zone (File > Settings).
-- **Everything else is the characters as they came.** A sheet reads what is put in a cell as if a person had typed it: `=1+1` becomes a formula, `0212345678` a number without its first zero,
+- **Everything else is the characters as they came.** A sheet reads what is put in a cell as if a person had typed it: `=1+1` becomes a formula, `02134` a number without its first zero,
   `1/2` a date. To stop that, the code puts an apostrophe (`'`) in front — the sheet reads it as "these characters as they are", and it does not show in the cell.
 - Do not change the order of these columns (the code writes them in order). Make your own tables and totals on another tab.
 

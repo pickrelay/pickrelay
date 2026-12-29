@@ -10,6 +10,7 @@ import io.github.pickyrelay.fake.Samples
 import io.github.pickyrelay.recipe.CountryExample
 import io.github.pickyrelay.recipe.ExampleAlert
 import io.github.pickyrelay.send.TestAlert
+import io.github.pickyrelay.ui.kit.currentLocale
 import io.github.pickyrelay.ui.kit.t
 
 /*
@@ -17,14 +18,29 @@ import io.github.pickyrelay.ui.kit.t
  * will be sent" with the test that sends it, and the hint of the field where a sender is typed. They follow the
  * country of the phone and come with the recipe list (contracts/list.md §2-3), so a country is added without a new
  * version of the app. A phone of a country without one is shown the app's own example of no country, in the language
- * of the screens: it must never see the example of another country.
+ * of the screens: it must never see the example of another country. The one exception is [exampleCountry].
  */
 
 /** The country whose example the screens of the design show: the design was drawn for it. */
 internal const val StageCountry = "KR"
 
 /**
- * The example of this phone's country, or null when the recipe list has none for it.
+ * The country whose example the screens show on a phone of the country [home] whose app is in [language].
+ *
+ * It is the phone's own, but for one: the example of South Korea is written in Korean (a bank's text, a name, won),
+ * and screens in another language must show nothing Korean. They are given the example of the United States, with
+ * its dollars and its numbers. What the phone can really do does not change with it: the recipes of South Korea are
+ * still the ones that are suggested first there.
+ */
+internal fun exampleCountry(home: String, language: String): String =
+    if (home == SOUTH_KOREA && language != KOREAN) UNITED_STATES else home
+
+private const val SOUTH_KOREA = "KR"
+private const val KOREAN = "ko"
+private const val UNITED_STATES = "US"
+
+/**
+ * The example of this phone's country ([exampleCountry]), or null when the recipe list has none for it.
  *
  * @param stageCountry on a stage (the gallery, the pictures and the tests of the screens), where there is no phone to
  *   ask: the country whose example of the list built into the app is shown
@@ -33,10 +49,11 @@ internal const val StageCountry = "KR"
 internal fun exampleNow(stageCountry: String = StageCountry): CountryExample? {
     val live = LocalWorld.current.live
     val context = LocalContext.current.applicationContext
-    if (live == null) return remember(context, stageCountry) { Samples.examples(context)[stageCountry] }
+    val language = currentLocale.language
+    if (live == null) return remember(context, stageCountry, language) { Samples.examples(context)[exampleCountry(stageCountry, language)] }
     val book = live.bookNow()
     val home = rememberHomeCountry()
-    return book?.examples?.get(home.code)
+    return book?.examples?.get(exampleCountry(home.code, language))
 }
 
 /**

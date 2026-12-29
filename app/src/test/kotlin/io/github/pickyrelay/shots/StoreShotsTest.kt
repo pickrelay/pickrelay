@@ -65,6 +65,8 @@ import io.github.pickyrelay.relay.Destination
 import io.github.pickyrelay.relay.Intake
 import io.github.pickyrelay.relay.Keeping
 import io.github.pickyrelay.relay.KeptWords
+import io.github.pickyrelay.relay.Mode
+import io.github.pickyrelay.relay.Reading
 import io.github.pickyrelay.relay.RecipeUse
 import io.github.pickyrelay.relay.Settings
 import io.github.pickyrelay.relay.Skip
@@ -107,7 +109,10 @@ import org.robolectric.annotation.GraphicsMode
  * The pictures of the app on its store pages (fastlane/metadata/…/images/phoneScreenshots), in Korean and in English.
  *
  * They are photos of the real app (app/Live) with the recipes of this repository, on a phone that holds one day of
- * a small shop: six bank alerts went to the shop's server, the other 42 alerts of the day stayed on the phone. The
+ * a small shop: six alerts about money went to the shop's server, the other 42 alerts of the day stayed on the phone.
+ * The Korean page shows a phone of South Korea, the English page a phone of the United States: its apps, its numbers,
+ * its dollars, and not one Korean letter or Korean service. No recipe reads the banks there yet, so that phone chose
+ * the senders and the apps by hand. The
  * samples of the design are not used here: they show recipes that do not exist yet, and a store page must show what
  * the app does.
  *
@@ -131,10 +136,6 @@ class StoreShotsTest {
 
     private val app: Application = RuntimeEnvironment.getApplication()
     private val server = Destination("https://example.com/hook")
-    private val talk = "com.kakao.talk"
-    private val nhApp = "nh.smart.banking"
-    private val nhOtherApp = "com.nonghyup.nhallonebank"
-    private val wooriApp = "com.wooribank.smart.npib"
     private val mail = "com.example.mail"
     private val calendar = "com.example.calendar"
     private val weather = "com.example.weather"
@@ -144,17 +145,27 @@ class StoreShotsTest {
     private lateinit var zoneBefore: TimeZone
 
     /**
-     * What differs between the two languages: the folder of the store page, the names the phone would give the
-     * apps, and what the saved notifications say.
+     * What differs between the two pages: the folder of the store page, the country of the phone, the apps and the
+     * senders of that country, the names the phone would give the apps, and what the saved notifications say.
      *
+     * @param firstRecipe the first recipe the first screen suggests there
+     * @param banks the banks ticked in the bank recipe of that country; empty where there is none: then the senders
+     *   and the apps about money are chosen by hand, and the picture of the banks is the one of choosing by hand
+     * @param money the apps about money; the first two sent something today
+     * @param senders the numbers that sent a text about money today, in the order of the first two of [money]
+     * @param talk the messenger
      * @param chats the chats of the messenger with a saved notification each and how many are saved; the first is
      *   the one that is sent
      */
     private class Words(
         val folder: String,
         val language: String,
-        val bankRecipe: String,
+        val simCountry: String,
+        val firstRecipe: String,
         val banks: List<String>,
+        val money: List<String>,
+        val senders: List<String>,
+        val talk: String,
         val apps: Map<String, String>,
         val chats: List<Triple<String, String, Int>>,
         val bankAlert: Pair<String, String>,
@@ -166,10 +177,15 @@ class StoreShotsTest {
     private val korean = Words(
         folder = "ko-KR",
         language = "ko",
-        bankRecipe = "은행 거래내역 저장",
+        simCountry = "kr",
+        firstRecipe = "은행 거래내역 저장",
         banks = listOf("농협은행", "우리은행"),
+        money = listOf("nh.smart.banking", "com.wooribank.smart.npib", "com.nonghyup.nhallonebank"),
+        senders = listOf("15882100", "15885000"),
+        talk = "com.kakao.talk",
         apps = mapOf(
-            talk to "카카오톡", nhApp to "NH스마트뱅킹", nhOtherApp to "NH올원뱅크", wooriApp to "우리WON뱅킹",
+            "com.kakao.talk" to "카카오톡", "nh.smart.banking" to "NH스마트뱅킹", "com.nonghyup.nhallonebank" to "NH올원뱅크",
+            "com.wooribank.smart.npib" to "우리WON뱅킹",
             mail to "메일", calendar to "캘린더", weather to "날씨",
         ),
         chats = listOf(
@@ -186,23 +202,30 @@ class StoreShotsTest {
 
     private val english = Words(
         folder = "en-US",
-        language = "en",
-        bankRecipe = "Bank transactions",
-        banks = listOf("NH Bank", "Woori Bank"),
+        // With the country, as a phone there is set: numbers are written the way it writes them.
+        language = "en-US",
+        simCountry = "us",
+        firstRecipe = "Messenger notifications",
+        banks = emptyList(),
+        // The apps and the example number the home page for the United States shows (www/src/countries/us.mjs,
+        // recipes/us/example.json). 555-01xx are the numbers kept for made-up ones.
+        money = listOf("com.usbank.mobilebanking", "com.venmo", "com.squareup.cash"),
+        senders = listOf("12345", "2125550147"),
+        talk = "com.whatsapp",
         apps = mapOf(
-            talk to "KakaoTalk", nhApp to "NH Smart Banking", nhOtherApp to "NH All One Bank", wooriApp to "Woori WON Banking",
+            "com.whatsapp" to "WhatsApp", "com.usbank.mobilebanking" to "U.S. Bank", "com.venmo" to "Venmo", "com.squareup.cash" to "Cash App",
             mail to "Mail", calendar to "Calendar", weather to "Weather",
         ),
         chats = listOf(
-            Triple("CJ Logistics", "Your parcel arrives today between 2 and 4 PM.", 14),
+            Triple("Store orders", "Two more boxes of cups by Friday, please", 14),
             Triple("Family", "I’ll be home after dinner", 11),
             Triple("Saturday hiking club", "No hike this week", 8),
             Triple("Mom", "What time will you come tomorrow?", 5),
         ),
-        bankAlert = "Deposit" to "Hong Gildong 73,000 won",
+        bankAlert = "You received a Zelle® payment" to "Jane Doe sent you \$120.00. Memo: Order 1042",
         mailAlert = "New mail" to "This week’s news",
         calendarAlert = "3 PM" to "Visit a customer",
-        weatherAlert = "Today" to "Clear, 4°C",
+        weatherAlert = "Today" to "Clear, 39°F",
     )
 
     @Before
@@ -226,7 +249,6 @@ class StoreShotsTest {
             shadowOf(app).grantPermissions(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.RECEIVE_MMS)
         }
         AccessLog.forget(app)
-        shadowOf(app.getSystemService(TelephonyManager::class.java)).setSimCountryIso("kr")
     }
 
     @After
@@ -300,6 +322,7 @@ class StoreShotsTest {
      * screens of setting it up come after.
      */
     private fun take(words: Words) {
+        shadowOf(app.getSystemService(TelephonyManager::class.java)).setSimCountryIso(words.simCountry)
         val folder = File(images(words), "phoneScreenshots")
         val taken = mutableSetOf<String>()
         val local = localized(words.language)
@@ -323,18 +346,26 @@ class StoreShotsTest {
 
         // The first screen of a new phone: the recipes of this country.
         show(Route.Main())
-        until { shown(words.bankRecipe) }
+        until { shown(words.firstRecipe) }
         photo(1, "first")
 
-        // The banks of the bank recipe, two of them ticked.
-        show(Route.Recipe("kr.bank.transactions"))
-        until { clickable(words.banks.first()) }
-        words.banks.forEach { press(it) }
-        until { clickable(local.getString(R.string.common_next)) }
-        photo(5, "banks")
+        if (words.banks.isNotEmpty()) {
+            // The banks of the bank recipe, two of them ticked.
+            show(Route.Recipe("kr.bank.transactions"))
+            until { clickable(words.banks.first()) }
+            words.banks.forEach { press(it) }
+            until { clickable(local.getString(R.string.common_next)) }
+            photo(5, "choose")
+            chosen { money(words, it) }
+        } else {
+            // Choosing by hand: which senders and which apps.
+            chosen { money(words, it) }
+            show(Route.Pick)
+            until { clickable(local.getString(R.string.common_next)) }
+            photo(5, "choose")
+        }
 
         // Where it goes, and what the server gets.
-        chosen { RecipeChoices.put(it, bankUse("nh", "woori"), textsOn = true, appsOn = true) }
         show(Route.Destination())
         until { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodes(hasSetTextAction())[0].performTextInput(server.url)
@@ -350,11 +381,11 @@ class StoreShotsTest {
 
         // What was saved on the phone, app by app.
         show(Route.Keep())
-        until { shown(words.apps.getValue(talk)) }
+        until { shown(words.apps.getValue(words.talk)) }
         photo(3, "saved")
 
         // One messenger: only the chosen chat is sent.
-        show(Route.AppDetail(talk))
+        show(Route.AppDetail(words.talk))
         until { shown(words.chats.first().first) }
         photo(4, "chats")
 
@@ -374,7 +405,7 @@ class StoreShotsTest {
     }
 
     /**
-     * Puts one day of a small shop on the phone: two banks and one chat of the messenger are sent to the shop's
+     * Puts one day of a small shop on the phone: alerts about money and one chat of the messenger go to the shop's
      * server, saving is on, and of the 48 alerts that came today six went out. Yesterday is there too.
      */
     private fun fill(words: Words, now: Long) {
@@ -382,29 +413,26 @@ class StoreShotsTest {
         fun at(hour: Int, minute: Int, daysAgo: Int = 0): Long = day - daysAgo * DAY + hour * HOUR + minute * MINUTE
 
         chosen { before ->
-            val withBank = RecipeChoices.put(before.copy(destination = server, keep = Keeping(on = true)), bankUse("nh", "woori"), textsOn = true, appsOn = true)
-            val withTalk = RecipeChoices.put(withBank, RecipeUse(id = "global.messenger.chat", way = Way.APPS, apps = setOf(talk)), appsOn = true)
-            withTalk.copy(onlyTitles = mapOf(talk to setOf(words.chats.first().first)))
+            val withMoney = money(words, before.copy(destination = server, keep = Keeping(on = true)))
+            val withTalk = RecipeChoices.put(withMoney, RecipeUse(id = "global.messenger.chat", way = Way.APPS, apps = setOf(words.talk)), appsOn = true)
+            withTalk.copy(onlyTitles = mapOf(words.talk to setOf(words.chats.first().first)))
         }
         compose.await { relay.names.update { AppNameList(words.apps) } }
         compose.await { relay.status.update { SendStatus(lastOkAt = now - 3 * MINUTE - 20_000) } }
 
-        // Six alerts of the banks went out today. The edition that reads texts got half of them as texts.
-        val sent = listOf(
-            Triple(at(8, 41), nhApp, "15882100"),
-            Triple(at(9, 58), wooriApp, "15885000"),
-            Triple(at(11, 20), nhApp, "15882100"),
-            Triple(at(12, 47), wooriApp, "15885000"),
-            Triple(at(13, 36), nhApp, "15882100"),
-            Triple(at(14, 29), wooriApp, "15885000"),
-        )
+        // Six alerts about money went out today. The edition that reads texts got half of them as texts.
+        val byRecipe = words.banks.isNotEmpty()
+        val recipe = if (byRecipe) "kr.bank.transactions" else null
+        val times = listOf(at(8, 41), at(9, 58), at(11, 20), at(12, 47), at(13, 36), at(14, 29))
         val rows = ArrayList<LogRow>()
-        sent.forEachIndexed { index, (time, pkg, sender) ->
+        times.forEachIndexed { index, time ->
             val byText = Edition.readsTexts && index % 2 == 0
             rows += LogRow(
-                at = time, via = if (byText) Intake.VIA_TEXT else Intake.VIA_APP, label = if (byText) sender else pkg,
+                at = time, via = if (byText) Intake.VIA_TEXT else Intake.VIA_APP,
+                // Where a recipe reads one bank by text and the other by its app; by hand, both senders sent a text.
+                label = if (!byText) words.money[index % 2] else if (byRecipe) words.senders[0] else words.senders[index / 2 % 2],
                 result = LogResult.SENT, eventId = "S$index", attempts = 1, sentAt = time + 900, tookMs = 640,
-                recipe = "kr.bank.transactions", details = true,
+                recipe = recipe, details = byRecipe,
             )
         }
         // The other 42 stayed on the phone: chats that were not chosen, and apps that were not chosen.
@@ -415,7 +443,7 @@ class StoreShotsTest {
             val last = if (index % 8 == 7) 6 * 60 + 50 else 14 * 60 + 31
             val time = day + (first + random.nextInt(last - first)) * MINUTE + random.nextInt(60) * 1000L
             rows += when (index % 7) {
-                0, 1, 2 -> LogRow(at = time, via = Intake.VIA_APP, label = talk, result = LogResult.NOT_SENT, reason = Skip.NOT_KIND.name)
+                0, 1, 2 -> LogRow(at = time, via = Intake.VIA_APP, label = words.talk, result = LogResult.NOT_SENT, reason = Skip.NOT_KIND.name)
                 3, 4 -> LogRow(at = time, via = Intake.VIA_APP, label = mail, result = LogResult.NOT_SENT, reason = Skip.NOT_APP.name)
                 5 -> LogRow(at = time, via = Intake.VIA_APP, label = calendar, result = LogResult.NOT_SENT, reason = Skip.NOT_APP.name)
                 else -> LogRow(at = time, via = Intake.VIA_APP, label = weather, result = LogResult.NOT_SENT, reason = Skip.NOT_APP.name)
@@ -423,13 +451,13 @@ class StoreShotsTest {
         }
         // Yesterday.
         rows += LogRow(
-            at = at(18, 31, daysAgo = 1), via = Intake.VIA_APP, label = nhApp, result = LogResult.SENT, eventId = "Y1", attempts = 1,
-            sentAt = at(18, 31, daysAgo = 1) + 900, tookMs = 700, recipe = "kr.bank.transactions", details = true,
+            at = at(18, 31, daysAgo = 1), via = Intake.VIA_APP, label = words.money[0], result = LogResult.SENT, eventId = "Y1", attempts = 1,
+            sentAt = at(18, 31, daysAgo = 1) + 900, tookMs = 700, recipe = recipe, details = byRecipe,
         )
         rows += LogRow(at = at(16, 2, daysAgo = 1), via = Intake.VIA_APP, label = mail, result = LogResult.NOT_SENT, reason = Skip.NOT_APP.name)
         rows += LogRow(
-            at = at(9, 15, daysAgo = 1), via = Intake.VIA_APP, label = wooriApp, result = LogResult.SENT, eventId = "Y2", attempts = 1,
-            sentAt = at(9, 15, daysAgo = 1) + 900, tookMs = 810, recipe = "kr.bank.transactions", details = true,
+            at = at(9, 15, daysAgo = 1), via = Intake.VIA_APP, label = words.money[1], result = LogResult.SENT, eventId = "Y2", attempts = 1,
+            sentAt = at(9, 15, daysAgo = 1) + 900, tookMs = 810, recipe = recipe, details = byRecipe,
         )
         relay.db.addLogs(rows.sortedBy { it.at })
 
@@ -442,15 +470,26 @@ class StoreShotsTest {
             }
         }
         words.chats.forEachIndexed { index, (title, text, count) ->
-            keep(talk, title to text, count, lastMinutesAgo = if (index == 1) 0 else 40 + index * 25, everyMinutes = 53)
+            keep(words.talk, title to text, count, lastMinutesAgo = if (index == 1) 0 else 40 + index * 25, everyMinutes = 53)
         }
         keep(mail, words.mailAlert, 21, lastMinutesAgo = 12, everyMinutes = 47)
-        keep(nhApp, words.bankAlert, 12, lastMinutesAgo = 56, everyMinutes = 131)
+        keep(words.money[0], words.bankAlert, 12, lastMinutesAgo = 56, everyMinutes = 131)
         keep(calendar, words.calendarAlert, 9, lastMinutesAgo = 180, everyMinutes = 190)
-        keep(wooriApp, words.bankAlert, 7, lastMinutesAgo = 3, everyMinutes = 215)
+        keep(words.money[1], words.bankAlert, 7, lastMinutesAgo = 3, everyMinutes = 215)
         keep(weather, words.weatherAlert, 6, lastMinutesAgo = 26 * 60, everyMinutes = 24 * 60)
-        keep(nhOtherApp, words.bankAlert, 4, lastMinutesAgo = 2 * 24 * 60, everyMinutes = 24 * 60)
+        keep(words.money[2], words.bankAlert, 4, lastMinutesAgo = 2 * 24 * 60, everyMinutes = 24 * 60)
     }
+
+    /** The settings with the alerts about money chosen: by the bank recipe of the country, or by hand where it has none. */
+    private fun money(words: Words, settings: Settings): Settings =
+        if (words.banks.isNotEmpty()) {
+            RecipeChoices.put(settings, bankUse("nh", "woori"), textsOn = true, appsOn = true)
+        } else {
+            settings.copy(
+                texts = if (Edition.readsTexts) Reading(Mode.PICKED, picked = words.senders.toSet()) else Reading(),
+                apps = Reading(Mode.PICKED, picked = words.money.toSet()),
+            )
+        }
 
     /** The bank recipe of this repository with the banks [rows] chosen, read every way this edition can. */
     private fun bankUse(vararg rows: String): RecipeUse = RecipeChoices.choose(
@@ -582,9 +621,8 @@ private fun FeatureGraphic(language: String) {
                         .padding(horizontal = 14.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    // The example of the country the pictures are taken for (the SIM of the phone they show is Korean).
-                    // It is written in Korean. A store page in another language is read by people who may not read
-                    // Korean, so its picture carries the band of a phone whose country has no example.
+                    // The Korean page carries the example of South Korea. The other page is read in many countries, so
+                    // this picture, which stands for the whole app, carries the band of a phone of no country.
                     val band = if (language.startsWith("ko")) {
                         t(R.string.main_flow, "sample" to Samples.examples(LocalContext.current).getValue("KR").sample.orEmpty())
                     } else {

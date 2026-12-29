@@ -84,7 +84,8 @@ private fun InLanguage(language: String, world: World, content: @Composable () -
  * into it, and the only server is one this test runs itself.
  *
  * A phone of the United States must show nothing of another country, and a phone of a country without an example must
- * show the app's own example, not another country's. The phone of South Korea shows what it always showed.
+ * show the app's own example, not another country's. The phone of South Korea shows what it always showed, as long as
+ * it is set to Korean: in English it shows the example of the United States.
  *
  * Each screen is also written as a picture to build/shots/<edition>/examples/, for a person to look at.
  */
@@ -266,15 +267,39 @@ class CountryExampleScreensTest {
     }
 
     @Test
-    fun aKoreanPhoneSetToEnglishKeepsTheKoreanExampleInEnglishWords() {
+    fun aKoreanPhoneSetToEnglishShowsTheExampleOfTheUnitedStatesAndNotOneKoreanLetter() {
         simCountry("kr")
-        // The example follows the country, the words around it the language.
-        bandIs("en", "입금 73,000원 → your server")
+        // The example of South Korea is written in Korean: beside English words it would be the only Korean there.
+        bandIs("en", "You received \$120.00 → your server")
+        bandIs("en-US", "You received \$120.00 → your server")
+        // A language the app is not translated into reads the English texts, so it gets the same example.
+        bandIs("ja", "You received \$120.00 → your server")
         show(Route.Main(), "en")
+        // The recipes are not an example: the ones this phone can use are still suggested.
         until { shown("Bank transactions") }
+        nothingKorean("the first screen")
+        picture("kr-en-1-first-screen")
+
         show(Route.Destination(), "en")
         until { shown("Where should it go?") }
-        for (word in listOf("Type", "Money in", "Amount", "73,000원", "Name", "홍길동", "Bank", "농협은행", koreanText)) sees(word)
+        for (word in listOf("Original text", "U.S. Bank", "You received a Zelle® payment", "Jane Doe sent you \$120.00. Memo: Order 1042")) sees(word)
+        nothingKorean("the screen of the server")
+        picture("kr-en-2-what-will-be-sent")
+
+        // The test sends what the screen shows.
+        val sent = testSent("Send a test", "Your server got it")
+        assertTrue(sent, sent.contains("\"app\":\"com.usbank.mobilebanking\"") && sent.contains("Jane Doe sent you \$120.00"))
+        assertFalse("nothing Korean goes", sent.contains("농협") || sent.contains("15882100"))
+        nothingKorean("the screen after the test")
+
+        if (Edition.readsTexts) {
+            show(Route.Numbers(), "en")
+            until { field("Add a sender") }
+            until { anywhere("e.g. 12345") }
+            assertFalse(anywherePart("1588"))
+            nothingKorean("the screen of the senders")
+        }
+
         show(Route.Recipe("global.messenger.chat"), "en")
         until { shown("KakaoTalk") }
         assertEquals(listOf("KakaoTalk", "WhatsApp", "WhatsApp Business", "Messenger", "Telegram", "Signal", "LINE"), messengersShown())
