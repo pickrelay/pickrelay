@@ -13,9 +13,10 @@ import java.io.IOException
 import java.util.Locale
 
 /**
- * What the About screen (50) and the privacy policy (51) point to outside the app: `about` in the brand's brand.json,
- * which the build copies into the app (contracts/brand). Every address is opened in the browser, so the app itself
- * connects to none of them. Only https addresses are used, and a row without an address is not shown.
+ * What the About screen (50), the privacy policy (51) and the screen that asks where to send (3) point to outside the
+ * app: `about` in the brand's brand.json, which the build copies into the app (contracts/brand). Every address is
+ * opened in the browser, so the app itself connects to none of them. Only https addresses are used, and a row or a
+ * button without an address is not shown.
  *
  * @param sourceUrl where the published code is
  * @param issuesUrl where a problem is reported
@@ -23,6 +24,8 @@ import java.util.Locale
  * @param privacyUrls the privacy policy of this edition on a website, per language: the tag of a language ("ko",
  *   "pt-BR"), or [EVERY_LANGUAGE] for every language that has no page of its own. Empty: it has no page on the web
  * @param email where to ask about privacy. The policy shows it as text: the app never writes to it
+ * @param guideUrls the guide for a person who has no server (how to receive in a Google Sheet), per language the way
+ *   [privacyUrls] is. Empty: the app names no guide
  */
 class AboutLinks(
     val sourceUrl: HttpUrl?,
@@ -30,17 +33,26 @@ class AboutLinks(
     val updatesUrl: HttpUrl?,
     val privacyUrls: Map<String, HttpUrl> = emptyMap(),
     val email: String? = null,
+    val guideUrls: Map<String, HttpUrl> = emptyMap(),
 ) {
     /**
      * The page of the privacy policy for a person who reads the app in [locale]: the page of that language, as closely
      * as the brand names it ("pt-BR" before "pt"), else the page for every language. Null: there is no page to open.
      */
-    fun privacyUrl(locale: Locale): HttpUrl? {
+    fun privacyUrl(locale: Locale): HttpUrl? = pageFor(privacyUrls, locale)
+
+    /**
+     * The guide "Show me how" opens on the screen that asks where to send (3), for a person who reads the app in
+     * [locale]; chosen the way [privacyUrl] is. Null: there is no guide to open, and the screen does not offer one.
+     */
+    fun guideUrl(locale: Locale): HttpUrl? = pageFor(guideUrls, locale)
+
+    private fun pageFor(pages: Map<String, HttpUrl>, locale: Locale): HttpUrl? {
         var tag = locale.toLanguageTag()
         while (true) {
-            privacyUrls.entries.firstOrNull { it.key.equals(tag, ignoreCase = true) }?.let { return it.value }
+            pages.entries.firstOrNull { it.key.equals(tag, ignoreCase = true) }?.let { return it.value }
             val cut = tag.lastIndexOf('-')
-            if (cut < 0) return privacyUrls[EVERY_LANGUAGE]
+            if (cut < 0) return pages[EVERY_LANGUAGE]
             tag = tag.substring(0, cut)
         }
     }
@@ -134,7 +146,7 @@ class AboutLinks(
             val email = text("email")?.takeIf {
                 it.length <= MAIL_LENGTH && it.substringBefore('@').length <= MAIL_NAME_LENGTH && MAIL.matches(it)
             }
-            return AboutLinks(url("sourceUrl"), url("issuesUrl"), url("updatesUrl"), privacy, email)
+            return AboutLinks(url("sourceUrl"), url("issuesUrl"), url("updatesUrl"), privacy, email, pages("guideUrl"))
         }
 
         fun of(context: Context): AboutLinks = try {

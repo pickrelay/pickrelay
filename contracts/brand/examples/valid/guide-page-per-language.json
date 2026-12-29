@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "shoprelay",
+  "name": {
+    "default": "Shop Relay",
+    "ko": "가게 릴레이",
+    "pt-BR": "Loja Relay"
+  },
+  "applicationId": {
+    "direct": "com.example.shoprelay",
+    "play": "com.example.shoprelay.play"
+  },
+  "icon": "icon",
+  "about": {
+    "sourceUrl": null,
+    "issuesUrl": "https://example.com/help",
+    "updatesUrl": "https://example.com/download",
+    "privacyUrl": "https://example.com/privacy",
+    "guideUrl": {
+      "default": "https://example.com/guide/google-sheets",
+      "ko": "https://example.com/ko/guide/google-sheets"
+    },
+    "email": "privacy@example.com"
+  }
+}

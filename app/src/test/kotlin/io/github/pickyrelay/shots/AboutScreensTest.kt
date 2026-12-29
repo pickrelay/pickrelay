@@ -52,6 +52,7 @@ import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeFalse
@@ -72,9 +73,9 @@ import java.util.concurrent.TimeUnit
 
 /**
  * "About" (50) with the real app behind it: what it tells about newer versions, where its rows lead, and the licences
- * of what this very build holds; and what the privacy policy (51) takes from the build. Nothing here leaves the test:
- * the only server is one this test runs itself, and an address that would open in the phone's internet app is only
- * looked at. Both editions run it.
+ * of what this very build holds; what the privacy policy (51) takes from the build; and the guide "Show me how" opens
+ * on the screen that asks where to send (3). Nothing here leaves the test: the only server is one this test runs
+ * itself, and an address that would open in the phone's internet app is only looked at. Both editions run it.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -435,6 +436,103 @@ class AboutScreensTest {
         if (mail != null) sees(mail) else notShown(word(R.string.policy_ask))
         // The screens of this test are shown in Korean.
         assertEquals(named.privacyUrl(Locale.forLanguageTag(language)) != null, clickable(word(R.string.policy_web)))
+    }
+
+    // ── the guide for a person without a server (3) ──
+
+    /** A brand whose guide has a page for every language and one of its own in Korean. */
+    private val guidePerLanguage = AboutLinks(
+        null, null, null,
+        guideUrls = mapOf(
+            AboutLinks.EVERY_LANGUAGE to "https://example.com/guide".toHttpUrl(),
+            "ko" to "https://example.com/ko/guide".toHttpUrl(),
+        ),
+    )
+
+    /** Opens "No server?" on the screen that asks where to send, read in the language of [texts]. */
+    private fun openNoServer(texts: Context) {
+        show(Route.Destination())
+        val row = texts.getString(R.string.dest_no_server)
+        until { clickable(row) }
+        // Closed, the row shows nothing of what is inside it.
+        notShown(texts.getString(R.string.dest_guide))
+        notShown(texts.getString(R.string.dest_without))
+        press(row)
+        until { clickable(texts.getString(R.string.dest_without)) }
+    }
+
+    @Test
+    fun showMeHowOpensTheGuideInTheLanguageTheAppIsShownIn() {
+        start(about = guidePerLanguage)
+        openNoServer(korean)
+        sees(word(R.string.dest_no_server_help))
+
+        press(word(R.string.dest_guide))
+        val page = shadowOf(compose.activity).nextStartedActivity
+        assertNotNull("the button opens something", page)
+        assertEquals(Intent.ACTION_VIEW, page.action)
+        assertEquals("https://example.com/ko/guide", page.dataString)
+        assertNull(shadowOf(compose.activity).nextStartedActivity)
+        assertEquals("nothing was sent by the app itself", 0, server.requestCount)
+    }
+
+    @Test
+    fun shownInALanguageWithoutAGuideOfItsOwnItOpensTheGuideForEveryLanguage() {
+        language = "en"
+        start(about = guidePerLanguage)
+        openNoServer(english)
+        sees(english.getString(R.string.dest_no_server_help))
+
+        press(english.getString(R.string.dest_guide))
+        val page = shadowOf(compose.activity).nextStartedActivity
+        assertNotNull("the button opens something", page)
+        assertEquals(Intent.ACTION_VIEW, page.action)
+        assertEquals("https://example.com/guide", page.dataString)
+        assertNull(shadowOf(compose.activity).nextStartedActivity)
+        assertEquals("nothing was sent by the app itself", 0, server.requestCount)
+    }
+
+    @Test
+    fun aBuildThatNamesNoGuideOffersNone() {
+        start(about = AboutLinks.NONE)
+        openNoServer(korean)
+        // A button that leads nowhere is not shown, and neither is the note that promises a guide.
+        notShown(word(R.string.dest_guide))
+        notShown(word(R.string.dest_no_server_help))
+        // Starting without a server is still offered.
+        sees(word(R.string.dest_later))
+        assertTrue(clickable(word(R.string.dest_without)))
+    }
+
+    @Test
+    fun thisBuildOpensTheGuideItsBrandNames() {
+        // Read the way the app reads it, so this holds whatever the brand of this build names.
+        val named = app.assets.open("brand.json").use { AboutLinks.parse(it.readBytes()) }
+        start(about = null)
+        openNoServer(korean)
+        // The screens of this test are shown in Korean.
+        val guide = named.guideUrl(Locale.forLanguageTag(language))
+        assertEquals(guide != null, clickable(word(R.string.dest_guide)))
+        assertEquals(guide != null, shown(word(R.string.dest_no_server_help)))
+        if (guide != null) {
+            press(word(R.string.dest_guide))
+            val page = shadowOf(compose.activity).nextStartedActivity
+            assertNotNull("the button opens something", page)
+            assertEquals(Intent.ACTION_VIEW, page.action)
+            assertEquals(guide.toString(), page.dataString)
+        }
+    }
+
+    @Test
+    fun theOfficialAppOpensTheGuideOnItsHomePage() {
+        assumeTrue(BuildConfig.FLAVOR_brand == "default")
+        // These two addresses are inside every released app: the home page keeps answering at them, whatever it
+        // shows there. A build that named none would bring back the button that did nothing (version 0.1.0).
+        val named = app.assets.open("brand.json").use { AboutLinks.parse(it.readBytes()) }
+        assertEquals("https://pickyrelay.com/ko/guide/google-sheets/", named.guideUrl(Locale.KOREA)?.toString())
+        for (other in listOf(Locale.US, Locale.UK, Locale.JAPAN, Locale.ROOT)) {
+            assertEquals(other.toLanguageTag(), "https://pickyrelay.com/guide/google-sheets/", named.guideUrl(other)?.toString())
+        }
     }
 
     // ── licences ──

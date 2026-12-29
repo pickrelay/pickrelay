@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "shoprelay",
+  "name": {
+    "default": "Shop Relay"
+  },
+  "applicationId": {
+    "direct": "com.example.shoprelay"
+  },
+  "icon": "icon",
+  "about": {
+    "issuesUrl": "https://example.com/help",
+    "guideUrl": "http://example.com/guide/google-sheets"
+  }
+}

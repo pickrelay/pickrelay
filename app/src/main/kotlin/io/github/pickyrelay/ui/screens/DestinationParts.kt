@@ -249,9 +249,14 @@ internal fun DestinationPreview(shown: ShownAlert) {
     }
 }
 
-/** The grey box of things most people skip: no server yet, the secret key, and headers. */
+/**
+ * The grey box of things most people skip: no server yet, the secret key, and headers.
+ *
+ * @param onGuide opens the guide to receiving without a server, in the browser; null leaves the guide and its
+ *   button out (a build that names no guide)
+ */
 @Composable
-internal fun DestinationOptions(state: DestinationState, onStartWithout: () -> Unit) {
+internal fun DestinationOptions(state: DestinationState, onGuide: (() -> Unit)?, onStartWithout: () -> Unit) {
     val optional = t(R.string.key_optional)
     val keyState = if (state.key.isNotEmpty()) t(R.string.key_state, "key" to state.keyTail) else optional
     val headersState = if (state.headers.isNotEmpty()) t(R.string.head_count, "n" to state.headers.size) else optional
@@ -271,10 +276,11 @@ internal fun DestinationOptions(state: DestinationState, onStartWithout: () -> U
                         stacked = stacked,
                     ) {
                         Column(Modifier.padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Txt(t(R.string.dest_no_server_help), style = Type.note, color = Pick.colors.sub)
-                                // Will open the guide on the project's home page in the browser.
-                                OutlineButton(text = t(R.string.dest_guide), onClick = {}, background = Pick.colors.bg)
+                            if (onGuide != null) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Txt(t(R.string.dest_no_server_help), style = Type.note, color = Pick.colors.sub)
+                                    OutlineButton(text = t(R.string.dest_guide), onClick = onGuide, background = Pick.colors.bg)
+                                }
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Txt(t(R.string.dest_later), style = Type.note, color = Pick.colors.sub)

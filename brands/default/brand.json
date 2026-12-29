@@ -21,6 +21,7 @@
     "updatesUrl": "https://github.com/pickyrelay/pickyrelay/releases",
     "privacyUrl": { "default": "https://pickyrelay.com/privacy/", "ko": "https://pickyrelay.com/ko/privacy/" },
     "privacyUrlPlay": { "default": "https://pickyrelay.com/privacy/play/", "ko": "https://pickyrelay.com/ko/privacy/play/" },
+    "guideUrl": { "default": "https://pickyrelay.com/guide/google-sheets/", "ko": "https://pickyrelay.com/ko/guide/google-sheets/" },
     "email": "help@pickyrelay.com"
   }
 }

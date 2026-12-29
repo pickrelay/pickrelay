@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
 
-/** What the About screen and the privacy policy point to, as the brand names it. */
+/** What the About screen, the privacy policy and the screen that asks where to send point to, as the brand names it. */
 class AboutLinksTest {
     private fun links(about: String, play: Boolean = false) = AboutLinks.parse("""{"about":$about}""".toByteArray(Charsets.UTF_8), play)
 
@@ -113,6 +113,64 @@ class AboutLinksTest {
         assertNull(links(playOnly, play = false).policy())
     }
 
+    /** The guide for a person who reads the app in the language [tag] names. */
+    private fun AboutLinks.guide(tag: String = "en-US"): String? = guideUrl(Locale.forLanguageTag(tag))?.toString()
+
+    @Test
+    fun theGuideHasOnePageForEveryLanguageOrAPagePerLanguage() {
+        val one = links("""{"guideUrl":"https://example.com/guide"}""")
+        for (tag in listOf("en", "en-US", "ko", "ko-KR", "ja-JP", "und")) assertEquals(tag, "https://example.com/guide", one.guide(tag))
+
+        val perLanguage = links(
+            """{"guideUrl":{"default":"https://example.com/guide","ko":"https://example.com/ko/guide","pt-BR":"https://example.com/pt-br/guide"}}""",
+        )
+        val pages = mapOf(
+            "ko" to "https://example.com/ko/guide",
+            "ko-KR" to "https://example.com/ko/guide",
+            "pt-BR" to "https://example.com/pt-br/guide",
+            "pt-PT" to "https://example.com/guide",
+            "en-US" to "https://example.com/guide",
+            "en-GB" to "https://example.com/guide",
+            "ja-JP" to "https://example.com/guide",
+            "und" to "https://example.com/guide",
+        )
+        for ((tag, page) in pages) assertEquals(tag, page, perLanguage.guide(tag))
+
+        // Both editions open the same guide, and it is not the page of the policy.
+        for (play in listOf(false, true)) {
+            val both = links("""{"privacyUrl":"https://example.com/privacy","guideUrl":"https://example.com/guide"}""", play)
+            assertEquals("https://example.com/guide", both.guide())
+            assertEquals("https://example.com/privacy", both.policy())
+        }
+        // Without a page for every language, only the languages that are named have one.
+        val koreanOnly = links("""{"guideUrl":{"ko":"https://example.com/ko/guide"}}""")
+        assertEquals("https://example.com/ko/guide", koreanOnly.guide("ko-KR"))
+        assertNull(koreanOnly.guide("en-US"))
+    }
+
+    @Test
+    fun aGuideThatCannotBeUsedIsNoGuide() {
+        // Left out or null: the app names no guide.
+        assertNull(links("""{"sourceUrl":"https://example.com/code"}""").guide())
+        assertNull(links("""{"guideUrl":null}""").guide())
+        assertTrue(links("""{"guideUrl":null}""").guideUrls.isEmpty())
+        assertTrue(AboutLinks.NONE.guideUrls.isEmpty())
+        // Not https, not an address, not a text: no guide either, rather than a page that cannot be trusted.
+        val broken = listOf(
+            "7", "[]", "{}", "\"\"", "\"http://example.com/guide\"", "\"example.com/guide\"", "\"intent://example.com/#Intent;end\"",
+            "{\"default\":\"http://example.com/guide\"}", "{\"default\":\"somewhere\"}",
+        )
+        for (not in broken) {
+            assertNull(not, links("""{"guideUrl":$not}""").guide())
+            assertNull(not, links("""{"guideUrl":$not}""").guide("ko-KR"))
+            assertTrue(not, links("""{"guideUrl":$not}""").guideUrls.isEmpty())
+        }
+        // A language whose page cannot be used gets the page for every language.
+        val mixed = links("""{"guideUrl":{"default":"https://example.com/guide","ko":"http://example.com/ko/guide","Korean":"https://example.com/korean"}}""")
+        assertEquals(mapOf("default" to "https://example.com/guide"), mixed.guideUrls.mapValues { it.value.toString() })
+        assertEquals("https://example.com/guide", mixed.guide("ko-KR"))
+    }
+
     @Test
     fun readWithoutSayingForWhichEditionItIsTheEditionOfThisBuild() {
         val about = """{"about":{"privacyUrl":"https://example.com/privacy","privacyUrlPlay":"https://example.com/privacy/play"}}"""
@@ -139,6 +197,7 @@ class AboutLinksTest {
             assertNull(broken, none.policy())
             assertTrue(broken, none.privacyUrls.isEmpty())
             assertNull(broken, none.email)
+            assertTrue(broken, none.guideUrls.isEmpty())
         }
     }
 

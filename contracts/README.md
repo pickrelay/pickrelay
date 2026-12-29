@@ -93,7 +93,11 @@
   플레이판의 처리방침 쪽이 따로 있으면 `about.privacyUrlPlay`에 같은 꼴로 적는다(2026-12-26에 더했다). 없거나 `null`이면 플레이판도 `privacyUrl`을 연다.
   적혀 있는데 쓸 수 없는 값이면 플레이판에는 단추가 보이지 않는다 — 문자를 읽는 판의 처리방침으로 보내지 않는다.
   예시는 [`brand/examples/valid/`](brand/examples/valid/)의 `policy-page-per-language.json` · `policy-page-of-the-play-edition.json`.
-- 지금 있는 칸은 이름 · 패키지 이름 · 아이콘 · 정보 화면의 주소 · 레시피 목록을 받는 곳(`recipes.listUrl`)과 그 목록을 확인할 공개키(`recipes.publicKeys`) ·
+- 서버가 없는 사람에게 보여 줄 안내(구글 시트로 받는 법)가 웹에 있는 앱은 그 주소를 `about.guideUrl`에 적는다(2026-12-28에 더했다) —
+  보낼 곳을 묻는 화면(3)의 '서버가 없나요?'를 펼치면 나오는 '만드는 법 보기' 단추가 그 주소를 연다. 적는 꼴은 `privacyUrl`과 같다(주소 하나, 또는 말마다의 주소).
+  없거나 `null`이거나 쓸 수 없는 값이면 그 단추와 그 위의 안내 글이 보이지 않는다 — 눌러도 아무 일이 없는 단추를 두지 않는다.
+  예시는 `guide-page-per-language.json`.
+- 지금 있는 칸은 이름 · 패키지 이름 · 아이콘 · 정보 화면의 주소(와 안내의 주소) · 레시피 목록을 받는 곳(`recipes.listUrl`)과 그 목록을 확인할 공개키(`recipes.publicKeys`) ·
   모양 기부를 받는 곳(`give`)이다.
 - `give`에는 기부가 이슈로 올라갈 저장소(`repository`) · 익명 중계의 주소(`relayUrl`) · 내 GitHub 이름으로 올릴 때 쓰는 GitHub App의 Client ID(`githubClientId`)를 적는다([contribution.md](contribution.md)).
   저장소와 중계는 함께 적거나 함께 비운다. 비운 앱에는 기부하는 줄이 아예 나오지 않는다. Client ID만 비우면 '이름 없이 올리기'만 나온다.
@@ -115,6 +119,8 @@
 - `brands/default/brand.json`의 처리방침 주소(`about.privacyUrl` · `about.privacyUrlPlay`)는 넣었다(2026-12-27) — 소개 홈페이지에 만들어 연 쪽 넷이다(말마다 · 판마다 하나씩).
   앱을 내놓은 뒤에는 이 주소들을 바꾸지 않는다([이어서-개발하기.md](../docs/이어서-개발하기.md) §1의 '처리방침 쪽 — 소개 홈페이지에 둔다').
   물어볼 메일(`about.email`)은 넣었다(2026-12-26 — `docs/구상.md` §11의 15). 저장소 주소 셋(`sourceUrl` · `issuesUrl` · `updatesUrl`)은 넣었다(2026-12-23).
+  안내의 주소(`about.guideUrl`)는 둘을 넣었다(2026-12-28 — `https://pickyrelay.com/guide/google-sheets/` · 한국어는 `https://pickyrelay.com/ko/guide/google-sheets/`).
+  그 주소는 지금 GitHub의 안내 글([receivers/google-sheets](../receivers/google-sheets/))로 넘어가게 한다 — 이 값이 든 앱을 내놓은 뒤에는 두 주소를 바꾸지 않는다(넘어갈 곳은 바꿔도 된다).
   같은 파일의 `recipes.listUrl`과 `recipes.publicKeys`도 채웠다(2026-12-28) — 관리자 키를 만들고, 서명한 목록을 처음 내놓은 날이다([list.md](list.md) §5).
   `give`의 세 칸은 채웠다(2026-12-24 — 저장소 이름과 중계의 주소는 2026-12-28에 새 이름의 것으로 바꿨다) — 저장소 · 익명 중계의 주소 · 프로젝트 봇의 Client ID. 그래서 공식 앱에는 기부하는 줄이 나온다.
   앱을 내놓은 뒤에는 중계의 주소와 Client ID를 바꾸지 않는다 — 이미 깔린 앱은 옛 값으로 보낸다.

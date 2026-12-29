@@ -1,5 +1,7 @@
 package io.github.pickyrelay.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +13,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -26,6 +29,7 @@ import io.github.pickyrelay.app.LocalNav
 import io.github.pickyrelay.app.LocalWorld
 import io.github.pickyrelay.app.Route
 import io.github.pickyrelay.fake.SampleTime
+import io.github.pickyrelay.permission.Permissions
 import io.github.pickyrelay.send.Fail
 import io.github.pickyrelay.send.Tested
 import io.github.pickyrelay.ui.kit.LaterButton
@@ -46,6 +50,7 @@ import io.github.pickyrelay.ui.theme.ts
 import java.text.NumberFormat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import okhttp3.HttpUrl
 
 /** How long the acted-out test shows "sending". */
 private const val TestMillis = 700L
@@ -61,6 +66,7 @@ private const val TestMillis = 700L
 @Composable
 fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Boolean = false) {
     val nav = LocalNav.current
+    val context = LocalContext.current
     val locale = currentLocale
     val world = LocalWorld.current
     val live = world.live
@@ -104,6 +110,18 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
     val save = {
         keep(state.phase == 2, false)
         state.save()
+    }
+
+    // "Show me how", for a person who has no server: the guide this build names (the brand's brand.json), in the
+    // language the app is shown in, opened in the phone's internet app. A build that names none does not offer it.
+    // On a sample of the design the button only acts.
+    fun open(url: HttpUrl) {
+        Permissions.open(context, Intent(Intent.ACTION_VIEW, Uri.parse(url.toString())), fallback = null)
+    }
+    val onGuide: (() -> Unit)? = if (live == null) {
+        {}
+    } else {
+        remember(live, locale) { live.relay.aboutLinks.guideUrl(locale) }?.let { url -> { open(url) } }
     }
 
     val toHome = { if (!nav.back()) nav.restart(Route.Home()) }
@@ -238,6 +256,7 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
 
         DestinationOptions(
             state = state,
+            onGuide = onGuide,
             onStartWithout = {
                 keep(false, true)
                 nav.go(Route.Permission)

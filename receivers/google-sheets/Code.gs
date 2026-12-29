@@ -5,7 +5,7 @@
  * 붙여 넣는 법은 PickyRelay 저장소의 receivers/google-sheets/README.md 에 있습니다.
  *
  * A Google Sheet takes the texts and app notifications the PickyRelay app sends and writes one row for each.
- * How to set it up: receivers/google-sheets/README.md in the PickyRelay repository.
+ * How to set it up: receivers/google-sheets/README.en.md in the PickyRelay repository.
  *
  * What arrives is described there in contracts/event (schema 1) and contracts/signing.md §3.
  *

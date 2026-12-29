@@ -33,6 +33,11 @@
   "give-says-where-to-send.json": [
     "/give additionalProperties(sendTo)"
   ],
+  "guide-page-without-https.json": [
+    "/about/guideUrl oneOf",
+    "/about/guideUrl pattern",
+    "/about/guideUrl type"
+  ],
   "icon-outside-the-brand.json": [
     "/icon pattern"
   ],

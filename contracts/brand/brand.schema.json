@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:pickyrelay:contract:brand:1",
   "title": "PickyRelay brand, schema 1",
-  "description": "brands/<id>/brand.json: what makes a build its own app — name, package names, icon, where its recipe list comes from, and the addresses the About screen shows. A dedicated app changes this folder, never the files of the main project; resources that override the app's go in app/src/<id>/res, the brand's own source set (brands/<id>/res is not read). A field this schema does not name is an error, so that a typing mistake is caught.",
+  "description": "brands/<id>/brand.json: what makes a build its own app — name, package names, icon, where its recipe list comes from, and the addresses its screens open in the browser. A dedicated app changes this folder, never the files of the main project; resources that override the app's go in app/src/<id>/res, the brand's own source set (brands/<id>/res is not read). A field this schema does not name is an error, so that a typing mistake is caught.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -162,7 +162,7 @@
       ]
     },
     "about": {
-      "description": "What the About screen (50) and the privacy policy (51) point to. A row whose address is null or left out is not shown.",
+      "description": "What the About screen (50), the privacy policy (51) and the screen that asks where to send (3) point to. A row or a button whose address is null or left out is not shown.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -184,6 +184,10 @@
         },
         "privacyUrlPlay": {
           "description": "The privacy policy of the Play edition, for a brand whose Play edition has a page of its own (that edition reads no texts, so its policy says less). Written like privacyUrl. Null or left out: the Play edition opens privacyUrl.",
+          "$ref": "#/$defs/optionalUrlPerLanguage"
+        },
+        "guideUrl": {
+          "description": "The guide for a person who has no server: how to receive in a Google Sheet. Written like privacyUrl: one address, or an address per language. \"Show me how\" on the screen that asks where to send (3) opens the page of the language the app is shown in. Null or left out: that button and the note above it are not shown.",
           "$ref": "#/$defs/optionalUrlPerLanguage"
         },
         "email": {
