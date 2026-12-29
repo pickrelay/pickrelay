@@ -75,8 +75,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
 
     flavorDimensions += listOf("edition", "brand")
@@ -104,8 +104,13 @@ android {
 
     buildTypes {
         release {
-            // 줄이기 · 서명은 앱을 내놓는 단계에서 정한다. 서명 키는 저장소 밖에 둔다.
-            isMinifyEnabled = false
+            // 줄이기(R8) — 쓰지 않는 코드를 빼고, 남은 코드를 다듬고, 이름을 짧게 바꾼다. 두 판 다 켠다(2026-12-28에 정했다).
+            // 구글 플레이가 묶음에 든 R8의 통계를 읽어 기준과 견준다(docs/내놓기.md §9). 이 앱만의 규칙은 proguard-rules.pro에 있다.
+            // 시험은 줄이지 않은 판(debug)으로 돈다 — 줄인 판은 실제 폰에 깔아서 본다(docs/내놓기.md §8).
+            // 자원 줄이기(isShrinkResources)는 켜지 않는다: 이 앱의 자원은 글과 글꼴뿐이라 얻는 것이 거의 없다.
+            // 서명은 빌드에 넣지 않는다. 서명 키는 저장소 밖에 둔다(tools/sign-release.sh · tools/sign-play-bundle.sh).
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // 어느 커밋으로 만들었는지 적는 파일(META-INF/version-control-info.textproto)을 앱에 넣지 않는다.
             // 그 파일은 소스를 어떻게 받았는지에 따라 달라진다 — git으로 받으면 커밋 번호가, 압축 파일이나
             // 작업 사본(worktree)에서 만들면 '찾지 못함'이 적힌다(2026-12-23 확인). 같은 소스로 만든 앱은

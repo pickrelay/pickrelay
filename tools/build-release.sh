@@ -6,6 +6,8 @@
 # 직접 설치판의 APK와 플레이판의 묶음(AAB)을 만들어 build/release/<버전>/ 에 둔다. 서명은 하지 않는다 — 직접 설치판은
 # tools/sign-release.sh 가 관리자의 키로 서명한다. 누구나 이 명령으로 같은 파일을 만들어서, 내놓은 앱이 이 소스로 만든
 # 것인지 견줄 수 있다: 같은 소스로 만든 APK는 글자 하나까지 같고, tools/release/apk.mjs 가 서명만 빼고 견준다.
+# 내놓는 판은 코드를 줄여서 만든다(R8 — 이름이 짧게 바뀐다). 짧은 이름을 원래 이름으로 되돌리는 표(mapping)도 판마다 하나씩
+# 함께 둔다 — 그 판에서 난 오류 기록을 읽으려면 그 판의 표가 있어야 한다.
 #
 # 하는 일:
 #   1. 적어 준 커밋(없으면 지금 커밋)의 파일만 새 폴더에 꺼낸다. 커밋하지 않은 변경도, 전에 만들던 것도 들어가지 않는다.
@@ -167,7 +169,10 @@ fi
 
 apk="$source/app/build/outputs/apk/direct$Brand/release/app-direct-$brand-release-unsigned.apk"
 bundle="$source/app/build/outputs/bundle/play${Brand}Release/app-play-$brand-release.aab"
-for made in "$apk" "$bundle"; do
+# 줄이기(R8)가 남긴 이름표. 플레이판의 것은 묶음 안에도 들어 있다(구글 플레이가 오류 기록을 읽을 때 쓴다).
+apk_map="$source/app/build/outputs/mapping/direct${Brand}Release/mapping.txt"
+bundle_map="$source/app/build/outputs/mapping/play${Brand}Release/mapping.txt"
+for made in "$apk" "$bundle" "$apk_map" "$bundle_map"; do
   if [ ! -s "$made" ]; then
     echo "빌드는 끝났는데 파일이 없습니다: ${made#"$source/"}" >&2
     echo "안드로이드 빌드 도구가 파일을 두는 자리가 바뀌었을 수 있습니다. 이 스크립트의 파일 이름을 고쳐야 합니다." >&2
@@ -196,14 +201,18 @@ rm -rf "$out"
 mkdir -p "$out"
 unsigned_name="pickyrelay-$version_name-unsigned.apk"
 bundle_name="pickyrelay-$version_name-play-unsigned.aab"
+apk_map_name="pickyrelay-$version_name-mapping.txt"
+bundle_map_name="pickyrelay-$version_name-play-mapping.txt"
 cp "$apk" "$out/$unsigned_name"
 cp "$bundle" "$out/$bundle_name"
+cp "$apk_map" "$out/$apk_map_name"
+cp "$bundle_map" "$out/$bundle_map_name"
 {
   echo "commit $sha"
   echo "package $package"
   echo "versionCode $version_code"
   echo "versionName $version_name"
-  (cd "$out" && node "$root/tools/release/apk.mjs" digest "$unsigned_name" "$bundle_name")
+  (cd "$out" && node "$root/tools/release/apk.mjs" digest "$unsigned_name" "$bundle_name" "$apk_map_name" "$bundle_map_name")
 } > "$out/built-from.txt"
 
 finished=1
