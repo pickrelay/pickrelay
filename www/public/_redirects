@@ -1,0 +1,13 @@
+# Addresses that are no pages of this site, and where Cloudflare sends a reader who asks for one
+# (www/README.md, "안내로 넘기는 주소"). Cloudflare reads this file and does not serve it.
+# A line is an address, where it leads, and 302: "for now", so a browser asks again every time.
+#
+# The guide for a person who has no server. The app opens these addresses ("Show me how" on the screen that asks where
+# to send; about.guideUrl in brands/default/brand.json), so they are inside every released app: never rename them.
+# Where they lead may change. For now it is the guide in the repository. When the guide gets a page of its own on this
+# site, its lines go away: a line here wins over a page at the same address.
+# An address is matched letter by letter, so each one is here twice: with its last / and without it.
+/guide/google-sheets/     https://github.com/pickyrelay/pickyrelay/blob/main/receivers/google-sheets/README.en.md  302
+/guide/google-sheets      https://github.com/pickyrelay/pickyrelay/blob/main/receivers/google-sheets/README.en.md  302
+/ko/guide/google-sheets/  https://github.com/pickyrelay/pickyrelay/blob/main/receivers/google-sheets/README.md     302
+/ko/guide/google-sheets   https://github.com/pickyrelay/pickyrelay/blob/main/receivers/google-sheets/README.md     302

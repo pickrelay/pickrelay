@@ -1,5 +1,6 @@
-// How the site is hosted, read from the two files that settle it: wrangler.toml (what Cloudflare is told to do) and
-// public/_headers (the headers Cloudflare adds to what it serves). The tests and tools/check-live.mjs read them here.
+// How the site is hosted, read from the three files that settle it: wrangler.toml (what Cloudflare is told to do),
+// public/_headers (the headers Cloudflare adds to what it serves) and public/_redirects (the addresses it sends on).
+// The tests and tools/check-live.mjs read them here.
 import { readFileSync } from 'node:fs'
 
 const file = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -56,3 +57,16 @@ export const covers = (rule, path) => (rule.path.endsWith('*') ? path.startsWith
 
 // The headers a path is served with: every rule that covers it adds its own.
 export const headersFor = (rules, path) => Object.assign({}, ...rules.filter((rule) => covers(rule, path)).map((rule) => rule.headers))
+
+// A redirects file, read: [{ from: '/guide/', to: 'https://…', status: 302 }]. One rule a line, and a line that starts
+// with # is a note. (Cloudflare takes a line without a number for a 302; here the number is always written.)
+export function redirectRules(text = file('../public/_redirects')) {
+  const rules = []
+  for (const raw of text.split('\n')) {
+    if (raw.trim() === '' || raw.trimStart().startsWith('#')) continue
+    const parts = /^(\S+)\s+(\S+)\s+(\d{3})\s*$/.exec(raw)
+    if (!parts) throw new Error(`_redirects has a line this reader cannot read: ${raw}`)
+    rules.push({ from: parts[1], to: parts[2], status: Number(parts[3]) })
+  }
+  return rules
+}
