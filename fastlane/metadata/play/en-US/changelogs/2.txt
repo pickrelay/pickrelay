@@ -1,0 +1,3 @@
+• “Show me how” under “No server?” now opens the guide.
+• If the app can’t read notifications or your server isn’t taking what’s sent, the quiet notification now says so.
+• The app is smaller.

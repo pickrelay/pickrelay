@@ -583,8 +583,14 @@ private fun FeatureGraphic(language: String) {
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     // The example of the country the pictures are taken for (the SIM of the phone they show is Korean).
-                    val sample = Samples.examples(LocalContext.current).getValue("KR").sample.orEmpty()
-                    Txt(t(R.string.main_flow, "sample" to sample), style = ts(14, 600), color = Pick.colors.onFilled, maxLines = 1)
+                    // It is written in Korean. A store page in another language is read by people who may not read
+                    // Korean, so its picture carries the band of a phone whose country has no example.
+                    val band = if (language.startsWith("ko")) {
+                        t(R.string.main_flow, "sample" to Samples.examples(LocalContext.current).getValue("KR").sample.orEmpty())
+                    } else {
+                        t(R.string.main_flow_any)
+                    }
+                    Txt(band, style = ts(14, 600), color = Pick.colors.onFilled, maxLines = 1)
                 }
             }
         }

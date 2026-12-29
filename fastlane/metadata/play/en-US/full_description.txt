@@ -24,7 +24,7 @@ Recipes available now
 Any other app works through “Custom setup”: its notifications are sent as the original text. New recipes arrive without an app update, and anyone can contribute one.
 
 For developers
-• One notification is one HTTPS request (POST, JSON).
+• One notification is one request (POST, JSON).
 • Set a secret key and every request is signed (HMAC-SHA256), so your server can check that it came from your phone.
 • Each one is marked so it isn’t saved twice.
 • The formats and a Google Sheets receiver are documented in the repository.
