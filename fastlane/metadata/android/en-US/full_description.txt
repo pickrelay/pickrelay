@@ -18,10 +18,8 @@ Only what you choose leaves the phone
 • No ads, no usage stats, no crash reports. “Where this app connects” shows every place the app has connected to.
 
 Recipes available now
-• Bank transactions (South Korea): NH Bank, NH local co-ops, KB Kookmin Bank, Woori Bank, IBK. Money in or out, the amount and the name are sent as separate fields. For app notifications of some banks the original text is sent instead.
-• Card payments (South Korea): sent as the original text.
-• Messenger notifications: KakaoTalk, sent as the original text.
-Any other sender or app works through “Custom setup”: what it sends is forwarded as the original text. New recipes arrive without an app update, and anyone can contribute one.
+• Messenger notifications: WhatsApp, WhatsApp Business, Messenger, Signal, Telegram, LINE and others. Pick the chats to send. They go out as the original text.
+Any bank, sender or other app works through “Custom setup”: what it sends is forwarded as the original text. There’s no recipe for US banks yet, so your server reads the amount from that text. New recipes arrive without an app update, and anyone can contribute one.
 
 For developers
 • One text or notification is one request (POST, JSON).

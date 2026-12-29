@@ -101,6 +101,23 @@ test('every page says from its first words that the app reads texts, and none de
   }
 })
 
+test('a page that is not in Korean shows nothing of Korea', () => {
+  // Decided on 2026-12-30: the English page is for people in the United States. A Korean bank, messenger, amount or
+  // number on it reads as an app that is not for them. What the pictures show is held by StoreShotsTest: it takes
+  // them on a phone of the United States.
+  const korean = /[ㄱ-ㅎ가-힣₩]|Korea|\bKRW\b|\bwon\b|Kakao|Naver|Kookmin|Woori|\bNH\b|\bIBK\b|1588|\b010-/u
+  for (const { store, language, at } of pages()) {
+    if (language.startsWith('ko')) continue
+    for (const name of ['title.txt', 'short_description.txt', 'full_description.txt']) {
+      assert.doesNotMatch(text(store, language, name), korean, `${at}/${name}`)
+    }
+    const notes = join(PAGES, store, language, 'changelogs')
+    for (const file of existsSync(notes) ? readdirSync(notes) : []) {
+      assert.doesNotMatch(readFileSync(join(notes, file), 'utf8'), korean, `${at}/changelogs/${file}`)
+    }
+  }
+})
+
 test('the pictures are what Google Play asks for: four to eight of 1080 × 1920 and a wide one of 1024 × 500, none see-through', () => {
   const names = new Set()
   for (const { store, language, at } of pages()) {
