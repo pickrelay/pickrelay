@@ -15,7 +15,7 @@ import korean700 from '../fonts/relay-sans-700-ko.woff2?url'
 import { fallback, pages } from '../pages.mjs'
 import { policyFor, policyPages } from '../policy.mjs'
 import { policyName } from '../policy-texts.mjs'
-import { MIN_ANDROID, NAME, REPO_URL, STATUS_URL, LINKS } from '../site.mjs'
+import { MIN_ANDROID, NAME, PLAY_URL, REPO_URL, STATUS_URL, LINKS } from '../site.mjs'
 
 // A country's page gives `page` alone. A page that is not one (the privacy policy) says the rest:
 //   plain     the top bar is the name and the way to the other languages, without the parts of the first page
@@ -58,6 +58,11 @@ const aboutTheApp = () => [
     isAccessibleForFree: true,
     license: 'https://www.apache.org/licenses/LICENSE-2.0',
     sameAs: [REPO_URL],
+    // where to install it and that it costs nothing: said only on the page of a country where it can be installed
+    ...(page.country.onPlay && {
+      installUrl: PLAY_URL,
+      offers: { '@type': 'Offer', price: 0, priceCurrency: page.country.currency },
+    }),
   },
   {
     '@type': 'FAQPage',

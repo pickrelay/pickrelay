@@ -81,6 +81,8 @@ export default {
   code: 'US',
   // what Android calls the country, in the language of the phone
   name: { en: 'United States' },
+  // the app is on Google Play, but not open in this country yet
+  onPlay: false,
   // the recipes the app's first screen suggests here: only the one that is for every country
   suggested: suggestedIn('US'),
   // no recipe of its own, so the three screens of "how" are the ones of custom setup

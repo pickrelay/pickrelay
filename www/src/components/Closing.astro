@@ -3,10 +3,12 @@
 import Flow from './Flow.astro'
 import Icon from './Icon.astro'
 import Title from './Title.astro'
-import { REPO_URL, STATUS_URL } from '../site.mjs'
+import { PLAY_URL, REPO_URL, STATUS_URL } from '../site.mjs'
 
 const { page } = Astro.props
 const { end } = page
+// as on the first screen: the app where it can be installed, then its code; anywhere else the code, then the status
+const [first, second] = page.country.onPlay ? [PLAY_URL, REPO_URL] : [REPO_URL, STATUS_URL]
 ---
 
 <section class="last">
@@ -15,8 +17,8 @@ const { end } = page
       <Title lines={end.title} />
       <p class="lead">{end.lead}</p>
       <div class="actions">
-        <a class="btn" href={REPO_URL}>{end.primary}</a>
-        <a class="txt" href={STATUS_URL}>{end.secondary}<Icon name="right" /></a>
+        <a class="btn" href={first}>{end.primary}</a>
+        <a class="txt" href={second}>{end.secondary}<Icon name="right" /></a>
       </div>
     </div>
     <div class="lines" aria-hidden="true">

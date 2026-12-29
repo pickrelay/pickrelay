@@ -6,7 +6,7 @@ import { test } from 'node:test'
 
 import { fallback, pages } from '../src/pages.mjs'
 import { policyPages } from '../src/policy.mjs'
-import { REPO_URL } from '../src/site.mjs'
+import { PLAY_URL, REPO_URL } from '../src/site.mjs'
 import { SITE, anchors, data, fileOf, inside, named, read, tags, words } from './support/built.mjs'
 import { everyLinkLeadsSomewhere, runsNothing } from './support/rules.mjs'
 
@@ -86,10 +86,18 @@ for (const page of pages) {
     assert.equal(app.url, address)
     assert.equal(app.description, page.meta.description)
     assert.deepEqual(app.sameAs, [REPO_URL])
-    // The app is not released: no price, no rating and no download address may be claimed (README, 'When the app is out').
-    for (const claim of ['offers', 'aggregateRating', 'review', 'downloadUrl', 'installUrl']) {
-      assert.equal(app[claim], undefined, `the app is not released yet, and the data says "${claim}"`)
+    // Where the app can be installed, the data says where and that it is free. In any other country it claims neither.
+    if (page.country.onPlay) {
+      assert.equal(app.installUrl, PLAY_URL)
+      assert.deepEqual(app.offers, { '@type': 'Offer', price: 0, priceCurrency: page.country.currency })
+      assert.match(page.country.currency, /^[A-Z]{3}$/)
+    } else {
+      for (const claim of ['offers', 'installUrl']) {
+        assert.equal(app[claim], undefined, `the app cannot be installed in ${page.country.code} yet, and the data says "${claim}"`)
+      }
     }
+    // nobody's rating is on the page, and there is no file to download
+    for (const claim of ['aggregateRating', 'review', 'downloadUrl']) assert.equal(app[claim], undefined, claim)
     const questions = of('FAQPage').mainEntity.map((item) => ({ q: item.name, a: item.acceptedAnswer.text }))
     assert.deepEqual(questions, page.faq.items)
     // the questions the data names are the ones a reader sees (the part of the page that asks them: the top bar

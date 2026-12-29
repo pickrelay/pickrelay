@@ -6,10 +6,12 @@ import Icon from './Icon.astro'
 import Phone from './Phone.astro'
 import Title from './Title.astro'
 import MainScreen from './screens/MainScreen.astro'
-import { REPO_URL } from '../site.mjs'
+import { PLAY_URL, REPO_URL } from '../site.mjs'
 
 const { page } = Astro.props
 const { hero } = page
+// where the app can be installed the button leads there; anywhere else it leads to the code
+const first = page.country.onPlay ? PLAY_URL : REPO_URL
 ---
 
 <section class="wrap hero">
@@ -17,7 +19,7 @@ const { hero } = page
     <Title lines={hero.title} level={1} />
     <p class="hero-lead">{hero.lead.map((line, index) => <Fragment>{index > 0 && ' '}<span>{line}</span></Fragment>)}</p>
     <div class="actions">
-      <a class="btn" href={REPO_URL}>{hero.primary}</a>
+      <a class="btn" href={first}>{hero.primary}</a>
       <a class="txt" href="#how">{hero.secondary}<Icon name="down" /></a>
     </div>
     <p class="hero-note">{hero.note}</p>

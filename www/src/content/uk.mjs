@@ -221,7 +221,7 @@ export default {
       },
       {
         q: 'Do I need my own server?',
-        a: 'You need one HTTPS address. Your own server, a serverless function or a webhook address from an automation tool all work. The repository also has code for receiving into a Google Sheet; it’s still being checked on a real sheet.',
+        a: 'You need one HTTPS address. Your own server, a serverless function or a webhook address from an automation tool all work. The repository also has the code and the steps for receiving into a Google Sheet.',
       },
       {
         q: 'Will it send my one-time passcodes?',

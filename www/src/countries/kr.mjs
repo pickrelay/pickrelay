@@ -54,6 +54,9 @@ export default {
   code: 'KR',
   // what Android calls the country, in the language of the phone
   name: { en: 'South Korea', ko: '대한민국' },
+  // the app can be installed from Google Play here (open since 2026-12-28), free of charge in this currency
+  onPlay: true,
+  currency: 'KRW',
   // the recipes the app's first screen suggests here, in the app's order
   suggested: suggestedIn('KR'),
   // the recipe the three screens of "how" walk through; a country without one shows custom setup

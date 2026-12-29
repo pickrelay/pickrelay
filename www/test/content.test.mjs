@@ -2,6 +2,7 @@
 // the same parts, plain fields stay plain, what search results show fits where it is shown, and a page shows
 // nothing of another country.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import gb from '../src/countries/gb.mjs'
@@ -11,7 +12,8 @@ import { bankTable, dashed, isSorted, sortedIds } from '../src/lib/coverage.mjs'
 import { bank, suggestedIn } from '../src/lib/recipes.mjs'
 import { fallback, pages } from '../src/pages.mjs'
 import { policyPages } from '../src/policy.mjs'
-import { columns, read, tags, words } from './support/built.mjs'
+import { PLAY_URL } from '../src/site.mjs'
+import { anchors, columns, read, repo, tags, words } from './support/built.mjs'
 
 // Every string of a page with the names that lead to it: ['faq', 'items', 0, 'q'] → 'Does PickyRelay…'
 function* strings(value, trail = []) {
@@ -82,12 +84,22 @@ for (const page of pages) {
     assert.ok(columns(page.meta.description.split(/(?<=[.!?。])\s/)[0]) <= 160, 'the first sentence of the description is shown whole')
   })
 
-  test(`${page.path} says plainly that the app is not released`, () => {
-    // Until the app is out, no page may read as if it could be installed (README, 'When the app is out').
-    const text = words(read(page.path))
+  test(`${page.path} says plainly whether the app can be installed in this country`, () => {
+    assert.equal(typeof page.country.onPlay, 'boolean', 'a country says whether the app is open there on Google Play')
+    const html = read(page.path)
+    const text = words(html)
     assert.ok(text.includes(page.hero.note))
     assert.ok(text.includes(page.end.title.join(' ')))
-    assert.doesNotMatch(text, /Get it on Google Play|Download the app|Install now|지금 설치|내려받기/i)
+    const toPlay = anchors(html).filter((link) => link.attributes.href === PLAY_URL).map((link) => link.text)
+    if (page.country.onPlay) {
+      // the first button and the last one lead there, and nothing on the page still says that it is not out
+      assert.deepEqual(toPlay, [page.hero.primary, page.end.primary])
+      assert.doesNotMatch(text, /내놓기 전|not released|isn’t released/i)
+    } else {
+      // Until the app is open in a country, its page may not read as if it could be installed there (README).
+      assert.deepEqual(toPlay, [])
+      assert.doesNotMatch(text, /Get it on Google Play|Download the app|Install now|지금 설치|내려받기/i)
+    }
   })
 
   test(`${page.path}: questions are questions, and none is asked twice`, () => {
@@ -121,6 +133,21 @@ for (const page of pages) {
     assert.ok(page.country.marks.some((mark) => text.includes(mark)), `none of the words of ${page.country.code} is on its own page`)
   })
 }
+
+test('the button leads to the edition of the app that is on Google Play', () => {
+  const { applicationId } = JSON.parse(readFileSync(repo('brands/default/brand.json'), 'utf8'))
+  assert.equal(new URL(PLAY_URL).searchParams.get('id'), applicationId.play)
+})
+
+test('South Korea: what the edition on Google Play does not read is said wherever a reader decides', () => {
+  // That edition never reads texts (app/src/play), and the one that does is not out yet: said under the first button,
+  // at the last one, at the table of banks and in the answer to "where do I get it". Delete this test when both are out.
+  const page = pages.find((one) => one.country === kr)
+  const answer = page.faq.items.find((item) => item.q === '어디서 받나요?').a
+  const [, note] = page.banks.notes.find(([name]) => name === '구글 플레이판')
+  for (const said of [page.hero.note, page.end.lead, answer]) assert.match(said, /구글 플레이판은 앱 알림만 읽어요\. 문자까지 읽는 판은 .*준비/)
+  assert.match(note, /문자를 읽지 않아요/)
+})
 
 test('a page that is not in Korean shows no Korean letter', () => {
   // Hangul letters and syllables. Looked for in the whole file, so that a label or a description counts too.
