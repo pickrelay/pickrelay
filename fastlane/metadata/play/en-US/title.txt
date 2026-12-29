@@ -1,1 +1,1 @@
-PickyRelay: Alert Forwarder
+PickyRelay: SMS Forwarder

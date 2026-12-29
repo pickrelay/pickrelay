@@ -1,0 +1,2 @@
+• Now reads texts too. Texts from the senders you choose go to your server.
+• Already using the app? Turn on texts in “Custom setup” and choose senders. Until then, no texts are read.
