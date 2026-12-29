@@ -127,8 +127,10 @@ class ManifestContractTest {
 
     @Test
     fun bothEditionsAskForOnlyThis() {
+        // Both editions read texts (docs/구상.md §7-1). Neither sends, changes or deletes one.
         assertEquals(
             setOf(
+                "READ_SMS", "RECEIVE_SMS", "RECEIVE_MMS",
                 "INTERNET", "ACCESS_NETWORK_STATE", "RECEIVE_BOOT_COMPLETED", "WAKE_LOCK",
                 "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "POST_NOTIFICATIONS",
             ),
@@ -139,17 +141,23 @@ class ManifestContractTest {
     }
 
     @Test
-    fun onlyTheDirectEditionReadsTexts() {
-        val direct = parse("src/direct/AndroidManifest.xml")
-        assertEquals(setOf("READ_SMS", "RECEIVE_SMS", "RECEIVE_MMS", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"), permissions(direct))
-        val receiver = direct.all("receiver").single()
-        assertEquals(".sms.SmsReceiver", receiver.a("name"))
+    fun bothEditionsAreToldOfNewTexts() {
+        val receiver = main.all("receiver").single { it.a("name") == ".sms.SmsReceiver" }
         assertEquals("only Android may send it new texts", "android.permission.BROADCAST_SMS", receiver.a("permission"))
         val actions = receiver.all("action").map { it.a("name") }.toSet()
         assertEquals(setOf("android.provider.Telephony.SMS_RECEIVED", "android.provider.Telephony.WAP_PUSH_RECEIVED"), actions)
         // Told early among the apps that listen, so the look starts before the phone may doze off again.
         for (filter in receiver.all("intent-filter")) assertEquals("999", filter.a("priority"))
-        for (tag in listOf("activity", "service", "provider")) assertTrue("direct adds no $tag", direct.all(tag).isEmpty())
+        // A tablet that takes no texts can still have the app, for app notifications.
+        val phone = main.all("uses-feature").single { it.a("name") == "android.hardware.telephony" }
+        assertEquals("false", phone.a("required"))
+    }
+
+    @Test
+    fun whatEachEditionAdds() {
+        val direct = parse("src/direct/AndroidManifest.xml")
+        assertEquals(setOf("REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"), permissions(direct))
+        for (tag in listOf("activity", "service", "receiver", "provider")) assertTrue("direct adds no $tag", direct.all(tag).isEmpty())
 
         val play = parse("src/play/AndroidManifest.xml")
         assertTrue("the Play edition adds no permission", play.all("uses-permission").isEmpty())
@@ -179,7 +187,7 @@ class ManifestContractTest {
         for (path in listOf(
             "src/main/kotlin/io/github/pickyrelay/app/Relay.kt",
             "src/main/kotlin/io/github/pickyrelay/notify/NotificationReader.kt",
-            "src/direct/kotlin/io/github/pickyrelay/sms/TextSyncWorker.kt",
+            "src/main/kotlin/io/github/pickyrelay/sms/TextSyncWorker.kt",
         )) {
             assertEquals("$path keeps its files in noBackupFilesDir", setOf("noBackupFilesDir"), folders(File(path).readText()))
         }
@@ -235,7 +243,7 @@ class ManifestContractTest {
         assertEquals("false", alive.a("exported"))
         assertEquals("specialUse", alive.a("foregroundServiceType"))
         assertEquals("android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE", alive.all("property").single().a("name"))
-        // Each edition says in its own words what the service does (app/build.gradle.kts): the Play edition reads no texts.
+        // What the service does is said in app/build.gradle.kts.
         assertEquals("\${fgsSubtype}", alive.all("property").single().a("value"))
 
         assertEquals(
@@ -248,8 +256,7 @@ class ManifestContractTest {
 
     @Test
     fun theCodeKeepsTheRules() {
-        val shared = kotlin("src/main/kotlin") + kotlin("src/play/kotlin")
-        val everything = shared + kotlin("src/direct/kotlin")
+        val everything = kotlin("src/main/kotlin") + kotlin("src/play/kotlin") + kotlin("src/direct/kotlin")
         assertTrue(everything.size > 40)
         for (f in everything) {
             val text = f.readText()
@@ -263,10 +270,13 @@ class ManifestContractTest {
                 listOf("com.google.firebase", "com.google.android.gms", "com.google.mlkit").any { it in text },
             )
         }
-        val textWords = listOf("Telephony.Sms.Inbox", "Telephony.Mms", "content://sms", "content://mms", "SmsMessage", "READ_SMS", "io.github.pickyrelay.sms.")
-        for (f in shared) {
+        // The phone's texts are touched in one place: the rest of the app asks sms/.
+        val textWords = listOf("Telephony.Sms.Inbox", "Telephony.Mms", "content://sms", "content://mms", "SmsMessage", "READ_SMS")
+        for (f in everything) {
+            val path = f.invariantSeparatorsPath
+            if ("/io/github/pickyrelay/sms/" in path) continue
             val text = f.readText()
-            for (w in textWords) assertFalse("${f.invariantSeparatorsPath}: '$w' belongs in src/direct only", text.contains(w))
+            for (w in textWords) assertFalse("$path: '$w' belongs in sms/ only", text.contains(w))
         }
     }
 

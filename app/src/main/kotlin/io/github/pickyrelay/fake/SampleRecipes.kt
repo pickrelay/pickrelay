@@ -53,7 +53,7 @@ data class SampleRecipe(
     /** The recipe the design walks through: it has its own settings screen. */
     val isBank: Boolean get() = real?.rows ?: (nameEn == "Bank transactions")
 
-    /** Reads texts only, so the Play edition cannot offer it. */
+    /** Reads texts only, so it is not offered where no texts are read. */
     val textsOnly: Boolean
         get() = real?.textsOnly ?: (nameEn in TEXTS_ONLY || (country == "IN" && nameEn == "Bank transactions"))
 
@@ -100,8 +100,8 @@ class SampleRecipes(private val all: List<SampleRecipe>) {
                     descriptionKo = item.getJSONObject("description").getString("ko"),
                 )
             }
-            // The Play edition never reads texts: recipes that need them are not offered there.
-            return SampleRecipes(if (Edition.isPlay) list.filterNot { it.textsOnly } else list)
+            // Where no texts are read, recipes that need them are not offered.
+            return SampleRecipes(if (!Edition.readsTexts) list.filterNot { it.textsOnly } else list)
         }
     }
 }

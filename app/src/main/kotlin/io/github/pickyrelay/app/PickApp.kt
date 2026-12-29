@@ -3,6 +3,7 @@ package io.github.pickyrelay.app
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import io.github.pickyrelay.ui.screens.AboutScreen
 import io.github.pickyrelay.ui.screens.AppDetailScreen
@@ -33,14 +34,19 @@ import io.github.pickyrelay.ui.theme.PickTheme
  * The whole app: the theme, what the screens share, and the screen on top of the pile.
  *
  * @param start the screen the app opens with
+ * @param onDark told whether the app is dark, at first and whenever that changes: the bars of the phone follow it
  */
 @Composable
-fun PickApp(start: Route = Route.Main(), world: World = remember { World() }) {
+fun PickApp(start: Route = Route.Main(), world: World = remember { World() }, onDark: (Boolean) -> Unit = {}) {
     val navigator = rememberNavigator(start)
     val dark = when (world.theme) {
         ThemeChoice.System -> isSystemInDarkTheme()
         ThemeChoice.Light -> false
         ThemeChoice.Dark -> true
+    }
+    DisposableEffect(dark) {
+        onDark(dark)
+        onDispose {}
     }
     PickTheme(dark = dark) {
         CompositionLocalProvider(LocalWorld provides world) {
@@ -60,8 +66,8 @@ fun Screen(route: Route) {
         Route.Ready -> ReadyScreen()
         is Route.Home -> HomeScreen(state = route.state, recipes = route.recipes)
         Route.Pick -> PickScreen()
-        // The Play edition reads no texts. Nothing in it leads to the two screens about senders, and should
-        // one be asked for anyway (a pile of screens restored from the other edition), it shows home instead.
+        // Where no texts are read, nothing leads to the two screens about senders, and should one be asked for
+        // anyway (a pile of screens restored from an edition that reads them), home is shown instead.
         is Route.Numbers -> if (Edition.readsTexts) NumbersScreen(ask = route.ask) else HomeScreen()
         is Route.NumberDetail -> if (Edition.readsTexts) NumberDetailScreen(sender = route.sender) else HomeScreen()
         is Route.Keep -> KeepScreen(empty = route.empty)

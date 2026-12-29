@@ -326,7 +326,7 @@ internal fun MyRecipesSourceList(kind: MyRecipeKind, picked: Set<String>, onTogg
                     stacked = stacked,
                 )
             }
-            if (Edition.isPlay || kind.way == 2) {
+            if (!Edition.readsTexts || kind.way == 2) {
                 Txt(
                     t(R.string.add_apps_hint),
                     style = ts(14, line = 1.5),
@@ -411,7 +411,7 @@ private fun MyRecipesBankView(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Txt(catalog.name(kind, locale), style = Type.title, modifier = Modifier.semantics { heading() })
             // Without the choice of what to read, the hint about app notifications moves up here, as on screen 2.
-            if (Edition.isPlay) Txt(t(R.string.recipe_apps_hint), style = Type.titleSub, color = Pick.colors.sub)
+            if (!Edition.readsTexts) Txt(t(R.string.recipe_apps_hint), style = Type.titleSub, color = Pick.colors.sub)
             if (editing) MyRecipesSentLine(draft, style = ts(15, 600, 1.5))
         }
         RecipeSettings(bank)

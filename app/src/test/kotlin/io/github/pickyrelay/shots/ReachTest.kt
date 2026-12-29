@@ -35,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
  * screen it reaches (and, where a press opens something on the same screen, everything that appeared), and
  * notes which screens that opens.
  *
- * In the Play edition no press may lead to the screens about texts: that edition reads none.
+ * Where no texts are read, no press may lead to the screens about them.
  * The screens reached, and the ones no press leads to, are written to build/reports/screens/.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -112,7 +112,7 @@ class ReachTest {
 
         assertTrue("Only ${reached.size} screens were reached: the test no longer finds what can be pressed", reached.size >= 15)
         if (!Edition.readsTexts) {
-            assertEquals("The Play edition must have no way to the screens about texts", emptyList<Route>(), reached.filter { it.isAboutTexts })
+            assertEquals("An edition that reads no texts must have no way to the screens about them", emptyList<Route>(), reached.filter { it.isAboutTexts })
         } else {
             assertTrue("The edition that reads texts should reach the list of senders", reached.any { it is Route.Numbers })
         }

@@ -22,16 +22,16 @@ plugins {
 // 공식 앱은 brands/default. 전용 앱은 brands/ 아래에 폴더를 더하면 된다(docs/구상.md §14).
 val brands = Brand.discover(rootProject.layout.projectDirectory.dir("brands").asFile)
 
-// 문자 권한 — 직접 설치판에만 있고 플레이판에는 하나도 없어야 한다(docs/구상.md §7-1).
+// 문자 권한 — 두 판 다 이 셋이 있어야 한다. 빠지면 문자를 읽지 못하는 앱이 되므로 빌드를 멈춘다(docs/구상.md §7-1).
 val smsPermissions = setOf(
     "android.permission.READ_SMS",
     "android.permission.RECEIVE_SMS",
     "android.permission.RECEIVE_MMS",
 )
 
-// 플레이판에 있으면 안 되는 권한. 문자 · 통화 기록 묶음 전체와, 플레이판에서 쓰지 않기로 한 둘
-// (docs/이어서-개발하기.md §6).
-val forbiddenInPlay = smsPermissions + setOf(
+// 플레이판에 있으면 안 되는 권한. 구글에 허락을 받는 문자 권한은 위의 셋뿐이다 — 같은 묶음의 나머지와 통화 기록,
+// 플레이판에서 쓰지 않기로 한 둘을 막는다(docs/이어서-개발하기.md §6).
+val forbiddenInPlay = setOf(
     "android.permission.SEND_SMS",
     "android.permission.WRITE_SMS",
     "android.permission.RECEIVE_WAP_PUSH",
@@ -75,25 +75,22 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
+        // 늘 도는 서비스가 하는 일을 적은 글(매니페스트의 PROPERTY_SPECIAL_USE_FGS_SUBTYPE). 플레이 심사에서 읽힌다.
+        manifestPlaceholders["fgsSubtype"] = "Forwards the texts and app notifications the user picked to the user's own " +
+            "server as they arrive, and keeps the ones it could not send yet until the server takes them."
     }
 
     flavorDimensions += listOf("edition", "brand")
     productFlavors {
-        // fgsSubtype: 늘 도는 서비스가 하는 일을 적은 글(매니페스트의 PROPERTY_SPECIAL_USE_FGS_SUBTYPE). 플레이 심사에서 읽힌다.
-        // 플레이판은 문자를 읽지 않으므로 문자를 적지 않는다(검사: VerifyManifestTask).
         create("direct") {
             dimension = "edition"
             buildConfigField("String", "EDITION", "\"direct\"")
-            manifestPlaceholders["fgsSubtype"] = "Forwards the texts and app notifications the user picked to the user's own " +
-                "server as they arrive, and keeps the ones it could not send yet until the server takes them."
         }
         create("play") {
             dimension = "edition"
             buildConfigField("String", "EDITION", "\"play\"")
-            manifestPlaceholders["fgsSubtype"] = "Forwards the app notifications the user picked to the user's own server as " +
-                "they arrive, and keeps the ones it could not send yet until the server takes them."
         }
         brands.keys.forEach { brandId ->
             create(brandId) {
@@ -269,8 +266,8 @@ androidComponents {
         val verifyManifest = tasks.register<VerifyManifestTask>("verify${taskSuffix}Manifest") {
             variantName.set(variant.name)
             forbiddenPermissions.set(if (edition == "play") forbiddenInPlay + forbiddenEverywhere else forbiddenEverywhere)
-            requiredPermissions.set(if (edition == "direct") smsPermissions else emptySet())
-            readsTexts.set(edition == "direct")
+            requiredPermissions.set(smsPermissions)
+            readsTexts.set(true)
             report.set(layout.buildDirectory.file("reports/manifest-permissions/${variant.name}.txt"))
         }
         variant.artifacts.use(verifyManifest)

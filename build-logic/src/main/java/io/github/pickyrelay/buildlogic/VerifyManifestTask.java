@@ -23,8 +23,8 @@ import org.xml.sax.SAXException;
 
 /**
  * Fails the build when the merged manifest of a variant breaks the permission rules of its edition.
- * The Play edition must not hold a single SMS permission, nor say in a service's description that it handles texts;
- * no edition may use the accessibility service.
+ * An edition that reads texts must hold the permissions for it, and one that does not must not say in a service's
+ * description that it handles them; no edition may use the accessibility service.
  *
  * <p>The task sits in the path of the manifest: it hands on an unchanged copy only when the rules hold,
  * so neither an APK nor a bundle can be packaged from a manifest that failed.
@@ -44,7 +44,7 @@ public abstract class VerifyManifestTask extends DefaultTask {
     @Input
     public abstract Property<String> getVariantName();
 
-    /** Whether this edition reads texts (the direct edition). */
+    /** Whether this edition reads texts. */
     @Input
     public abstract Property<Boolean> getReadsTexts();
 
@@ -85,7 +85,7 @@ public abstract class VerifyManifestTask extends DefaultTask {
         if (!problems.isEmpty()) {
             Files.deleteIfExists(verified.toPath());
             throw new GradleException("The manifest of '" + getVariantName().get() + "' breaks the permission rules "
-                    + "(docs/구상.md §7-1 — 플레이판에는 문자 권한이 하나도 없어야 하고, 접근성 권한은 어느 판에도 쓰지 않는다):\n - "
+                    + "(docs/구상.md §7-1 — 문자를 읽는 권한은 셋뿐이고, 접근성 권한은 어느 판에도 쓰지 않는다):\n - "
                     + String.join("\n - ", problems));
         }
         Files.createDirectories(verified.getParentFile().toPath());

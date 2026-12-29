@@ -19,16 +19,18 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.lifecycle.Lifecycle
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.pickyrelay.R
+import io.github.pickyrelay.app.Edition
 import io.github.pickyrelay.app.Live
 import io.github.pickyrelay.app.Prefs
 import io.github.pickyrelay.app.Relay
 import io.github.pickyrelay.app.Route
 import io.github.pickyrelay.app.World
-import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.relay.Chooser
+import io.github.pickyrelay.relay.Destination
 import io.github.pickyrelay.relay.Mode
 import io.github.pickyrelay.relay.Reading
 import io.github.pickyrelay.relay.RecipeUse
@@ -39,6 +41,7 @@ import io.github.pickyrelay.relay.Way
 import io.github.pickyrelay.security.PlainSecretBox
 import io.github.pickyrelay.sms.FakeSmsStore
 import io.github.pickyrelay.sms.FakeTextProvider
+import io.github.pickyrelay.sms.Texts
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -123,7 +126,7 @@ class NumberScreensTest {
         Relay.forgetForTests()
     }
 
-    private fun allowTexts() = shadowOf(app).grantPermissions(*EditionParts.textPermissions.toTypedArray())
+    private fun allowTexts() = shadowOf(app).grantPermissions(*Texts.textPermissions.toTypedArray())
 
     // ── one sender's texts (14) ──
 
@@ -254,6 +257,49 @@ class NumberScreensTest {
         until { shown("농협") }
         assertFalse(clickable("농협"))
         assertTrue(on(switchOf("농협")))
+    }
+
+    /**
+     * Google Play: right before text access is asked, a box says what is read, where it goes, and that it goes on
+     * while the app is closed. The other edition has no such rule, and no such box.
+     */
+    @Test
+    fun beforeTextAccessIsAskedTheListSaysWhatIsReadAndWhereItGoes() {
+        compose.await { relay.settings.update { Settings(texts = Reading(Mode.PICKED), apps = Reading(Mode.PICKED)) } }
+        show(Route.Numbers())
+        until { shown(word(R.string.senders_ask_title)) }
+        val closing = word(R.string.perm_tell_both_closed).replace("{app_name}", word(R.string.app_name))
+        if (!Edition.isPlay) {
+            sees(word(R.string.senders_ask_on))
+            notShown(word(R.string.perm_tell_texts_only))
+            notShown(closing)
+            return
+        }
+        sees(word(R.string.perm_tell_texts_only))
+        sees(closing)
+        // Nothing is chosen yet, and there is no server: neither is named.
+        notShown(word(R.string.perm_tell_texts))
+        notShown(word(R.string.common_destination))
+        // The button says what pressing it means, as on the permission screen.
+        sees(word(R.string.perm_agree))
+        notShown(word(R.string.senders_ask_on))
+
+        // What is chosen since is named, and so is the server.
+        compose.await { relay.settings.update { it.copy(texts = Reading(Mode.PICKED, picked = setOf(friend)), destination = Destination("https://example.com/hook")) } }
+        until { shown(word(R.string.perm_tell_texts)) }
+        sees("example.com")
+
+        // All texts: nothing is said to stay behind.
+        compose.await { relay.settings.update { it.copy(texts = Reading(Mode.ALL)) } }
+        until { shown(word(R.string.perm_tell_all_texts)) }
+        notShown(closing)
+
+        // Once it is on there is nothing left to say.
+        allowTexts()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        until { !shown(word(R.string.senders_ask_title)) }
+        notShown(word(R.string.perm_tell_texts_only))
     }
 
     // ── the list of senders (7) ──

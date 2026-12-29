@@ -108,7 +108,7 @@ class AliveLineTest {
         // Home was reached: the line says what home says.
         Prefs(app).started = true
         assertTrue(facts(both).missingApps)
-        assertEquals("texts are read only in the direct edition", Edition.readsTexts, facts(both).missingTexts)
+        assertEquals("texts are missing only where they are read", Edition.readsTexts, facts(both).missingTexts)
         val off = if (Edition.readsTexts) R.string.home_no_both else R.string.home_no_apps
         assertEquals(QuietLine.Plain(off), QuietLine.of(facts(both)))
 

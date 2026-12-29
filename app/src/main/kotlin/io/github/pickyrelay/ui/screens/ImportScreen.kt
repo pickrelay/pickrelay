@@ -46,6 +46,7 @@ import io.github.pickyrelay.move.SettingsFiles
 import io.github.pickyrelay.recipe.localized
 import io.github.pickyrelay.relay.Chooser
 import io.github.pickyrelay.relay.Mode
+import io.github.pickyrelay.send.Hosts
 import io.github.pickyrelay.ui.kit.BoxTone
 import io.github.pickyrelay.ui.kit.LabelValue
 import io.github.pickyrelay.ui.kit.PickScaffold
@@ -136,7 +137,7 @@ fun ImportScreen() {
     val recipe = rememberSampleRecipes().find("KR", "Bank transactions").name(locale)
     val host = Samples.DESTINATION_URL.substringAfter("://").substringBefore('/')
     val rows = listOfNotNull(
-        // The Play edition never reads texts, so senders are not shown and not brought over.
+        // Where no texts are read, senders are not shown and not brought over.
         if (Edition.readsTexts) t(R.string.common_texts) to count(R.plurals.common_senders, ImportSenders) else null,
         t(R.string.common_notifications) to count(R.plurals.common_apps, ImportApps),
         t(R.string.common_recipe) to recipe,
@@ -238,6 +239,8 @@ private fun ImportLive(live: Live) {
                 val next = when {
                     place == null && now.destination == null -> Route.Destination()
                     Mover.secretsMissing(file) -> Route.Destination(DestinationStart.KeyOpen)
+                    // Nothing is sent to the address in the file: the next screen says so and takes another.
+                    place != null && Hosts.plainOutside(place.url) -> Route.Destination()
                     else -> Route.Permission
                 }
                 // Using the file is finished also when the screen is left; going on waits for it.
@@ -387,7 +390,7 @@ private fun ImportPage(
                             )
                         }
                     }
-                    // A file made by the edition that reads texts, opened in the Play edition: its senders stay out,
+                    // A file made by the edition that reads texts, opened in one that reads none: its senders stay out,
                     // and the screen says so under the list. (The design has no picture of this; the place is ours.)
                     if (sendersLeftOut > 0) {
                         Txt(

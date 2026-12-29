@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 두 판이 함께 쓰는 매니페스트. 문자 권한은 여기에 적지 않는다 — 직접 설치판의 src/direct/에만 있다. -->
+<!-- 두 판이 함께 쓰는 매니페스트. 문자 읽기도 여기에 있다 — 두 판 다 문자를 읽는다(2026-12-29, docs/구상.md §7-1). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
@@ -13,6 +13,15 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 문자 읽기. 이 셋뿐이다 — 문자를 보내거나 고치는 권한은 어느 판에도 없다(빌드할 때마다 검사한다). -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_MMS" />
+
+    <!-- 문자를 못 받는 기기(태블릿 등)에도 깔 수 있게 한다. 그런 기기에서는 앱 알림만 쓴다. -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
 
     <!-- 모아 둔 알림 · 보낼 곳 주소 같은 것이 구글 백업이나 새 폰으로 옮기기에 실려 나가지 않게 한다. -->
     <application
@@ -51,7 +60,7 @@
         </service>
 
         <!-- 읽기를 켜 둔 동안 늘 도는 서비스. 소리 · 진동 없는 조용한 알림 하나를 둔다(docs/구상.md §9).
-             하는 일을 적은 글(fgsSubtype)은 판마다 다르다: app/build.gradle.kts의 productFlavors. -->
+             하는 일을 적은 글(fgsSubtype)은 app/build.gradle.kts에 있다. -->
         <service
             android:name=".alive.AliveService"
             android:exported="false"
@@ -60,6 +69,21 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="${fgsSubtype}" />
         </service>
+
+        <!-- 새 문자(단문 · 장문)가 왔다는 신호. 보낸 번호만 보고 깨우며, 글은 여기서 열지 않는다.
+             BROADCAST_SMS를 가진 쪽(안드로이드)만 부를 수 있다. -->
+        <receiver
+            android:name=".sms.SmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter android:priority="999">
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+            <intent-filter android:priority="999">
+                <action android:name="android.provider.Telephony.WAP_PUSH_RECEIVED" />
+                <data android:mimeType="application/vnd.wap.mms-message" />
+            </intent-filter>
+        </receiver>
 
         <!-- 기다리는 것이 있을 때 몇 분마다 깨워 다시 본다. 잡아 둔 앱 알림을 다시 볼 때도 깨운다. 앱 안에서만 쓴다. -->
         <receiver

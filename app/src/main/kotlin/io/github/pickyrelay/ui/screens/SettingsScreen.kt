@@ -47,8 +47,8 @@ import io.github.pickyrelay.app.givenNow
 import io.github.pickyrelay.app.newerVersionNow
 import io.github.pickyrelay.app.rememberAllowed
 import io.github.pickyrelay.app.settingsNow
-import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.permission.Permissions
+import io.github.pickyrelay.sms.Texts
 import io.github.pickyrelay.ui.permission.rememberPermissionGrantAction
 import io.github.pickyrelay.ui.kit.BoxTone
 import io.github.pickyrelay.ui.kit.BrandIcon
@@ -115,7 +115,7 @@ private fun settingsDayIndex(days: Int?): Int = when (days) {
     else -> SettingsDayChoices.indexOfFirst { days <= it }.takeIf { it >= 0 } ?: SettingsDayChoices.lastIndex
 }
 
-// The Play edition never reads texts, so it has no such line.
+// The line about texts is there only where texts are read.
 private val SettingsPerms = listOfNotNull(
     if (Edition.readsTexts) SettingsPerm(0, R.string.perm_texts, needed = true) else null,
     SettingsPerm(1, R.string.perm_apps, needed = true),
@@ -150,7 +150,7 @@ fun SettingsScreen() {
     val importSettings = rememberImportAction()
     val settings = live?.settingsNow()
     val allowed = rememberAllowed(live)
-    val askTexts = rememberPermissionGrantAction(EditionParts.textPermissions)
+    val askTexts = rememberPermissionGrantAction(Texts.textPermissions)
     val askQuiet = rememberPermissionGrantAction(Permissions.notifyPermissions)
     var actedDays by rememberSaveable { mutableIntStateOf(1) }
     // The choice just pressed in the real app, shown until it is stored.
@@ -191,17 +191,30 @@ fun SettingsScreen() {
         // "Off" is orange only for what the person's choices read (as on home): nobody is pressed to allow
         // what they do not use.
         val needs = settings?.let { Needs.of(it) }
+        // Google Play: before a reading permission is turned on for the first time, the box of screen 28 says what is
+        // read and where it goes; home leads there too. That screen asks only for what is chosen, so whoever has
+        // chosen nothing of the kind is led to where it is chosen.
+        val tellFirst: (Boolean?) -> Unit = { chosen -> nav.go(if (chosen == true) Route.Permission else Route.Pick) }
         listOfNotNull(
             if (Edition.readsTexts) {
                 SettingsPermLine(R.string.perm_texts, on = allowed.texts, needed = needs?.texts == true) {
-                    // Android's own question; it is taken away where it was given, on the phone's page for this app.
-                    if (!allowed.texts) askTexts() else Permissions.open(context, Permissions.appDetailsIntent(context))
+                    when {
+                        // It is taken away where it was given, on the phone's page for this app.
+                        allowed.texts -> Permissions.open(context, Permissions.appDetailsIntent(context))
+                        Edition.isPlay && !allowed.seen.textsEverOn -> tellFirst(needs?.texts)
+                        // Android's own question.
+                        else -> askTexts()
+                    }
                 }
             } else {
                 null
             },
             SettingsPermLine(R.string.perm_apps, on = allowed.apps, needed = needs?.apps == true) {
-                Permissions.open(context, Permissions.notificationAccessIntent())
+                if (Edition.isPlay && !allowed.apps && !allowed.seen.appsEverOn) {
+                    tellFirst(needs?.apps)
+                } else {
+                    Permissions.open(context, Permissions.notificationAccessIntent())
+                }
             },
             SettingsPermLine(R.string.perm_quiet, on = allowed.quiet, needed = false) {
                 if (!allowed.quiet && !Permissions.mayNotify(context)) {

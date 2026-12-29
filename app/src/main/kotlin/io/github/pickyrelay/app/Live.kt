@@ -4,7 +4,6 @@ import android.content.Context
 import io.github.pickyrelay.alive.Alive
 import io.github.pickyrelay.alive.Beat
 import io.github.pickyrelay.core.L
-import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.give.GivenList
 import io.github.pickyrelay.give.Giver
 import io.github.pickyrelay.move.Mover
@@ -27,6 +26,7 @@ import io.github.pickyrelay.send.TestAlert
 import io.github.pickyrelay.send.TestSend
 import io.github.pickyrelay.send.Tested
 import io.github.pickyrelay.send.Webhook
+import io.github.pickyrelay.sms.Texts
 import io.github.pickyrelay.store.JsonFile
 import io.github.pickyrelay.store.RelayDb
 import kotlinx.coroutines.CancellationException
@@ -81,7 +81,7 @@ class Live(context: Context, tester: TestSend? = null) {
      */
     fun start() {
         Alive.update(app)
-        EditionParts.watchTexts(app)
+        Texts.watchTexts(app)
         ListWorker.start(app)
         Alive.scope.launch {
             try {
@@ -100,7 +100,7 @@ class Live(context: Context, tester: TestSend? = null) {
     /** A permission to read was granted or taken away: that is no change of the settings, so the parts are told. */
     fun permissionsChanged() {
         Alive.update(app)
-        EditionParts.watchTexts(app)
+        Texts.watchTexts(app)
     }
 
     /**
@@ -146,7 +146,7 @@ class Live(context: Context, tester: TestSend? = null) {
 
     /**
      * Changes what the person chose. The parts that read and send follow the change by themselves (alive/Alive,
-     * edition/EditionParts, notify/NotificationReader). It goes on when the screen is left.
+     * sms/Texts, notify/NotificationReader). It goes on when the screen is left.
      */
     fun change(transform: (Settings) -> Settings): Job = scope.launch {
         try {

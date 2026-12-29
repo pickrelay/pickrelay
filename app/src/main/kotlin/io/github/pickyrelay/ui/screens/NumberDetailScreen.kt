@@ -20,13 +20,13 @@ import io.github.pickyrelay.app.bookNow
 import io.github.pickyrelay.app.rememberAllowed
 import io.github.pickyrelay.app.rememberResumes
 import io.github.pickyrelay.app.settingsNow
-import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.recipe.Book
 import io.github.pickyrelay.recipe.RecipeText
 import io.github.pickyrelay.relay.Choices
 import io.github.pickyrelay.relay.SenderText
 import io.github.pickyrelay.relay.Senders
 import io.github.pickyrelay.relay.TextKinds
+import io.github.pickyrelay.sms.Texts
 import io.github.pickyrelay.ui.kit.PickScaffold
 import io.github.pickyrelay.ui.kit.Txt
 import io.github.pickyrelay.ui.kit.count
@@ -81,7 +81,7 @@ private val NumberDetailOwnWords = DetailChoiceWords(
  * one-time codes, the rest), sees one text of each kind, and decides whether the texts that already came
  * are sent too. One-time codes are chosen like any other kind: the app does not hold them back.
  *
- * The Play edition has no such screen: it never reads texts.
+ * An edition that reads no texts ([Edition.readsTexts]) has no such screen.
  *
  * @param sender in the real app: the sender whose texts are chosen, as the phone wrote it
  */
@@ -186,7 +186,7 @@ private fun NumberDetailLive(live: Live, sender: String) {
         } else {
             withContext(Dispatchers.IO) {
                 val since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(NumberDetailDays)
-                runCatching { EditionParts.textsOf(context, sender, since) }.getOrDefault(emptyList())
+                runCatching { Texts.textsOf(context, sender, since) }.getOrDefault(emptyList())
             }
         }
     }

@@ -472,8 +472,8 @@ internal object NotificationWords {
 }
 
 /**
- * The phone's texting app, whose notifications the Play edition never reads: they are not listed, kept or sent, as
- * the Play edition reads no texts in any way (docs/구상.md §7-1).
+ * The phone's texting app, whose notifications the Play edition never reads: they are not listed, kept or sent. That
+ * edition reads texts through the text permission alone, which Google Play reviews (docs/구상.md §7-1).
  *
  * Android names the texting app (Telephony.Sms.getDefaultSmsPackage) only to an app that can see it (package
  * visibility, Android 11 and later): the role service answers nothing about an app the caller cannot see, and the

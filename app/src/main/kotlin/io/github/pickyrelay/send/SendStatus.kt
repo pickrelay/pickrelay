@@ -25,7 +25,7 @@ enum class ServerTrouble {
     /** A server at home that cannot be reached from outside: nothing to fix, it is waited for. */
     AWAY,
 
-    /** Nothing has reached the server for ten minutes, although something waits. */
+    /** Nothing has reached the server for ten minutes, or never will ([Fail.PLAIN]), although something waits. */
     STUCK,
 }
 
@@ -39,7 +39,10 @@ enum class ServerTrouble {
 fun SendStatus.trouble(url: String?, waiting: Int, now: Long): ServerTrouble {
     val failure = last
     val since = failingSince
-    if (url == null || failure == null || since == null || now - since < SERVER_STUCK_MS || waiting <= 0) return ServerTrouble.NONE
+    if (url == null || failure == null || since == null || waiting <= 0) return ServerTrouble.NONE
+    // Nothing will ever go to this address, however long one waits: said at once.
+    if (failure.fail == Fail.PLAIN) return ServerTrouble.STUCK
+    if (now - since < SERVER_STUCK_MS) return ServerTrouble.NONE
     // A home address that gave no answer at all: the phone is somewhere else. An answer with a code came from the server.
     return if (Hosts.isHome(Hosts.hostOf(url) ?: url) && failure.code == null) ServerTrouble.AWAY else ServerTrouble.STUCK
 }

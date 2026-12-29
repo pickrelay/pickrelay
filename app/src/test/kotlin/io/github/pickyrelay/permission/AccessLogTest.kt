@@ -3,7 +3,6 @@ package io.github.pickyrelay.permission
 import android.Manifest
 import android.app.Application
 import android.provider.Settings
-import io.github.pickyrelay.BuildConfig
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,13 +17,12 @@ import org.robolectric.Shadows.shadowOf
 
 /**
  * What the app remembers of its two reading permissions, so that home can tell "not turned on yet" from "turned off
- * at 9:12". Both editions run these tests; the Play edition never reads texts.
+ * at 9:12". Both editions run these tests, and both read texts.
  */
 @RunWith(RobolectricTestRunner::class)
 class AccessLogTest {
     private val app: Application = RuntimeEnvironment.getApplication()
     private val textPermissions = arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.RECEIVE_MMS)
-    private val direct = BuildConfig.EDITION == "direct"
 
     private fun notificationAccess(on: Boolean) {
         io.github.pickyrelay.permission.TestAccess.set(app, on)
@@ -80,12 +78,12 @@ class AccessLogTest {
     fun textsAreRememberedApartAndOnlyWhereTheyCanBeRead() {
         shadowOf(app).grantPermissions(*textPermissions)
         val on = AccessLog.look(app, now = 1_000)
-        assertEquals("only the direct edition reads texts", direct, on.textsEverOn)
+        assertTrue(on.textsEverOn)
         assertFalse(on.appsEverOn)
 
         shadowOf(app).denyPermissions(*textPermissions)
         val off = AccessLog.look(app, now = 3_000)
-        assertEquals(if (direct) 3_000L else null, off.textsOffAt)
+        assertEquals(3_000L, off.textsOffAt)
         assertNull("app notifications were never on", off.appsOffAt)
     }
 

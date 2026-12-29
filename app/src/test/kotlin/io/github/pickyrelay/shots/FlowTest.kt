@@ -57,7 +57,7 @@ class FlowTest {
         press(R.string.common_next)
 
         // Turning on what is still off brings "Next".
-        press(if (Edition.readsTexts) R.string.perm_need_apps else R.string.perm_agree)
+        press(if (Edition.isPlay) R.string.perm_agree else R.string.perm_need_apps)
         press(R.string.common_next)
         sees(R.string.ready_title)
 
@@ -65,7 +65,7 @@ class FlowTest {
         sees(R.string.home_first)
         // Home is where the app ends: going back from here leaves the app instead of returning to the setup.
         assertFalse("Back at Home must leave the app", compose.activity.onBackPressedDispatcher.hasEnabledCallbacks())
-        if (Edition.isPlay) notShown(R.string.common_texts) else sees(R.string.common_texts)
+        if (Edition.readsTexts) sees(R.string.common_texts) else notShown(R.string.common_texts)
     }
 
     @Test
@@ -84,7 +84,7 @@ class FlowTest {
         sees(R.string.home_no_apps)
         assertFalse("Back at Home must leave the app", compose.activity.onBackPressedDispatcher.hasEnabledCallbacks())
 
-        if (Edition.isPlay) {
+        if (!Edition.readsTexts) {
             // Never turned on: the button leads back to the screen that asks.
             press(R.string.common_turn_on)
             sees(R.string.perm_agree)
@@ -122,8 +122,8 @@ class FlowTest {
         // Home says that a recipe wants to read more. Once the person answered, home no longer says so.
         compose.setContent { Stage(Look("flow", Route.Home(HomeState.RecipeAsks))) }
         compose.waitForIdle()
-        // The Play edition is asked about one place less: the other one is a text sender.
-        val asks = if (Edition.isPlay) 1 else 2
+        // Without texts it asks about one place less: the other one is a text sender.
+        val asks = if (Edition.readsTexts) 2 else 1
         val card = korean.resources.getQuantityString(R.plurals.home_update, asks).replace("{n}", asks.toString())
         compose.onNode(hasText(card) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()

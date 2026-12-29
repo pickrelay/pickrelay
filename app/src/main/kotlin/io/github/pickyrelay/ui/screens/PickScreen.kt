@@ -64,8 +64,8 @@ private const val PickAll = 2
  * Screens 6 and 27 — "Custom setup", step 1 of 4. Texts and app notifications are set separately to
  * off / only chosen / all, and notifications can be saved on the phone first to choose from them later.
  *
- * The Play edition never reads texts: it has no card for texts, no "off" for app notifications (there would
- * be nothing left to read), and a line that says notifications of the texting app are not read either.
+ * Where no texts are read ([Edition.readsTexts]) there is no card for texts, and no "off" for app notifications (there
+ * would be nothing left to read). The Play edition has a line that says notifications of the texting app are not read.
  */
 @Composable
 fun PickScreen() {
@@ -107,8 +107,8 @@ fun PickScreen() {
     val apps = when {
         shown != null -> shown.second
         settings == null || fresh -> actedApps
-        // The Play edition has no "off" for app notifications: there would be nothing left to read.
-        Edition.isPlay && settings.apps.mode == Mode.OFF -> PickChosen
+        // Without texts there is no "off" for app notifications: there would be nothing left to read.
+        !Edition.readsTexts && settings.apps.mode == Mode.OFF -> PickChosen
         else -> settings.apps.mode.ordinal
     }
     val saveFirst = when {
@@ -206,7 +206,7 @@ fun PickScreen() {
             }
         }
         PickCard(title = t(R.string.common_notifications)) {
-            if (Edition.isPlay) {
+            if (!Edition.readsTexts) {
                 Segmented(options = ways.drop(1), selected = apps - 1, onSelect = { setApps(it + 1) })
             } else {
                 Segmented(options = ways, selected = apps, onSelect = setApps)

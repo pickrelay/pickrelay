@@ -7,10 +7,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import io.github.pickyrelay.BuildConfig
 
-/** Which of the two apps this is. The Play edition never reads texts. */
+/** Which of the two apps this is. */
 object Edition {
     val isPlay: Boolean = BuildConfig.EDITION == "play"
-    val readsTexts: Boolean = !isPlay
+
+    /**
+     * Whether this app reads texts: both editions do. The screens still ask, and know what to show without texts,
+     * until Google Play has answered whether its edition may read them (docs/구상.md §7-1).
+     */
+    val readsTexts: Boolean = true
 }
 
 enum class ThemeChoice { System, Light, Dark }

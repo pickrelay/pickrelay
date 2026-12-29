@@ -83,7 +83,7 @@ private class LogSample(
     val seconds: Double = 0.0,
 ) {
     /**
-     * The Play edition reads no texts. Its sample history holds the same alerts, come as notifications of the
+     * Where no texts are read, the sample history holds the same alerts, come as notifications of the
      * banks' apps, and leaves out the plain phone number, which only a text can come from.
      */
     val shownHere: Boolean get() = Edition.readsTexts || reason != LogReason.NotSender

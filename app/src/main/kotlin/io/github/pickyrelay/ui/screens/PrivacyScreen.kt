@@ -129,7 +129,7 @@ private fun PrivacyPage(mail: String?, onWeb: (() -> Unit)?) {
         // The sentence about "All" belongs to what is read: it follows closer than a new part would.
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             PolicySection(t(R.string.policy_reads), gap = 10.dp) {
-                // The Play edition never reads texts, so it has no line about them.
+                // The line about texts is there only where texts are read.
                 if (Edition.readsTexts) {
                     PolicyItem(
                         t(R.string.common_texts),

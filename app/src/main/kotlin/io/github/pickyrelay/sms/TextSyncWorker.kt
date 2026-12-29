@@ -14,7 +14,6 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.pickyrelay.app.Relay
 import io.github.pickyrelay.core.L
-import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.store.JsonFile
 import io.github.pickyrelay.work.expeditedOnS
 import kotlinx.coroutines.CancellationException
@@ -192,7 +191,7 @@ class TextSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 store = AndroidSmsStore(app),
                 intake = Relay.get(app).intake,
                 position = position(app),
-                canRead = { EditionParts.canReadTexts(app) },
+                canRead = { Texts.canReadTexts(app) },
             )
         }
 

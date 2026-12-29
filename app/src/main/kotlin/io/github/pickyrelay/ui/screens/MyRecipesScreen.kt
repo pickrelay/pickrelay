@@ -160,7 +160,7 @@ internal class MyRecipesCatalog(
 
     /**
      * How many senders and apps a recipe in use reads — what is no longer sent once it is removed.
-     * The Play edition reads no texts, so there it has no senders.
+     * Where no texts are read it has no senders.
      */
     fun counts(entry: MyRecipeEntry): Pair<Int, Int> = realCounts?.invoke(entry) ?: myRecipeCounts(entry, kind(entry.id))
 
@@ -595,9 +595,9 @@ internal fun RecipeSettingsState.toMyRecipe(entry: MyRecipeEntry): MyRecipeEntry
 internal fun myRecipeBanks(entry: MyRecipeEntry, kind: MyRecipeKind): List<SampleBank> =
     kind.banks.filter { it.id in entry.picked && !(entry.way == 1 && !it.textsToo) && !(entry.way == 2 && !it.appsToo) }
 
-/** What [entry] reads: 0 texts and app notifications, 1 texts only, 2 app notifications only (always, in the Play edition). */
+/** What [entry] reads: 0 texts and app notifications, 1 texts only, 2 app notifications only (always, where no texts are read). */
 internal fun myRecipeWay(entry: MyRecipeEntry, kind: MyRecipeKind): Int = when {
-    Edition.isPlay -> 2
+    !Edition.readsTexts -> 2
     kind.isBank -> entry.way
     // A real recipe is read the way of what the person ticked.
     kind.real -> {
@@ -614,14 +614,14 @@ internal fun myRecipeCounts(entry: MyRecipeEntry, kind: MyRecipeKind): Pair<Int,
     val banks = myRecipeBanks(entry, kind)
     val chosen = if (kind.isBank) banks.size else kind.sources.count { it in entry.picked }
     val senders = when {
-        Edition.isPlay || way == 2 -> 0
+        !Edition.readsTexts || way == 2 -> 0
         kind.isBank -> banks.count { it.textsToo }
         else -> chosen
     }
     val apps = when {
         way == 1 -> 0
-        // The Play edition names the apps of every bank, so it counts those.
-        kind.isBank && Edition.isPlay -> banks.sumOf { it.apps.size }
+        // Without texts the apps of every bank are named, so those are counted.
+        kind.isBank && !Edition.readsTexts -> banks.sumOf { it.apps.size }
         way == 2 -> chosen
         kind.isBank -> banks.count { it.id in MyRecipesBankApps }
         // Alerts that also come as texts arrive through one app.

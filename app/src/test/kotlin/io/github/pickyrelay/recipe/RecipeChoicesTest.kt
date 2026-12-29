@@ -125,6 +125,28 @@ class RecipeChoicesTest {
         assertEquals(setOf("15889999", "16449999"), choose(setOf("kb"), Way.BOTH, before = appsOnly).senders)
     }
 
+    /**
+     * The Play edition read no texts up to 0.1.1. Someone who set it up then and gets the version that does: no text is
+     * read, and nothing is asked about texts, until they choose texts themselves.
+     */
+    @Test
+    fun anUpdateThatCanReadTextsReadsNoneByItself() {
+        val before = Settings(
+            apps = Reading(Mode.PICKED),
+            destination = server,
+            recipes = listOf(choose(setOf("kb"), Way.APPS, readsTexts = false)),
+        )
+        val after = RecipeChoices.settle(before, book(RepoFiles.bank), readsTexts = true)
+        assertSame("nothing about the settings changes", before, after)
+        assertEquals(Mode.OFF, after.texts.mode)
+        assertEquals(emptyList<String>(), Chooser.chosenSenders(after))
+        assertEquals(emptyList<Pending>(), RecipeChoices.pending(after, book(RepoFiles.bank), readsTexts = true))
+        // Nor when texts are turned on for something else: the recipe still reads the bank's app alone.
+        val textsOn = after.copy(texts = Reading(Mode.PICKED, picked = setOf("15771577")))
+        assertEquals(listOf("15771577"), Chooser.chosenSenders(textsOn))
+        assertEquals(emptyList<Pending>(), RecipeChoices.pending(textsOn, book(RepoFiles.bank), readsTexts = true))
+    }
+
     @Test
     fun aNewerListNeverReadsMoreByItself() {
         val use = choose(setOf("kb"))

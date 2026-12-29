@@ -2,15 +2,14 @@ package io.github.pickyrelay.alive
 
 import android.Manifest
 import android.app.Application
-import io.github.pickyrelay.BuildConfig
 import io.github.pickyrelay.R
-import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.notify.AppPosition
 import io.github.pickyrelay.relay.Destination
 import io.github.pickyrelay.relay.Keeping
 import io.github.pickyrelay.relay.Mode
 import io.github.pickyrelay.relay.Reading
 import io.github.pickyrelay.relay.Settings
+import io.github.pickyrelay.sms.Texts
 import io.github.pickyrelay.store.JsonFile
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -32,8 +31,8 @@ import java.io.File
 /**
  * When the always-on service runs (exactly while something is read), and what its one line says as far as the
  * settings alone tell (design §25; the whole order is in QuietLineTest, and what is read from the phone for it in
- * AliveLineTest). Texts count only while this edition may read them: never in the Play edition, and in the direct
- * edition only with all the text permissions. Both editions run these tests.
+ * AliveLineTest). Texts count only while the app may read them: with all the text permissions. Both editions run these
+ * tests.
  */
 @RunWith(RobolectricTestRunner::class)
 class AliveTest {
@@ -91,10 +90,9 @@ class AliveTest {
         assertFalse("one permission still missing", Alive.readsAnything(app, all))
 
         shadowOf(app).grantPermissions(*textPermissions)
-        val direct = BuildConfig.EDITION == "direct"
-        assertEquals("only the direct edition reads texts", direct, EditionParts.canReadTexts(app))
-        assertEquals(direct, Alive.readsAnything(app, all))
-        assertEquals(direct, Alive.readsAnything(app, picked))
+        assertTrue("both editions read texts", Texts.canReadTexts(app))
+        assertTrue(Alive.readsAnything(app, all))
+        assertTrue(Alive.readsAnything(app, picked))
         assertFalse("texts off", Alive.readsAnything(app, Settings(texts = Reading(Mode.OFF, picked = setOf("1588-0000")))))
         assertTrue("app notifications count in both editions", Alive.readsAnything(app, all.copy(apps = Reading(Mode.ALL))))
     }
@@ -103,7 +101,7 @@ class AliveTest {
     fun theServiceRunsExactlyWhileSomethingIsRead() {
         for (granted in listOf(false, true)) {
             if (granted) shadowOf(app).grantPermissions(*textPermissions)
-            val textsReadable = EditionParts.canReadTexts(app)
+            val textsReadable = Texts.canReadTexts(app)
             for (s in everyChoice()) {
                 val expected = (s.texts.mode != Mode.OFF && textsReadable) || s.apps.mode != Mode.OFF || s.keep.on
                 assertEquals("$s", expected, Alive.readsAnything(app, s))

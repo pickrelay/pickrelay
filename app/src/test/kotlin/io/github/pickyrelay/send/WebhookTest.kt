@@ -233,6 +233,28 @@ class WebhookTest {
     }
 
     @Test
+    fun withoutEncryptionNothingLeavesForAServerOutsideTheHome() {
+        var calls = 0
+        val asked = mutableListOf<String>()
+        val watched = client.newBuilder().proxy(Proxy.NO_PROXY).dns(object : Dns {
+            override fun lookup(hostname: String): List<InetAddress> {
+                asked += hostname
+                return listOf(InetAddress.getByName(server.hostName))
+            }
+        }).build()
+        val hook = Webhook(watched, { now }, onCall = { calls++ })
+        val outside = Ready("http://files.example.com:${server.port}/hook", "key", listOf(Header("Authorization", "secret")))
+        assertEquals(Sent.Failed(Fail.PLAIN), hook.send(outside, id, body))
+        assertEquals("not even its name is looked up", emptyList<String>(), asked)
+        assertEquals(0, calls)
+        assertEquals(0, server.requestCount)
+        // The same server under a name of the home network takes it.
+        reply(204)
+        assertEquals(Sent.Ok(204), hook.send(Ready("http://nas.lan:${server.port}/hook", null, emptyList()), id, body))
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
     fun aHomeServerThatCannotBeReachedFromHereIsHome() {
         // Its name is not found: the phone is not on the home network.
         val notFound = Webhook(homeClient(), { now }).send(Ready("http://printer.lan/hook", null, emptyList()), id, body) as Sent.Failed
@@ -241,8 +263,8 @@ class WebhookTest {
         val noWay = Webhook(homeClient(sockets = NoWayThere), { now })
         assertEquals(Fail.HOME, (noWay.send(Ready("http://nas.lan:${server.port}/hook", null, emptyList()), id, body) as Sent.Failed).fail)
         // The same on the internet is no answer, and a name not found there is a wrong address.
-        assertEquals(Fail.SILENT, (noWay.send(Ready("http://files.example.com:${server.port}/hook", null, emptyList()), id, body) as Sent.Failed).fail)
-        assertEquals(Fail.ADDRESS, (noWay.send(Ready("http://other.example.com/hook", null, emptyList()), id, body) as Sent.Failed).fail)
+        assertEquals(Fail.SILENT, (noWay.send(Ready("https://files.example.com:${server.port}/hook", null, emptyList()), id, body) as Sent.Failed).fail)
+        assertEquals(Fail.ADDRESS, (noWay.send(Ready("https://other.example.com/hook", null, emptyList()), id, body) as Sent.Failed).fail)
         assertEquals(0, server.requestCount)
     }
 

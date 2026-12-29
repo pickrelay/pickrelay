@@ -6,7 +6,6 @@ import io.github.pickyrelay.app.Needs
 import io.github.pickyrelay.app.Prefs
 import io.github.pickyrelay.app.Relay
 import io.github.pickyrelay.core.L
-import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.notify.AppPosition
 import io.github.pickyrelay.notify.NotificationReader
 import io.github.pickyrelay.permission.Permissions
@@ -16,6 +15,7 @@ import io.github.pickyrelay.relay.Mode
 import io.github.pickyrelay.relay.RecipeUse
 import io.github.pickyrelay.relay.Settings
 import io.github.pickyrelay.send.LastFail
+import io.github.pickyrelay.sms.Texts
 import io.github.pickyrelay.store.JsonFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -60,7 +60,7 @@ object Alive {
 
     /** Whether anything is read, so the service must run. Texts count only while this edition may read them. */
     fun readsAnything(ctx: Context, s: Settings): Boolean =
-        (s.texts.mode != Mode.OFF && EditionParts.canReadTexts(ctx)) || Chooser.readsApps(s)
+        (s.texts.mode != Mode.OFF && Texts.canReadTexts(ctx)) || Chooser.readsApps(s)
 
     /**
      * What the one line of the quiet notification is decided from ([QuietLine.of], design §25), read as it is right

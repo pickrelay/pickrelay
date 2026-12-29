@@ -9,9 +9,9 @@ import android.os.SystemClock
 import androidx.core.content.edit
 import io.github.pickyrelay.app.Relay
 import io.github.pickyrelay.core.L
-import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.relay.Settings
 import io.github.pickyrelay.send.SendWorker
+import io.github.pickyrelay.sms.Texts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -233,7 +233,7 @@ class BeatReceiver : BroadcastReceiver() {
                 // one. It writes a small file, so it is done here and not on the main thread.
                 Beat.rearm(app)
                 val needed = withTimeoutOrNull(RUN_MS) {
-                    EditionParts.watchTexts(app)
+                    Texts.watchTexts(app)
                     val needed = Beat.needed(app).also { if (it) SendWorker.enqueueNow(app) }
                     // Once the server has taken nothing for ten minutes, the quiet notification says so (design §36).
                     // The app's own timer for that moment is late on a phone that sleeps, so the line is looked at

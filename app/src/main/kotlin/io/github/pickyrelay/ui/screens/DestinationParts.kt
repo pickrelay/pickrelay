@@ -110,6 +110,7 @@ internal fun failTitleText(fail: Fail): Int = when (fail) {
     Fail.CLOSED -> R.string.fail_closed
     Fail.HOME -> R.string.fail_home
     Fail.SECURE -> R.string.fail_secure
+    Fail.PLAIN -> R.string.fail_plain
     Fail.REFUSED -> R.string.fail_refused
     Fail.PATH -> R.string.fail_path
     Fail.SERVER -> R.string.fail_server
@@ -138,6 +139,7 @@ internal fun DestinationFailure(failure: TestFailure, state: DestinationState) {
         Fail.CLOSED -> t(R.string.fail_closed_fix)
         Fail.HOME -> t(R.string.fail_home_fix)
         Fail.SECURE -> t(R.string.fail_secure_fix)
+        Fail.PLAIN -> t(R.string.fail_plain_fix)
         Fail.REFUSED ->
             if (state.key.isNotEmpty()) t(R.string.fail_refused_key, "key" to state.keyTail) else t(R.string.fail_refused_no_key)
         Fail.PATH -> t(R.string.fail_path_fix)

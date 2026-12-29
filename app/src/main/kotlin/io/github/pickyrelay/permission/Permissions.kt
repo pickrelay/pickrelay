@@ -18,13 +18,14 @@ import io.github.pickyrelay.alive.AliveService
 import io.github.pickyrelay.core.L
 import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.notify.NotificationReader
+import io.github.pickyrelay.sms.Texts
 
 /**
  * One place for what Android lets this app do, and for the phone's screens where the person changes it.
  * Every check is read fresh: the person can change each of them in the phone's settings at any time, so a screen
  * reads them again when it comes back to the front.
  *
- * Only reading needs a permission: texts (direct edition) and app notifications. The quiet notification, the
+ * Only reading needs a permission: texts and app notifications. The quiet notification, the
  * battery limit and the unused-app setting only help; the app works without them (design §42).
  */
 object Permissions {
@@ -52,8 +53,8 @@ object Permissions {
         return NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
     }
 
-    /** Texts can be read. Never in the Play edition, which has no text permission at all. */
-    fun canReadTexts(ctx: Context): Boolean = EditionParts.canReadTexts(ctx)
+    /** Texts can be read. */
+    fun canReadTexts(ctx: Context): Boolean = Texts.canReadTexts(ctx)
 
     /** Android lets the app show notifications: asked from Android 13 on, always allowed before. */
     fun mayNotify(ctx: Context): Boolean {

@@ -126,7 +126,7 @@ fun rememberResumes(): Int {
  * What Android lets the app do right now (permission/Permissions), and what the app remembers of the two reading
  * permissions (permission/AccessLog).
  *
- * @param texts texts can be read (never in the Play edition)
+ * @param texts texts can be read
  * @param apps app notifications can be read
  * @param battery the app is left out of battery saving
  * @param quiet the quiet notification can show
@@ -163,7 +163,7 @@ fun rememberAllowed(live: Live?): Allowed {
 /**
  * What must be allowed for what the person chose, and what is still missing.
  *
- * @param texts texts are read (never in the Play edition)
+ * @param texts texts are read
  * @param apps app notifications are read: some are sent, or they are kept on the phone
  */
 data class Needs(val texts: Boolean, val apps: Boolean) {

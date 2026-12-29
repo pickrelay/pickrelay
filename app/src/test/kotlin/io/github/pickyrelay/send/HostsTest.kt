@@ -38,6 +38,31 @@ class HostsTest {
     }
 
     @Test
+    fun thePhoneItself() {
+        for (h in listOf("localhost", "LOCALHOST", "localhost.", "127.0.0.1", "127.1.2.3", "::1", "[::1]")) assertTrue(h, Hosts.isPhone(h))
+        for (h in listOf("localhost.example.com", "127.example.com", "127.0.0.1.example.com", "128.0.0.1", "nas", "192.168.0.10", "")) {
+            assertFalse(h, Hosts.isPhone(h))
+        }
+    }
+
+    @Test
+    fun withoutEncryptionOnlyHomeAndThePhoneItself() {
+        val refused = listOf(
+            "http://example.com/hook", "HTTP://Example.com", " http://8.8.8.8:8080/hook ", "http://[2001:db8::1]/hook",
+            // The name before the @ is a user name, not the server.
+            "http://192.168.0.10@example.com/hook", "http://localhost:80@example.com/", "http://nas.local.example.com/",
+        )
+        for (a in refused) assertTrue(a, Hosts.plainOutside(a))
+        val allowed = listOf(
+            "https://example.com/hook", "http://192.168.0.10:3000/hook", "http://nas.local/hook", "http://nas/hook", "http://[fd00::5]:8080/",
+            "http://localhost:8080/hook", "http://127.0.0.1/", "http://me:pw@10.0.0.2/hook",
+            // No address yet, or none at all: said in another way.
+            "example.com/hook", "http://", "",
+        )
+        for (a in allowed) assertFalse(a, Hosts.plainOutside(a))
+    }
+
+    @Test
     fun theHostOfAnAddressAsItIsTyped() {
         assertEquals("nas.lan", Hosts.hostOf("nas.lan:8080/hook"))
         assertEquals("192.168.0.10", Hosts.hostOf("http://me:pw@192.168.0.10:3000/hook"))

@@ -30,7 +30,6 @@ import io.github.pickyrelay.app.fromDb
 import io.github.pickyrelay.app.rememberAllowed
 import io.github.pickyrelay.app.settingsNow
 import io.github.pickyrelay.app.statusNow
-import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.fake.SampleTime
 import io.github.pickyrelay.fake.Samples
 import io.github.pickyrelay.fake.rememberSampleRecipes
@@ -43,6 +42,7 @@ import io.github.pickyrelay.send.Fail
 import io.github.pickyrelay.send.Hosts
 import io.github.pickyrelay.send.ServerTrouble
 import io.github.pickyrelay.send.trouble
+import io.github.pickyrelay.sms.Texts
 import io.github.pickyrelay.store.LogMark
 import io.github.pickyrelay.store.LogResult
 import io.github.pickyrelay.ui.permission.rememberPermissionGrantAction
@@ -297,7 +297,7 @@ private fun HomeLive(live: Live) {
     val status = live.statusNow()
     val book = live.bookNow()
     val allowed = rememberAllowed(live)
-    val askTexts = rememberPermissionGrantAction(EditionParts.textPermissions)
+    val askTexts = rememberPermissionGrantAction(Texts.textPermissions)
     val now by rememberNow()
     val dayStart = Times.startOfDay(now)
     val day = live.fromDb(dayStart) { db ->
@@ -336,8 +336,13 @@ private fun HomeLive(live: Live) {
     val toPermission = { nav.go(Route.Permission) }
     val turnBackOn: () -> Unit = {
         // The first one that is off, as on the permission screen: Android's question for texts, the phone's list
-        // for app notifications.
-        if (missTexts) askTexts() else Permissions.open(context, Permissions.notificationAccessIntent())
+        // for app notifications. Texts that were never on are first told about there (design §41), even when app
+        // notifications were on before.
+        when {
+            missTexts && !allowed.seen.textsEverOn -> toPermission()
+            missTexts -> askTexts()
+            else -> Permissions.open(context, Permissions.notificationAccessIntent())
+        }
     }
     val clockOf: @Composable (Long) -> String = { at ->
         val clock = Times.clock(at, locale, twentyFour)
@@ -392,8 +397,9 @@ private fun HomeLive(live: Live) {
             orangeServer && last != null && failingSince != null -> HomeHeader(
                 title = failTitle(last.fail, last.code),
                 sub = count(R.plurals.home_waiting, day.waiting, "time" to clockOf(failingSince)),
-                action = t(R.string.log_retry_now),
-                onAction = { live.sendAgainNow() },
+                // Trying again does not help an address nothing is sent to: it has to be changed.
+                action = t(if (last.fail == Fail.PLAIN) R.string.saved_days_change else R.string.log_retry_now),
+                onAction = { if (last.fail == Fail.PLAIN) nav.go(Route.Destination(edit = true)) else live.sendAgainNow() },
                 attention = true,
             )
             // Nothing is read at all: nothing was chosen yet, or everything was turned off. No alert will come, so

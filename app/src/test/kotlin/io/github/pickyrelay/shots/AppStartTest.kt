@@ -7,8 +7,13 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.core.view.WindowCompat
 import io.github.pickyrelay.MainActivity
 import io.github.pickyrelay.R
+import io.github.pickyrelay.app.Prefs
+import io.github.pickyrelay.app.ThemeChoice
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -47,6 +52,38 @@ class AppStartTest {
             "the first screen must not come back",
             compose.onAllNodes(hasText(word(R.string.main_title))).fetchSemanticsNodes().isEmpty(),
         )
+    }
+
+    @Test
+    fun theClockOfThePhoneIsSeenOnTheLookChosenForTheApp() {
+        // The phone is light here.
+        assertTrue("dark signs on a light app", darkSigns())
+        choose(ThemeChoice.Dark)
+        assertFalse("light signs on a dark app", darkSigns())
+        choose(ThemeChoice.System)
+        assertTrue(darkSigns())
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun theClockOfADarkPhoneIsSeenOnALightApp() {
+        assertFalse(darkSigns())
+        choose(ThemeChoice.Light)
+        assertTrue("dark signs on a light app", darkSigns())
+    }
+
+    private fun choose(theme: ThemeChoice) {
+        Prefs(compose.activity).theme = theme
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+    }
+
+    private fun darkSigns(): Boolean {
+        compose.waitForIdle()
+        val window = compose.activity.window
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        assertEquals(bars.isAppearanceLightStatusBars, bars.isAppearanceLightNavigationBars)
+        return bars.isAppearanceLightStatusBars
     }
 
     /** The real app reads its recipe list and what was chosen off the screen's thread: the screen follows a moment later. */

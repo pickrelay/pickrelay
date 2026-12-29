@@ -3,7 +3,8 @@
 // components/PolicyPage.astro reads the table and draws the page.
 //
 // There is a page for each language of the app and for each place the app comes from: the app from Google Play
-// reads no texts, so its policy says less. A page says exactly what that app's own screen says.
+// leaves the phone's texting app alone, so its policy differs in that. A page says exactly what that app's own
+// screen says.
 //
 // The four addresses are in every released app (brands/default/brand.json, about.privacyUrl and
 // about.privacyUrlPlay) and in the store listing. They are never renamed.
@@ -113,8 +114,7 @@ export function policyOf(table, mail, { lang, edition }) {
     reads: {
       title: plain('policy_reads'),
       items: [
-        // the app from Google Play never reads texts, so its policy has no line about them
-        ...(play ? [] : [{ title: plain('common_texts'), text: `${plain('perm_texts_why')} ${plain('policy_reads_picking')}` }]),
+        { title: plain('common_texts'), text: `${plain('perm_texts_why')} ${plain('policy_reads_picking')}` },
         { title: plain('common_notifications'), text: `${plain('perm_apps_why')} ${plain('policy_reads_saving')}` },
         item('policy_reads_sim'),
       ],

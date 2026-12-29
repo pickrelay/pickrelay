@@ -981,13 +981,33 @@ class SendEngineTest {
             override fun lookup(hostname: String): List<InetAddress> = throw SecurityException("no network for this app")
         }).build()
         engine = SendEngine(db, settings, status, engineBox, Webhook(blocked, { now }), { net }, { now })
-        serve("http://hook.example.com/hook")
+        serve("https://hook.example.com/hook")
         add("E1")
         add("E2")
         assertEquals(RoundEnd(0, 1, now + 30_000), round())
         assertEquals(listOf(1, 0), rows().map { it.attempts })
         assertEquals(listOf(now + 30_000, now + 30_000), rows().map { it.nextAt })
         assertEquals(Fail.SILENT, state().last?.fail)
+    }
+
+    @Test
+    fun anAddressWithoutEncryptionKeepsEverythingUntilItIsChanged() {
+        // As an older build saved it, or a settings file brought it.
+        serve("http://hook.example.com/hook")
+        add("E1")
+        add("E2")
+        round()
+        assertEquals(Fail.PLAIN, state().last?.fail)
+        assertEquals("nothing is lost", 2, db.waiting().first)
+        assertEquals(ServerTrouble.STUCK, state().trouble("http://hook.example.com/hook", 2, now))
+        // Another address: what waited goes there.
+        reply(200)
+        reply(200)
+        serve(server.url("/hook").toString())
+        now += 60 * 60_000L
+        assertEquals(2, round().sent)
+        assertEquals(0, db.waiting().first)
+        assertNull(state().failingSince)
     }
 
     @Test

@@ -114,8 +114,8 @@ fun ExportScreen() {
     var on by rememberSaveable { mutableIntStateOf(ExportStart) }
     var saved by rememberSaveable { mutableStateOf(false) }
 
-    // The Play edition never reads texts, so it has no senders to export.
-    val chosen = if (Edition.isPlay) {
+    // Without texts there are no senders to export.
+    val chosen = if (!Edition.readsTexts) {
         count(R.plurals.common_apps, ExportApps)
     } else {
         count(R.plurals.common_senders, ExportSenders) + ", " + count(R.plurals.common_apps, ExportApps)

@@ -276,7 +276,7 @@ internal fun MyRecipesSentLine(entry: MyRecipeEntry, style: TextStyle) {
 @Composable
 private fun MyRecipesCustomRow(custom: MyRecipesCustom, onClick: () -> Unit) {
     val label = t(R.string.recipes_custom)
-    // The Play edition reads no texts, so it has no senders to count. With "all" there is nothing to count either.
+    // Where no texts are read there are no senders to count. With "all" there is nothing to count either.
     val value = buildList {
         if (custom.allTexts) add(t(R.string.common_texts) + " · " + t(R.string.common_all)) else if (custom.senders > 0) add(count(R.plurals.common_senders, custom.senders))
         if (custom.allApps) add(t(R.string.common_notifications) + " · " + t(R.string.common_all)) else if (custom.apps > 0) add(count(R.plurals.common_apps, custom.apps))

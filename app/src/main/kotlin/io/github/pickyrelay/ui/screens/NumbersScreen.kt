@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.pickyrelay.R
+import io.github.pickyrelay.app.Edition
 import io.github.pickyrelay.app.Live
 import io.github.pickyrelay.app.LocalNav
 import io.github.pickyrelay.app.LocalWorld
@@ -37,7 +38,6 @@ import io.github.pickyrelay.app.bookNow
 import io.github.pickyrelay.app.rememberAllowed
 import io.github.pickyrelay.app.rememberResumes
 import io.github.pickyrelay.app.settingsNow
-import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.recipe.Recipe
 import io.github.pickyrelay.relay.Choices
 import io.github.pickyrelay.relay.Chooser
@@ -46,6 +46,7 @@ import io.github.pickyrelay.relay.Reading
 import io.github.pickyrelay.relay.RecentSender
 import io.github.pickyrelay.relay.Senders
 import io.github.pickyrelay.relay.TextKinds
+import io.github.pickyrelay.sms.Texts
 import io.github.pickyrelay.ui.permission.rememberPermissionGrantAction
 import io.github.pickyrelay.ui.kit.BoxTone
 import io.github.pickyrelay.ui.kit.ForwardChevron
@@ -100,10 +101,10 @@ private val NumbersDigits = Regex("[0-9]{3}")
  * Screens 7 and 24 — "Whose texts should be sent?" The senders of the last 30 days, each with a switch,
  * and a field to add a sender by hand. A sender the recipe sorts opens screen 14.
  *
- * The Play edition has no such screen: it never reads texts, and nothing there leads here.
+ * An edition that reads no texts ([Edition.readsTexts]) has no such screen, and nothing there leads here.
  *
  * @param ask text access is not on yet (screen 24): only senders typed in by hand can be chosen, and a box
- * offers to turn text access on to see the list
+ * offers to turn text access on to see the list. In the Play edition the blue box of screen 28 comes first
  */
 @Composable
 fun NumbersScreen(ask: Boolean = false) {
@@ -195,6 +196,7 @@ fun NumbersScreen(ask: Boolean = false) {
             }
         }
         if (asking) {
+            if (Edition.isPlay) TextsTellFirst(settings = null)
             NumbersAskBox(
                 // The real app asks Android for text access here. Once it is on, the list is shown in this
                 // screen's place: going back does not ask again, and the senders typed in so far are kept.
@@ -231,7 +233,7 @@ private fun NumbersLive(live: Live) {
     val settings = live.settingsNow()
     val book = live.bookNow()
     val allowed = rememberAllowed(live)
-    val askTexts = rememberPermissionGrantAction(EditionParts.textPermissions)
+    val askTexts = rememberPermissionGrantAction(Texts.textPermissions)
     val resumes = rememberResumes()
     var draft by rememberSaveable { mutableStateOf("") }
     // The senders typed in here, newest first: they stay in the list when they are switched off again.
@@ -244,7 +246,7 @@ private fun NumbersLive(live: Live) {
         } else {
             withContext(Dispatchers.IO) {
                 val since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(NumbersDays)
-                runCatching { EditionParts.recentSenders(context, since) }.getOrDefault(emptyList())
+                runCatching { Texts.recentSenders(context, since) }.getOrDefault(emptyList())
             }
         }
     }
@@ -353,7 +355,11 @@ private fun NumbersLive(live: Live) {
         }
         // Android's own question. Once text access is on, the list is shown in this screen's place, and the
         // senders typed in so far are kept.
-        if (asking) NumbersAskBox(onTurnOn = askTexts)
+        if (asking) {
+            // Google Play: what is read and where it goes is said right before it is asked, here as on screen 28.
+            if (Edition.isPlay) TextsTellFirst(settings)
+            NumbersAskBox(onTurnOn = askTexts)
+        }
     }
 }
 
@@ -458,7 +464,7 @@ private fun NumbersAskBox(onTurnOn: () -> Unit) {
             Txt(t(R.string.senders_ask_why), style = Type.note, color = Pick.colors.sub)
         }
         OutlineButton(
-            text = t(R.string.senders_ask_on),
+            text = t(if (Edition.isPlay) R.string.perm_agree else R.string.senders_ask_on),
             onClick = onTurnOn,
             background = Pick.colors.bg,
             minHeight = 48.dp,

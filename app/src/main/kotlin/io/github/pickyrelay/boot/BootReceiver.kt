@@ -6,9 +6,9 @@ import android.content.Intent
 import io.github.pickyrelay.alive.Alive
 import io.github.pickyrelay.alive.Beat
 import io.github.pickyrelay.core.L
-import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.recipe.ListWorker
 import io.github.pickyrelay.send.SendWorker
+import io.github.pickyrelay.sms.Texts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -31,7 +31,7 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 withTimeoutOrNull(RUN_MS) {
                     Alive.updateNow(app)
-                    EditionParts.watchTexts(app)
+                    Texts.watchTexts(app)
                     // A new version of the app may get its recipe list from another place than the one before.
                     ListWorker.start(app)
                     // While sending is paused or no server is set, nothing could be sent: no sending and no wake-up

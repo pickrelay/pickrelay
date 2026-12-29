@@ -52,19 +52,17 @@ function block(code, opening) {
   throw new Error(`the block after "${opening}" is not closed`)
 }
 
-// Every text the screen names, in the order it draws them: { name, heading, texts, mail }.
+// Every text the screen names, in the order it draws them: { name, heading, mail }.
 //   heading  drawn as the heading of a part
-//   texts    drawn only by the app that reads texts: the one from Google Play leaves it out
 //   mail     drawn only when the build names where to ask
+// (The line about texts is drawn where texts are read: both apps read them, app/World.kt.)
 function textsOfTheScreen() {
   const code = drawn()
   const within = ([from, to], index) => index > from && index < to
-  const readsTexts = block(code, 'if (Edition.readsTexts) {')
   const hasMail = block(code, 'if (mail != null) {')
   return [...code.matchAll(/(Policy(?:Heading|Section)\(t\()?R\.string\.([a-z][a-z0-9_]*)/g)].map((found) => ({
     name: found[2],
     heading: found[1] !== undefined,
-    texts: within(readsTexts, found.index),
     mail: within(hasMail, found.index),
   }))
 }
@@ -129,7 +127,7 @@ for (const page of policyPages) {
   const inEnglish = one(same.filter((other) => other.lang === POLICY_FALLBACK), 'page in English')
   // what this app's screen draws, without what only a screen has
   const ofThisApp = textsOfTheScreen().filter(
-    (each) => !ONLY_ON_THE_SCREEN.includes(each.name) && !(each.texts && play) && !(each.mail && mail === null),
+    (each) => !ONLY_ON_THE_SCREEN.includes(each.name) && !(each.mail && mail === null),
   )
 
   test(`${page.path} says its language, and is named and described in the app's words`, () => {

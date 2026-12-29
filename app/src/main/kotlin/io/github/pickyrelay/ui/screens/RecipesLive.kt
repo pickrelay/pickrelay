@@ -206,7 +206,7 @@ internal fun liveEntry(use: RecipeUse, kind: MyRecipeKind, sent: Int, ever: Bool
  */
 internal fun liveUse(recipe: Recipe, kind: MyRecipeKind, before: RecipeUse?, entry: MyRecipeEntry): RecipeUse {
     if (!kind.isBank) return RecipeChoices.chooseSources(recipe, before, entry.picked, Edition.readsTexts)
-    val way = if (Edition.isPlay) Way.APPS else Way.entries[entry.way.coerceIn(0, 2)]
+    val way = if (!Edition.readsTexts) Way.APPS else Way.entries[entry.way.coerceIn(0, 2)]
     val rows = myRecipeBanks(entry, kind).mapTo(LinkedHashSet()) { it.id }
     return RecipeChoices.choose(
         recipe = recipe,

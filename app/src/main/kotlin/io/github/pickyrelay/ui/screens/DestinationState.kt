@@ -36,7 +36,13 @@ internal data class TestFailure(
 )
 
 /** What is wrong with the address before anything is sent. */
-internal enum class AddressProblem { Empty, Format }
+internal enum class AddressProblem {
+    Empty,
+    Format,
+
+    /** http:// to a server outside the home ([Hosts.plainOutside]). */
+    Plain,
+}
 
 /** A header to send along: its name and its value. */
 internal typealias Header = Pair<String, String>
@@ -61,6 +67,7 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
         when {
             real -> ""
             start == DestinationStart.WrongAddress -> MistypedUrl
+            start == DestinationStart.NotEncrypted -> PlainUrl
             else -> Samples.DESTINATION_URL
         },
     )
@@ -76,7 +83,7 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
             else -> null
         },
     )
-    var problem by mutableStateOf<AddressProblem?>(null)
+    var problem by mutableStateOf(if (!real && start == DestinationStart.NotEncrypted) AddressProblem.Plain else null)
 
     /** How long the server took to answer the test that went through, in milliseconds. */
     var tookMs by mutableLongStateOf(SampleTookMs)
@@ -129,7 +136,7 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
     val swapped: Boolean get() = key.isNotEmpty() && oldKey.isNotEmpty()
     val wiped: Boolean get() = key.isEmpty() && oldKey.isNotEmpty()
 
-    /** An http:// address is allowed; the screen only says that it is not encrypted. */
+    /** An http:// address: the screen says that it is not encrypted, and that it is for a server at home only. */
     val unencrypted: Boolean get() = problem == null && PlainHttp.containsMatchIn(url)
 
     /** The server's name inside the address, shown large when it cannot be found. */
@@ -170,7 +177,12 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
                 headersOpen = true
                 needHeader = true
             }
-            if (edit && failing != null) failure = TestFailure(failing.fail, failing.code, failing.said, failing.waitedSec, failing.movedTo)
+            // Saved by a build that still sent there, or taken from a settings file: said at once, not after a test.
+            if (Hosts.plainOutside(server.url)) {
+                problem = AddressProblem.Plain
+            } else if (edit && failing != null) {
+                failure = TestFailure(failing.fail, failing.code, failing.said, failing.waitedSec, failing.movedTo)
+            }
         }
         hasServer = server != null
         this.lastOkAt = lastOkAt
@@ -264,10 +276,22 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
             problem = AddressProblem.Format
             return
         }
+        url = address
+        if (!mayBeUsed()) return
         clean()
         problem = null
-        url = address
         phase = 1
+    }
+
+    /**
+     * Whether the address may be tested and saved: not when it is http:// to a server outside the home. Then the
+     * screen says so under the address.
+     */
+    fun mayBeUsed(): Boolean {
+        if (!Hosts.plainOutside(url)) return true
+        clean()
+        problem = AddressProblem.Plain
+        return false
     }
 
     /** On a stage: the acted answer to the test that [test] started. */
@@ -292,6 +316,7 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
                 when (why.fail) {
                     // Not an address after all: said under the address, as before a test.
                     Fail.FORMAT -> problem = AddressProblem.Format
+                    Fail.PLAIN -> problem = AddressProblem.Plain
                     // A header that cannot be sent: said where the headers are entered.
                     Fail.HEADER -> {
                         headersOpen = true
@@ -320,10 +345,14 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
     }
 
     fun save() {
+        val now = SavedDestination(url.trim(), key, headers)
+        // The line under the title tells the same as home will (app/Live.saveServer): the server just got the test, or
+        // nothing is known about another server yet.
+        if (phase == 2) lastOkAt = System.currentTimeMillis() else if (now != was) lastOkAt = null
         clean()
         problem = null
         saved = true
-        was = SavedDestination(url.trim(), key, headers)
+        was = now
         hasServer = url.isNotBlank()
         oldKey = ""
         keyOpen = false
@@ -334,6 +363,9 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
         /** The sample address with two letters swapped: the test cannot find it. */
         private const val MistypedName = "exmaple"
         private const val MistypedUrl = "https://exmaple.com/hook"
+
+        /** The sample address without encryption. */
+        private const val PlainUrl = "http://example.com/hook"
 
         /** The samples of the design: how long the acted test takes, and what the failures it draws tell. */
         private const val SampleTookMs = 300L
@@ -351,7 +383,7 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
         private val GeneratedKey = Regex("^[A-Z0-9]{16}$")
 
         /** An address inside the home or office (send/Hosts), or "localhost", the phone itself. */
-        private fun homeAddress(address: String): Boolean = Hosts.hostOf(address)?.let { it == "localhost" || Hosts.isHome(it) } == true
+        private fun homeAddress(address: String): Boolean = Hosts.hostOf(address)?.let { Hosts.isPhone(it) || Hosts.isHome(it) } == true
 
         /** The end of a key, enough to tell two keys apart without showing either. */
         fun tailOf(key: String): String = if (key.length > 7) key.takeLast(4) else key.takeLast(1)

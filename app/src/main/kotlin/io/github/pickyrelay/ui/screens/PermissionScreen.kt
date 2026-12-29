@@ -33,13 +33,13 @@ import io.github.pickyrelay.app.Route
 import io.github.pickyrelay.app.appNamer
 import io.github.pickyrelay.app.rememberAllowed
 import io.github.pickyrelay.app.settingsNow
-import io.github.pickyrelay.edition.EditionParts
 import io.github.pickyrelay.fake.Samples
 import io.github.pickyrelay.permission.Permissions
 import io.github.pickyrelay.relay.Chooser
 import io.github.pickyrelay.relay.Mode
 import io.github.pickyrelay.relay.Settings
 import io.github.pickyrelay.send.Hosts
+import io.github.pickyrelay.sms.Texts
 import io.github.pickyrelay.ui.permission.rememberPermissionGrantAction
 import io.github.pickyrelay.ui.kit.BoxTone
 import io.github.pickyrelay.ui.kit.Expander
@@ -69,7 +69,7 @@ internal val ChosenSampleBanks: List<SampleBank> get() = SampleBanks.filter { it
 
 /**
  * What the app needs to be allowed (4): reading texts, reading app notifications, and running without
- * battery limits. The Play edition (28) never asks for texts and first says, in a blue box, what will be
+ * battery limits. The Play edition (28) first says, in a blue box, what will be
  * read and where it goes.
  *
  * In the real app only what the person's choices need is asked (texts while texts are read, app notifications while
@@ -83,7 +83,7 @@ fun PermissionScreen() {
     val live = LocalWorld.current.live
     val settings = live?.settingsNow()
     val allowed = rememberAllowed(live)
-    val askTexts = rememberPermissionGrantAction(EditionParts.textPermissions)
+    val askTexts = rememberPermissionGrantAction(Texts.textPermissions)
 
     // The stage: both are needed, as for the sample recipe, and the answers are acted out.
     var actedTexts by rememberSaveable { mutableStateOf(true) }
@@ -292,28 +292,115 @@ private fun PermissionSteps(steps: List<String>) {
 }
 
 /**
- * What the box of the Play edition says before notification access is turned on.
+ * What the box of the Play edition says before anything is turned on.
  *
  * @param saving nothing leaves the phone: the box is yellow, as everything that stays on the phone is
- * @param rows "what — value": the apps that are read, and where their notifications go
+ * @param rows "what — value": the senders and the apps that are read, and where their texts and notifications go
  */
 private class Tell(val saving: Boolean, val title: String, val rows: List<Pair<String, String>>, val closing: String)
 
-/** The box of the design (28): the apps of the sample recipe, sent to the sample server. */
+/** The senders of [ChosenSampleBanks]. */
+private const val ChosenSampleSenders = "1588-2100, 1588-5000"
+
+/** The box of the design (28): the senders and the apps of the sample recipe, sent to the sample server. */
 @Composable
 private fun sampleTell(): Tell = Tell(
     saving = false,
-    title = t(R.string.perm_tell),
-    rows = listOf(
+    title = t(if (Edition.readsTexts) R.string.perm_tell_both else R.string.perm_tell),
+    rows = listOfNotNull(
+        if (Edition.readsTexts) t(R.string.perm_tell_texts) to ChosenSampleSenders else null,
         t(R.string.perm_tell_apps) to ChosenSampleBanks.flatMap { it.apps }.joinToString(", "),
         t(R.string.common_destination) to Samples.DESTINATION_HOST,
     ),
-    closing = t(R.string.perm_tell_closed, "app_name" to t(R.string.app_name)),
+    closing = t(if (Edition.readsTexts) R.string.perm_tell_both_closed else R.string.perm_tell_closed, "app_name" to t(R.string.app_name)),
 )
 
 /** The box for what the person chose (design §40): what is read, where it goes, and that it goes on while the app is closed. */
 @Composable
-private fun tellOf(settings: Settings, nameOf: (String) -> String): Tell {
+private fun tellOf(settings: Settings, nameOf: (String) -> String): Tell =
+    if (Needs.of(settings).texts) tellOfTexts(settings, nameOf) else tellOfApps(settings, nameOf)
+
+/**
+ * The box while texts are read, alone or beside app notifications. Texts are named whatever else is chosen, and before
+ * there is a server too: with the permission they are looked at, and they go once an address is entered.
+ */
+@Composable
+private fun tellOfTexts(settings: Settings, nameOf: (String) -> String): Tell {
+    val allTexts = settings.texts.mode == Mode.ALL
+    val allApps = settings.apps.mode == Mode.ALL
+    val apps = if (settings.apps.mode == Mode.PICKED) Chooser.chosenApps(settings) else emptySet()
+    // App notifications are read to be sent, or (the last sentence says so) only to be kept on this phone.
+    val sendsApps = allApps || apps.isNotEmpty()
+    return Tell(
+        saving = false,
+        title = t(if (sendsApps) R.string.perm_tell_both else R.string.perm_tell_texts_only),
+        rows = listOfNotNull(
+            tellTexts(settings),
+            when {
+                allApps -> t(R.string.perm_tell_apps) to t(R.string.perm_tell_all_apps)
+                sendsApps -> t(R.string.perm_tell_apps) to apps.map(nameOf).sorted().joinToString(", ")
+                else -> null
+            },
+            tellDestination(settings),
+        ),
+        closing = t(
+            when {
+                // Everything the last sentence could leave out is sent.
+                allApps || (allTexts && !sendsApps && !settings.keep.on) -> R.string.perm_tell_all_closed
+                settings.keep.on -> R.string.perm_tell_saving
+                allTexts -> R.string.perm_tell_closed
+                else -> R.string.perm_tell_both_closed
+            },
+            "app_name" to t(R.string.app_name),
+        ),
+    )
+}
+
+/** "Texts from — 1588-2100, 1588-5000": the senders that are read, written as every screen writes them. */
+@Composable
+private fun tellTexts(settings: Settings): Pair<String, String> {
+    val region = currentLocale.country
+    val senders = Chooser.chosenSenders(settings)
+    return t(R.string.perm_tell_texts) to when {
+        settings.texts.mode == Mode.ALL -> t(R.string.perm_tell_all_texts)
+        senders.isEmpty() -> count(R.plurals.common_senders, 0)
+        else -> senders.joinToString(", ") { senderShown(it, region) }
+    }
+}
+
+/** "Destination — example.com"; null before there is a server. */
+@Composable
+private fun tellDestination(settings: Settings): Pair<String, String>? =
+    settings.destination?.let { t(R.string.common_destination) to (Hosts.hostOf(it.url) ?: it.url) }
+
+/**
+ * The box of the Play edition where text access alone is turned on: on the screen that picks senders (24), right above
+ * the button that asks for it. It lists what is chosen so far; a stage ([settings] null) has nothing chosen yet.
+ */
+@Composable
+internal fun TextsTellFirst(settings: Settings?) {
+    val allTexts = settings?.texts?.mode == Mode.ALL
+    val some = settings != null && (allTexts || (settings.texts.mode == Mode.PICKED && Chooser.chosenSenders(settings).isNotEmpty()))
+    PermissionTellFirst(
+        Tell(
+            saving = false,
+            title = t(R.string.perm_tell_texts_only),
+            rows = listOfNotNull(
+                if (settings != null && some) tellTexts(settings) else null,
+                settings?.let { tellDestination(it) },
+            ),
+            // "What you didn't choose isn't sent" is said only while there is something that isn't.
+            closing = t(
+                if (allTexts || settings?.apps?.mode == Mode.ALL) R.string.perm_tell_all_closed else R.string.perm_tell_both_closed,
+                "app_name" to t(R.string.app_name),
+            ),
+        ),
+    )
+}
+
+/** The box while app notifications alone are read. */
+@Composable
+private fun tellOfApps(settings: Settings, nameOf: (String) -> String): Tell {
     val appName = t(R.string.app_name)
     val host = settings.destination?.let { Hosts.hostOf(it.url) ?: it.url }
     val all = settings.apps.mode == Mode.ALL
@@ -361,7 +448,7 @@ private fun PermissionTellFirst(tell: Tell) {
             modifier = Modifier.padding(bottom = 4.dp),
         )
         if (tell.rows.isEmpty()) {
-            // Nothing to list: nothing is sent anywhere.
+            // Nothing to list: nothing is sent anywhere, or nothing is chosen yet.
             Txt(tell.closing, style = Type.note, color = sub)
         } else {
             FactRows(rows = tell.rows, labelColor = sub)

@@ -48,6 +48,9 @@ enum class Fail {
     CLOSED,
     HOME,
     SECURE,
+
+    /** An http:// address outside the home: nothing is sent there ([Hosts.plainOutside]). */
+    PLAIN,
     REFUSED,
     PATH,
     SERVER,
@@ -113,6 +116,8 @@ class Webhook(
      */
     fun send(dest: Ready, eventId: String, body: ByteArray): Sent {
         val given = dest.url.trim().toHttpUrlOrNull() ?: return Sent.Failed(Fail.FORMAT)
+        // Before any connection is made. An address can also come from a settings file or from an older build.
+        if (Hosts.plainOutside(given)) return Sent.Failed(Fail.PLAIN)
         // A user name or password in the address goes the standard way, as a sign-in header, and never in the address.
         val url = given.withoutUser()
         val ts = clock() / 1000

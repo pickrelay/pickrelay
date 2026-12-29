@@ -1,5 +1,6 @@
 package io.github.pickyrelay.send
 
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** Addresses that only work inside a home or office network (design §36, §39). */
@@ -27,6 +28,24 @@ object Hosts {
         // One word, not a number: only the home network's own name server knows it.
         return '.' !in h && !h.all { it in '0'..'9' }
     }
+
+    /** The phone itself: "localhost", 127.x.x.x or ::1. What is sent there never leaves the phone. */
+    fun isPhone(host: String): Boolean {
+        val h = host.lowercase().trimEnd('.').removePrefix("[").removeSuffix("]")
+        if (h == "localhost" || h == "::1") return true
+        val parts = h.split('.')
+        return parts.size == 4 && parts[0] == "127" && parts.all { p -> p.isNotEmpty() && p.length <= 3 && p.all { it in '0'..'9' } }
+    }
+
+    /**
+     * Whether [url] is an address nothing is ever sent to: one without encryption (http://) that is neither at home
+     * nor the phone itself. What the person chose would cross the internet for anyone on the way to read
+     * (2026-12-29). send/Webhook refuses it whatever way it came in; the screens say so before.
+     */
+    fun plainOutside(url: HttpUrl): Boolean = !url.isHttps && !isPhone(url.host) && !isHome(url.host)
+
+    /** The same for an address as it is typed or saved; false when it is no web address with a scheme in front. */
+    fun plainOutside(address: String): Boolean = address.trim().toHttpUrlOrNull()?.let(::plainOutside) == true
 
     /** The host of an address, with or without "http://" or "https://" in front; null when it is not a web address. */
     fun hostOf(address: String): String? {

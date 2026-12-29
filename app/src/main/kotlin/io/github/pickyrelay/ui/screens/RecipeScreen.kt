@@ -59,7 +59,7 @@ internal data class SampleBank(
 ) {
     /** Whether amounts are read with [way]: 0 texts and app notifications, 1 texts only, 2 app notifications only. */
     fun sortedFor(way: Int): Boolean = when {
-        Edition.isPlay || way == 2 -> appsSorted
+        !Edition.readsTexts || way == 2 -> appsSorted
         way == 1 -> sorted
         else -> sorted || appsSorted
     }
@@ -89,7 +89,7 @@ class RecipeSettingsState internal constructor(
     /** The banks to choose from: those of the design, or the rows of a real recipe. They are not kept with the rest. */
     internal var banks by mutableStateOf(banks)
 
-    /** 0 both, 1 texts only, 2 app notifications only. The Play edition reads app notifications only. */
+    /** 0 both, 1 texts only, 2 app notifications only. Where no texts are read, always app notifications only. */
     var way by mutableIntStateOf(way)
     var picked by mutableStateOf(picked)
     var moreOpen by mutableStateOf(open)
@@ -179,14 +179,14 @@ internal fun RecipeFirstBanks(title: String, state: RecipeSettingsState, onNext:
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Txt(title, style = Type.title, modifier = Modifier.semantics { heading() })
             // Without the choice of what to read, the hint about app notifications moves up here.
-            if (Edition.isPlay) Txt(t(R.string.recipe_apps_hint), style = Type.titleSub, color = Pick.colors.sub)
+            if (!Edition.readsTexts) Txt(t(R.string.recipe_apps_hint), style = Type.titleSub, color = Pick.colors.sub)
         }
         RecipeSettings(state)
     }
 }
 
 /**
- * The parts of the bank recipe's settings: what to read (not in the Play edition), the banks, and what is sent.
+ * The parts of the bank recipe's settings: what to read (where texts are read), the banks, and what is sent.
  * Call it inside the scrolling column of a screen.
  */
 @Composable
@@ -231,7 +231,7 @@ fun RecipeSettings(state: RecipeSettingsState) {
         )
         CheckRow(checked = state.allPicked, onChange = { state.toggleAll() }, label = t(R.string.recipe_banks_all))
         banks.forEachIndexed { index, bank ->
-            val apps = if (Edition.isPlay) count(R.plurals.recipe_bank_apps, bank.apps.size, "apps" to bank.apps.joinToString(", ")) else null
+            val apps = if (!Edition.readsTexts) count(R.plurals.recipe_bank_apps, bank.apps.size, "apps" to bank.apps.joinToString(", ")) else null
             if (state.blocked(bank)) {
                 CheckRow(
                     checked = false,

@@ -59,7 +59,7 @@ jobs:
         with:
           cache-provider: external
       # 두 판의 시험 · 약속의 예시 · 빌드 도구의 시험을 돌리고, 두 판의 앱을 만든다.
-      # 플레이판에 문자 권한이 없는지도 이 안에서 본다(app/build.gradle.kts의 VerifyManifestTask).
+      # 두 판의 권한이 정한 것뿐인지도 이 안에서 본다(app/build.gradle.kts의 VerifyManifestTask).
       # --no-daemon: Gradle이 일을 마치면 바로 꺼진다. 받아 둔 것은 Gradle이 꺼진 뒤에 저장되어야 하는데,
       # 위의 도구는 자기 캐시를 쓸 때만 Gradle을 꺼 준다(그 도구의 글 'Stopping the Gradle daemon').
       # 시간 제한: 보통 5~7분이면 끝난다. 시험이 멈추면 기록에는 아무것도 찍히지 않은 채 서 있기만 한다(2026-12-23에 그렇게 한 시간을 섰다).

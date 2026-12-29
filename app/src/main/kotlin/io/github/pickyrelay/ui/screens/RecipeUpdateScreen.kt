@@ -109,7 +109,7 @@ private val RecipeUpdateRequests = listOf(
     RecipeUpdateRequest(source = "1588-0000", bank = "우리은행", isApp = false, mine = false, confirmedBy = 3, pastTexts = 4),
 )
 
-/** What the changed recipe asks to read in this edition: the Play edition reads no texts, so it is never asked about them. */
+/** What the changed recipe asks to read in this edition: one that reads no texts is never asked about them. */
 private fun recipeUpdateRequests() = RecipeUpdateRequests.filter { it.isApp || Edition.readsTexts }
 
 /** How many more places the changed recipe asks to read. The home screen says the same number on its card. */
@@ -143,7 +143,7 @@ private class RecipeUpdateAsk(val chip: String, val name: String, val why: Strin
 /**
  * Screen 17 — "OK to read more?" A recipe that changed wants to read more places. Each new place starts
  * turned off and is allowed on its own; what was read before goes on either way. A new number that already
- * sent texts asks whether those should go out too. The Play edition never reads texts: it shows new apps only.
+ * sent texts asks whether those should go out too. Where no texts are read, it shows new apps only.
  */
 @Composable
 fun RecipeUpdateScreen() {

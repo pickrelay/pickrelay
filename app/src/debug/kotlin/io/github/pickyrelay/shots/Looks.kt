@@ -49,6 +49,7 @@ object Looks {
             Look("36-TestAddress", Route.Destination(DestinationStart.WrongAddress)),
             Look("37-TestSilent", Route.Destination(DestinationStart.NoAnswer)),
             Look("38-TestRefused", Route.Destination(DestinationStart.Refused)),
+            Look("35-DestinationNotEncrypted", Route.Destination(DestinationStart.NotEncrypted)),
             Look("39-MyRecipes", Route.MyRecipes()),
             Look("40-RecipeAdd", Route.MyRecipes(MyRecipesView.Add)),
             Look("41-Country", Route.MyRecipes(MyRecipesView.Country)),
@@ -68,6 +69,7 @@ object Looks {
     /** Pictures of the Play edition. */
     private val play: Map<Int, List<Look>> = mapOf(
         892 to listOf(
+            Look("24-PlayNumbersAsk", Route.Numbers(ask = true)),
             Look("25-PlayMain", Route.Main()),
             Look("26-PlayRecipe", Route.Recipe()),
             Look("27-PlayPick", Route.Pick),
@@ -94,7 +96,7 @@ object Looks {
                 Look("License", Route.License(0)),
                 Look("MainCountry", Route.Main(pickingCountry = true)),
             )
-        // The Play edition reads no texts and has no screens about them.
+        // Where no texts are read there are no screens about them.
         all.filter { Edition.readsTexts || !it.route.isAboutTexts }
     }
 }

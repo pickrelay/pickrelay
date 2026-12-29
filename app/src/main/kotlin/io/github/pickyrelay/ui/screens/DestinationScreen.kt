@@ -108,8 +108,10 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
         }
     }
     val save = {
-        keep(state.phase == 2, false)
-        state.save()
+        if (state.mayBeUsed()) {
+            keep(state.phase == 2, false)
+            state.save()
+        }
     }
 
     // "Show me how", for a person who has no server: the guide this build names (the brand's brand.json), in the
@@ -225,7 +227,15 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
                 keyboardActions = KeyboardActions(onDone = { state.test() }),
             )
             state.problem?.let { problem ->
-                DestinationAlert(t(if (problem == AddressProblem.Empty) R.string.dest_empty else R.string.fail_format))
+                DestinationAlert(
+                    t(
+                        when (problem) {
+                            AddressProblem.Empty -> R.string.dest_empty
+                            AddressProblem.Format -> R.string.fail_format
+                            AddressProblem.Plain -> R.string.fail_plain_fix
+                        },
+                    ),
+                )
             }
             if (state.unencrypted) Txt(t(R.string.dest_plain), style = Type.note, color = Pick.colors.sub)
         }

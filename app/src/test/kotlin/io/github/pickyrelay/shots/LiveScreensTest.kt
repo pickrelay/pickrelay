@@ -24,6 +24,7 @@ import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.pickyrelay.R
@@ -51,6 +52,8 @@ import io.github.pickyrelay.relay.Skip
 import io.github.pickyrelay.relay.Way
 import io.github.pickyrelay.security.PlainSecretBox
 import io.github.pickyrelay.security.wrapString
+import io.github.pickyrelay.send.Fail
+import io.github.pickyrelay.send.LastFail
 import io.github.pickyrelay.send.NetNow
 import io.github.pickyrelay.send.SendStatus
 import io.github.pickyrelay.send.TestSend
@@ -59,6 +62,7 @@ import io.github.pickyrelay.store.LogResult
 import io.github.pickyrelay.store.LogRow
 import io.github.pickyrelay.store.StoreJson
 import io.github.pickyrelay.ui.kit.Times
+import io.github.pickyrelay.ui.screens.senderShown
 import io.github.pickyrelay.ui.screens.whyNot
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -68,6 +72,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -315,6 +320,75 @@ class LiveScreensTest {
         until { shown(word(R.string.common_days_keep) + " " + word(R.string.common_only_here)) }
     }
 
+    /**
+     * Google Play: a reading permission that was never on is not asked from Settings. The person is led to the screen
+     * that first says what is read and where it goes, or, with nothing of the kind chosen, to where it is chosen.
+     */
+    @Test
+    fun settingsAsksForNothingBeforeTheBoxWasRead() {
+        assumeTrue("only the app from Google Play has the box", Edition.isPlay)
+        notificationAccess(false)
+        val texts = turnOnLabel(R.string.perm_texts)
+        val apps = turnOnLabel(R.string.perm_apps)
+
+        chosen { it.copy(texts = Reading(Mode.PICKED, picked = setOf("15882100")), apps = Reading(Mode.OFF), destination = elsewhere) }
+        // The settings screen again for each case, as if it were opened anew.
+        var visit by mutableStateOf(0)
+        compose.setContent { key(visit) { Stage(Look("live", Route.Settings), world) } }
+        openPermissions()
+        pressNamed(texts)
+        until { shown(word(R.string.perm_tell_texts_only)) }
+        assertNull("nothing is asked yet", shadowOf(compose.activity).lastRequestedPermission)
+
+        // App notifications were not chosen: there is nothing to say about them, so they are chosen first.
+        visit += 1
+        openPermissions()
+        pressNamed(apps)
+        until { shown(word(R.string.pick_sub)) }
+        assertNull("the phone's list is not opened", shadowOf(compose.activity).nextStartedActivity)
+
+        chosen { it.copy(texts = Reading(Mode.OFF), apps = Reading(Mode.PICKED, picked = setOf(bank))) }
+        visit += 1
+        openPermissions()
+        pressNamed(apps)
+        until { shown(word(R.string.perm_tell)) }
+        assertNull(shadowOf(compose.activity).nextStartedActivity)
+        visit += 1
+        openPermissions()
+        pressNamed(texts)
+        until { shown(word(R.string.pick_sub)) }
+
+        // Whoever had it on before knows the box: the phone's list opens at once, as from home.
+        notificationAccess(true)
+        AccessLog.look(app)
+        notificationAccess(false)
+        visit += 1
+        openPermissions()
+        pressNamed(apps)
+        assertNotNull(shadowOf(compose.activity).nextStartedActivity)
+    }
+
+    /** App notifications were on before and are off, and texts were never on: turning back on starts with the box. */
+    @Test
+    fun homeTellsAboutTextsFirstEvenWhenAppNotificationsWereOnBefore() {
+        assumeTrue("only where texts are read", Edition.readsTexts)
+        AccessLog.look(app)
+        notificationAccess(false)
+        AccessLog.look(app)
+        chosen {
+            it.copy(
+                texts = Reading(Mode.PICKED, picked = setOf("15882100")),
+                apps = Reading(Mode.PICKED, picked = setOf(bank)),
+                destination = elsewhere,
+            )
+        }
+        show(Route.Home())
+        until { clickable(word(R.string.home_fix)) }
+        press(word(R.string.home_fix))
+        until { shown(word(R.string.perm_no_screen)) }
+        assertNull("nothing is asked yet", shadowOf(compose.activity).lastRequestedPermission)
+    }
+
     @Test
     fun deletingEverythingStartsOver() {
         val now = System.currentTimeMillis()
@@ -431,6 +505,74 @@ class LiveScreensTest {
         assertNotNull(relay.settings.value?.destination)
     }
 
+    @Test
+    fun theLineUnderTheTitleFollowsWhatWasJustSaved() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = MockResponse.Builder().code(204).build()
+        }
+        chosen { it.copy(destination = elsewhere) }
+        val url = server.url("/hook").toString()
+        val untested = word(R.string.ready_untested)
+        show(Route.Destination(edit = true))
+        until { shown(untested) }
+        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement(url)
+        compose.waitForIdle()
+        press(word(R.string.test_send))
+        until { clickable(word(R.string.common_save)) }
+        press(word(R.string.common_save))
+        until { shown(word(R.string.common_saved)) }
+        notShown(untested)
+
+        // Another server, saved without a test: nothing is known about it.
+        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement(url + "2")
+        compose.waitForIdle()
+        press(word(R.string.dest_save_untested))
+        until { shown(word(R.string.common_saved)) }
+        sees(untested)
+    }
+
+    @Test
+    fun anAddressWithoutEncryptionOutsideTheHomeIsNeitherTestedNorSaved() {
+        val said = word(R.string.fail_plain_fix)
+        var edit by mutableStateOf(false)
+        compose.setContent { key(edit) { Stage(Look("live", Route.Destination(edit = edit)), world) } }
+        until { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasSetTextAction()).performTextInput("http://example.com/hook")
+        compose.waitForIdle()
+        // While it is typed: what such an address is for.
+        sees(word(R.string.dest_plain))
+        press(word(R.string.test_send))
+        until { shown(said) }
+        notShown(word(R.string.test_sending))
+        notShown(word(R.string.test_later))
+        assertEquals(Settings(), stored())
+
+        // One saved by an older build: said as soon as the screen opens, and another one like it is not saved.
+        val old = Destination("http://example.com/hook")
+        chosen { it.copy(destination = old) }
+        edit = true
+        until { shown(said) }
+        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("http://example.com/hook2")
+        compose.waitForIdle()
+        notShown(said)
+        press(word(R.string.dest_save_untested))
+        until { shown(said) }
+        assertEquals(old, stored().destination)
+    }
+
+    @Test
+    fun homeLeadsToTheAddressThatNothingIsSentTo() {
+        chosen { it.copy(apps = Reading(Mode.PICKED, picked = setOf(bank)), destination = Destination("http://example.com/hook")) }
+        notificationAccess(true)
+        val now = System.currentTimeMillis()
+        compose.await { relay.status.update { SendStatus(failingSince = now, last = LastFail(now, Fail.PLAIN)) } }
+        relay.db.addWaiting(LogRow(at = now, via = "APP", label = bank, result = LogResult.WAITING), "E1", "p:AQ==", now)
+        show(Route.Home())
+        until { shown(word(R.string.fail_plain)) }
+        press(word(R.string.saved_days_change))
+        until { shown(word(R.string.fail_plain_fix)) }
+    }
+
     // ── the way from the first screens to home ──
 
     @Test
@@ -448,6 +590,57 @@ class LiveScreensTest {
         press(word(R.string.perm_later))
         until { shown(word(R.string.home_no_apps)) }
         assertFalse("Back at Home must leave the app", compose.activity.onBackPressedDispatcher.hasEnabledCallbacks())
+    }
+
+    /**
+     * The box of the Play edition says what is read before anything is turned on (Google Play asks for it): the texts
+     * and the apps the person chose, where they go, and that it goes on while the app is closed. Whatever is chosen,
+     * texts are named while they are read.
+     */
+    @Test
+    fun theBoxNamesTheTextsAndTheAppsThatAreRead() {
+        assumeTrue("only the app from Google Play has the box", Edition.isPlay)
+        val picked = Reading(Mode.PICKED, picked = setOf("15882100", "15885000"))
+        val all = Reading(Mode.ALL)
+        val off = Reading(Mode.OFF)
+        val oneApp = Reading(Mode.PICKED, picked = setOf(bank))
+        val noApp = Reading(Mode.PICKED)
+        // Written the way every screen writes a number (this stage names a language and no country: as it came).
+        val senders = listOf("15882100", "15885000").joinToString(", ") { senderShown(it, "") }
+        val allTexts = word(R.string.perm_tell_all_texts)
+        val allApps = word(R.string.perm_tell_all_apps)
+        fun closing(id: Int) = word(id).replace("{app_name}", word(R.string.app_name))
+
+        class Case(val texts: Reading, val apps: Reading, val keep: Boolean, val title: Int, val closing: Int, vararg val rows: String)
+        val cases = listOf(
+            Case(picked, oneApp, false, R.string.perm_tell_both, R.string.perm_tell_both_closed, senders, bank),
+            Case(picked, oneApp, true, R.string.perm_tell_both, R.string.perm_tell_saving, senders, bank),
+            Case(picked, all, false, R.string.perm_tell_both, R.string.perm_tell_all_closed, senders, allApps),
+            Case(picked, off, false, R.string.perm_tell_texts_only, R.string.perm_tell_both_closed, senders),
+            // Nothing of the apps is sent yet: they are only kept on this phone, and the last sentence says so.
+            Case(picked, noApp, true, R.string.perm_tell_texts_only, R.string.perm_tell_saving, senders),
+            Case(all, oneApp, false, R.string.perm_tell_both, R.string.perm_tell_closed, allTexts, bank),
+            Case(all, all, false, R.string.perm_tell_both, R.string.perm_tell_all_closed, allTexts, allApps),
+            Case(all, off, false, R.string.perm_tell_texts_only, R.string.perm_tell_all_closed, allTexts),
+        )
+        show(Route.Permission)
+        for (case in cases) {
+            chosen { it.copy(texts = case.texts, apps = case.apps, keep = it.keep.copy(on = case.keep), destination = elsewhere) }
+            until { shown(word(case.title)) && shown(closing(case.closing)) && case.rows.all { row -> shown(row) } }
+            sees(word(R.string.perm_tell_texts))
+            sees("example.com")
+            if (case.title == R.string.perm_tell_texts_only) notShown(word(R.string.perm_tell_apps)) else sees(word(R.string.perm_tell_apps))
+        }
+
+        // Before there is a server the texts are named all the same, and no place is.
+        chosen { it.copy(texts = picked, apps = noApp, keep = it.keep.copy(on = true), destination = null) }
+        until { shown(word(R.string.perm_tell_texts_only)) && !shown("example.com") }
+        sees(senders)
+
+        // Without texts nothing is said about them.
+        chosen { it.copy(texts = off, apps = oneApp, keep = it.keep.copy(on = false), destination = elsewhere) }
+        until { shown(word(R.string.perm_tell)) }
+        notShown(word(R.string.perm_tell_texts))
     }
 
     @Test
@@ -471,7 +664,7 @@ class LiveScreensTest {
 
     @Test
     fun aSenderTypedInIsChosenAtOnce() {
-        assumeTrue("only the direct edition reads texts", Edition.readsTexts)
+        assumeTrue("only where texts are read", Edition.readsTexts)
         show(Route.Numbers())
         until { nodes(hasSetTextAction()).isNotEmpty() }
         // Text access is off: the list of the last 30 days is not shown, but a known sender can be typed in.
@@ -918,7 +1111,7 @@ class LiveScreensTest {
 
     @Test
     fun theSendersOfARecipeAreListedByNameWithTheOnesChosenByHand() {
-        assumeTrue("only the direct edition reads texts", Edition.readsTexts)
+        assumeTrue("only where texts are read", Edition.readsTexts)
         chosen {
             RecipeChoices.put(it.copy(texts = Reading(Mode.PICKED, picked = setOf("1566-0000"))), bankUse("woori"), textsOn = true, appsOn = true)
         }
@@ -976,6 +1169,20 @@ class LiveScreensTest {
 
     private fun chosen(change: (Settings) -> Settings) {
         compose.await { relay.settings.update(change) }
+    }
+
+    /** How a switch of a permission that is off is called for a screen reader. */
+    private fun turnOnLabel(name: Int): String = word(R.string.common_turn_on_label).replace("{name}", word(name))
+
+    private fun pressNamed(description: String) {
+        compose.onNode(hasContentDescription(description) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+    }
+
+    /** Unfolds the permissions on the settings screen. */
+    private fun openPermissions() {
+        until { clickable(word(R.string.settings_perms), exact = false) }
+        press(word(R.string.settings_perms))
     }
 
     /** What is stored now. */

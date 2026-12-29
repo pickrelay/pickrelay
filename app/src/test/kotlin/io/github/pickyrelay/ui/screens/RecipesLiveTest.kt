@@ -14,8 +14,7 @@ import java.util.Locale
 
 /**
  * The recipes of this repository in the shapes the screens show (ui/screens/RecipesLive), and a choice made on the
- * screens as the recipe in use it becomes. Both editions run it: the Play edition reads no texts, so its recipes have
- * apps only.
+ * screens as the recipe in use it becomes. Both editions run it.
  */
 class RecipesLiveTest {
     private val book = Book(1, LocalDate.parse("2026-12-22"), RepoFiles.recipeFolders.map(RepoFiles::recipe))
@@ -51,7 +50,7 @@ class RecipesLiveTest {
         assertEquals(listOf("농협은행", "지역 농·축협", "KB국민은행", "우리은행", "IBK기업은행"), banks.map { it.name })
         assertEquals(listOf("NH스마트뱅킹", "NH올원뱅크"), banks[0].apps)
         assertEquals(listOf("NH콕뱅크"), banks[1].apps)
-        // Texts are read by the direct edition only; every bank has an app.
+        // Every bank has texts, where they are read, and an app.
         assertTrue(banks.all { it.textsToo == Edition.readsTexts })
         assertTrue(banks.all { it.appsToo })
         // The texts of every bank are sorted into amounts; of the apps, only the ones whose alerts the recipe can read.
