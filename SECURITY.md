@@ -17,7 +17,7 @@ GitHub의 '비공개 취약점 신고'입니다. 쓴 글은 공개되지 않고 
 
 ## 어느 버전을 고치나
 
-가장 새 버전에서 고칩니다. 지금 내놓은 버전은 구글 플레이의 플레이판 0.1.0 하나입니다(2026-12-28). 직접 설치판은 아직 내놓지 않았습니다.
+가장 새 버전에서 고칩니다. 지금 내놓은 버전은 구글 플레이의 플레이판 0.1.1입니다(2026-12-29). 직접 설치판은 아직 내놓지 않았습니다.
 
 보안과 상관없는 고장은 이슈로 알려 주세요.
 
@@ -40,6 +40,6 @@ Please do not include real messages, real server addresses or real keys. Made-up
 
 ## Supported versions
 
-Fixes go into the newest version. The only released version is 0.1.0 of the Google Play edition (2026-12-28). The direct-install edition has not been released yet.
+Fixes go into the newest version. The current release is 0.1.1 of the Google Play edition (2026-12-29). The direct-install edition has not been released yet.
 
 For problems that are not about security, please open an issue.
