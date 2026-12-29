@@ -59,6 +59,7 @@ import io.github.pickyrelay.store.LogResult
 import io.github.pickyrelay.store.LogRow
 import io.github.pickyrelay.store.StoreJson
 import io.github.pickyrelay.ui.kit.Times
+import io.github.pickyrelay.ui.screens.whyNot
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -268,6 +269,34 @@ class LiveScreensTest {
         assertTrue(relay.db.recentLog(10).isEmpty())
         // Home's numbers of today stay as they were.
         assertEquals(2, relay.db.logSince(Times.startOfDay(now)).size)
+    }
+
+    @Test
+    fun whateverTheReasonALineThatWasNotSentOpensToSayWhy() {
+        val now = System.currentTimeMillis()
+        chosen { it.copy(apps = Reading(Mode.PICKED, picked = setOf(bank)), destination = elsewhere) }
+        // One line for every reason there is, each from an app with a name of its own.
+        val apps = Skip.entries.associateWith { "com.example.reason${it.ordinal}" }
+        compose.await { relay.names.update { AppNameList(apps.entries.associate { (skip, app) -> app to "Reason ${skip.ordinal}" }) } }
+        for ((skip, app) in apps) {
+            relay.db.addLog(LogRow(at = now - skip.ordinal, via = "APP", label = app, result = LogResult.NOT_SENT, reason = skip.name))
+        }
+
+        show(Route.Log)
+        until { Skip.entries.all { shown("Reason ${it.ordinal}") } }
+        for (skip in Skip.entries) {
+            val words = whyNot(skip.name)
+            assertNotNull("${skip.name} has words to say why", words)
+            // A row that has nothing to say cannot be pressed: this one opens, and says it.
+            assertTrue("the row of ${skip.name} opens", clickable("Reason ${skip.ordinal}"))
+            press("Reason ${skip.ordinal}")
+            until { shown(word(checkNotNull(words))) }
+        }
+        // The one that could not be opened in the first version, which had no words for it.
+        assertEquals(R.string.log_unreadable, whyNot(Skip.UNREADABLE.name))
+        // A reason only a newer version knows has no words here, and its row stays closed rather than opening empty.
+        assertEquals(null, whyNot("SOMETHING_NEWER"))
+        assertEquals(null, whyNot(null))
     }
 
     // ── settings ──

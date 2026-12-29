@@ -285,6 +285,8 @@ class MoveScreensTest {
         compose.waitForIdle()
         shadowOf(Looper.getMainLooper()).idle()
         notShown(word(R.string.export_done))
+        // Closing the phone's screen is no failure.
+        notShown(word(R.string.export_failed))
         clickableNow(word(R.string.export_save))
     }
 
@@ -301,11 +303,41 @@ class MoveScreensTest {
         }
         shadowOf(app.contentResolver).registerOutputStream(uri, full)
         shadowOf(compose.activity).receiveResult(asked.intent, Activity.RESULT_OK, Intent().setData(uri))
-        until { clickable(word(R.string.export_save)) }
-        compose.waitForIdle()
-        shadowOf(Looper.getMainLooper()).idle()
+        // The screen says so: without a word the person would take the file for saved.
+        until { shown(word(R.string.export_failed)) }
         notShown(word(R.string.export_done))
         // It can be tried again.
+        clickableNow(word(R.string.export_save))
+
+        // Trying again takes the line away, and a file that is written is called saved.
+        press(word(R.string.export_save))
+        notShown(word(R.string.export_failed))
+        val again = shadowOf(compose.activity).nextStartedActivityForResult
+        val out = ByteArrayOutputStream()
+        val place = Uri.parse("content://files.example/settings.json")
+        shadowOf(app.contentResolver).registerOutputStream(place, out)
+        shadowOf(compose.activity).receiveResult(again.intent, Activity.RESULT_OK, Intent().setData(place))
+        until { shown(word(R.string.export_done)) }
+        notShown(word(R.string.export_failed))
+        assertTrue(SettingsFiles.read { ByteArrayInputStream(out.toByteArray()) } is SettingsFiles.Read.Ok)
+    }
+
+    @Test
+    fun changingWhatGoesInTakesTheFailureAway() {
+        fill()
+        show(Route.Export)
+        until { clickable(word(R.string.export_save)) }
+        press(word(R.string.export_save))
+        val asked = shadowOf(compose.activity).nextStartedActivityForResult
+        val uri = Uri.parse("content://files.example/full.json")
+        shadowOf(app.contentResolver).registerOutputStream(uri, object : OutputStream() {
+            override fun write(b: Int) = throw IOException("no space left")
+        })
+        shadowOf(compose.activity).receiveResult(asked.intent, Activity.RESULT_OK, Intent().setData(uri))
+        until { shown(word(R.string.export_failed)) }
+        // What the line was about is no longer what would be written.
+        press(word(R.string.export_saved))
+        notShown(word(R.string.export_failed))
         clickableNow(word(R.string.export_save))
     }
 

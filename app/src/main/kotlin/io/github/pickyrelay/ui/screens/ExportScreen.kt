@@ -136,6 +136,7 @@ fun ExportScreen() {
             saved = false
         },
         saved = saved,
+        failed = false,
         // The real app opens the phone's "save a file" screen here.
         onSave = { saved = true },
         onDone = { nav.back() },
@@ -159,6 +160,8 @@ private fun ExportLive(live: Live) {
     LaunchedEffect(settings, given) { has = live.mover.has() }
     var on by rememberSaveable { mutableIntStateOf(ExportStart) }
     var saved by rememberSaveable { mutableStateOf(false) }
+    // The file could not be written where the person said: told until the next try or the next change.
+    var failed by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
     val h = has
@@ -205,7 +208,9 @@ private fun ExportLive(live: Live) {
             val into = chosen
             // It is finished also when the screen is left: half a file would be of no use.
             live.scope.launch {
-                saved = writeSettingsFile(live, app, uri, into)
+                val written = writeSettingsFile(live, app, uri, into)
+                saved = written
+                failed = !written
                 busy = false
             }
         }
@@ -216,9 +221,16 @@ private fun ExportLive(live: Live) {
         onFlip = {
             on = flipped(on, it)
             saved = false
+            failed = false
         },
         saved = saved,
-        onSave = { if (!busy) picker.launch(settingsFileName(context)) },
+        failed = failed,
+        onSave = {
+            if (!busy) {
+                failed = false
+                picker.launch(settingsFileName(context))
+            }
+        },
         onDone = { nav.back() },
     )
 }
@@ -272,9 +284,18 @@ private suspend fun writeSettingsFile(live: Live, context: Context, uri: Uri, pa
  *
  * @param on one bit for every [Part], by its place in the list
  * @param saved the file was saved just now, with what is ticked
+ * @param failed the file could not be written just now: nothing was saved, and it can be tried again
  */
 @Composable
-private fun ExportPage(rows: List<ExportLine>, on: Int, onFlip: (Part) -> Unit, saved: Boolean, onSave: () -> Unit, onDone: () -> Unit) {
+private fun ExportPage(
+    rows: List<ExportLine>,
+    on: Int,
+    onFlip: (Part) -> Unit,
+    saved: Boolean,
+    failed: Boolean,
+    onSave: () -> Unit,
+    onDone: () -> Unit,
+) {
     val nav = LocalNav.current
     val any = rows.any { on and bit(it.part) != 0 }
 
@@ -314,6 +335,8 @@ private fun ExportPage(rows: List<ExportLine>, on: Int, onFlip: (Part) -> Unit, 
                 Txt(t(R.string.export_done_next), style = Type.note, color = Pick.colors.sub)
             }
         }
+        // Said in orange and read aloud at once: the person thinks a file is there, and none is.
+        if (failed && !saved && any) DestinationAlert(t(R.string.export_failed))
     }
 }
 

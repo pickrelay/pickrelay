@@ -149,17 +149,21 @@ internal fun LogLive(live: Live) {
     )
 }
 
-/** The text that says why one was not sent; null for a reason the screens have no words for. */
-private fun whyNot(reason: String?): Int? = when (reason) {
-    Skip.NOT_SENDER.name -> R.string.log_not_sender
-    Skip.NOT_APP.name -> R.string.log_not_app
-    Skip.HIDDEN.name -> R.string.log_hidden
+/**
+ * The text that says why one was not sent. Every reason has words: a reason added to [Skip] without a line here does
+ * not compile. Null only for a reason this version of the app does not know (a line written by a newer one).
+ */
+internal fun whyNot(reason: String?): Int? = when (Skip.entries.firstOrNull { it.name == reason }) {
+    Skip.NOT_SENDER -> R.string.log_not_sender
+    Skip.NOT_APP -> R.string.log_not_app
+    Skip.HIDDEN -> R.string.log_hidden
     // "Add a server to start sending."
-    Skip.NO_DESTINATION.name -> R.string.home_no_dest_sub
-    Skip.NOT_KIND.name -> R.string.log_not_kind
+    Skip.NO_DESTINATION -> R.string.home_no_dest_sub
+    Skip.NOT_KIND -> R.string.log_not_kind
     // The design has no sentence for it yet: the name of the recipe's setting, "each transaction only once".
-    Skip.DUPLICATE.name -> R.string.recipe_once
-    else -> null
+    Skip.DUPLICATE -> R.string.recipe_once
+    Skip.UNREADABLE -> R.string.log_unreadable
+    null -> null
 }
 
 /**
