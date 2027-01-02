@@ -75,8 +75,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.3.1"
         // 늘 도는 서비스가 하는 일을 적은 글(매니페스트의 PROPERTY_SPECIAL_USE_FGS_SUBTYPE). 플레이 심사에서 읽힌다.
         manifestPlaceholders["fgsSubtype"] = "Forwards the texts and app notifications the user picked to the user's own " +
             "server as they arrive, and keeps the ones it could not send yet until the server takes them."

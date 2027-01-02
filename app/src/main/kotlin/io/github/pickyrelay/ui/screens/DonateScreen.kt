@@ -160,6 +160,7 @@ fun DonateScreen(app: String? = null, sender: String? = null) {
     ) {
         when (step) {
             DonateStep.Ready -> {
+                DonateCheck()
                 PrimaryButton(text = t(R.string.give_send), onClick = { step = DonateStep.Sent }, tone = Tone.Blue)
                 TextButton(text = t(R.string.give_send_github), onClick = { step = DonateStep.Code })
             }
@@ -354,6 +355,7 @@ private fun DonateHeldView(live: Live, now: DonateHeld, onBack: () -> Unit, onDo
                         ),
                     )
                 }
+                DonateCheck()
                 PrimaryButton(text = t(R.string.give_send), onClick = { live.giver.post(now.draft()) }, tone = Tone.Blue)
                 if (named) TextButton(text = t(R.string.give_send_github), onClick = { live.giver.postNamed(now.draft()) })
             }
@@ -380,6 +382,12 @@ private fun DonateHeldView(live: Live, now: DonateHeld, onBack: () -> Unit, onDo
             }
         }
     }
+}
+
+/** Right above the buttons: no rule finds every name, so the last look is the person's. */
+@Composable
+private fun DonateCheck() {
+    Txt(t(R.string.give_check), style = ts(15, 600, 1.4))
 }
 
 /** Puts the code on the clipboard, for pasting it into GitHub's page. It is no secret: it only works with the person's approval there. */

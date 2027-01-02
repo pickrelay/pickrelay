@@ -8,7 +8,7 @@ import java.util.Random
  *
  * - Every digit becomes another digit. How many there are and how they are grouped stays (73,000 → 58,214), so the
  *   format can still be read from it.
- * - What looks like a name, a phone number or an address is hidden to begin with; the person can show it again.
+ * - What looks like a name ([Names]), a phone number or an address is hidden to begin with; the person can show it again.
  * - Links and mail addresses are hidden and stay hidden: the relay refuses a contribution that holds one.
  * - The person hides any other word by pressing it.
  *
@@ -44,8 +44,17 @@ object Masking {
      * @param numbers replaces the digits; one for a whole contribution, so the same number becomes the same number
      * @param hints values a recipe read from these very words as a name, a phone number or an address
      * @param maxLength how long the words put together again may be, in characters; what does not fit is left out
+     * @param all everything that is contributed: its title says what kind of text it is, too
      */
-    fun words(raw: String, numbers: Numbers, hints: Collection<String> = emptyList(), maxLength: Int = Contributions.MAX_TEXT): List<Word> {
+    fun words(
+        raw: String,
+        numbers: Numbers,
+        hints: Collection<String> = emptyList(),
+        maxLength: Int = Contributions.MAX_TEXT,
+        all: String = raw,
+    ): List<Word> {
+        val money = Names.isMoney(all)
+        val korean = Names.isKorean(all)
         val lines = lines(raw)
         val hintWords = hints.flatMap { hint -> clean(hint).flatMap { it } }.filter { it.codePointCount(0, it.length) >= 2 }.toSet()
         val out = ArrayList<Word>()
@@ -57,6 +66,7 @@ object Masking {
             line.forEachIndexed { index, word ->
                 if (isPhoneNumber(word) || isMaskedName(word) || hintWords.any { it in word }) hide[index] = true
             }
+            val named = Names.find(line, money, korean)
             line.forEachIndexed { index, word ->
                 val joined = when {
                     out.isEmpty() -> Joined.START
@@ -64,15 +74,14 @@ object Masking {
                     else -> Joined.SPACE
                 }
                 val locked = Contributions.hasLink(word) || Contributions.hasMailAddress(word)
-                val parts = if (locked) null else honorific(word)
-                val made = if (parts != null) {
-                    listOf(
-                        Word(numbers.replace(parts.first), joined, hidden = true, locked = false),
-                        Word(numbers.replace(parts.second), Joined.GLUED, hidden = false, locked = false),
-                    )
-                } else {
-                    listOf(Word(numbers.replace(word), joined, hidden = locked || hide[index], locked = locked))
+                val parts = when {
+                    locked -> null
+                    else -> honorific(word)?.let { (name, rest) -> listOf(Names.Part(name, hidden = true), Names.Part(rest, hidden = false)) }
+                        ?: named[index].takeUnless { hide[index] }
                 }
+                val made = parts?.mapIndexed { at, part ->
+                    Word(numbers.replace(part.text), if (at == 0) joined else Joined.GLUED, hidden = part.hidden, locked = false)
+                } ?: listOf(Word(numbers.replace(word), joined, hidden = locked || hide[index], locked = locked))
                 // Counted as if nothing were hidden: showing a word again must never make the text too long.
                 val more = made.sumOf { it.text.codePointCount(0, it.text.length).coerceAtLeast(HIDDEN.length) } + if (joined == Joined.START) 0 else 1
                 if (length + more > maxLength) return out
@@ -194,7 +203,7 @@ object Masking {
             val rest = word.substring(cut)
             if (HONORIFICS.none { rest.startsWith(it) }) continue
             val stem = word.substring(0, cut)
-            if (isNameLike(stem)) return stem to rest
+            if (isNameLike(stem) && !Names.isMadeOfKnown(stem)) return stem to rest
         }
         return null
     }

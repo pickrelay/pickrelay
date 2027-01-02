@@ -1,0 +1,3 @@
+• You can now contribute the format of a text. Tap a sender, then “Contribute this format” at the bottom. Only the one text you paste is used, and you see it with names and numbers masked before it goes public.
+• Names are found and hidden more thoroughly when you contribute. If one is still showing, tap it to hide it.
+• Fixed three places where the screen said something that wasn’t so.

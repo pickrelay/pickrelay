@@ -219,9 +219,10 @@ object Giving {
         val numbers = Masking.Numbers(random)
         val hints = hints(book, app, candidate.title, candidate.text, candidate.at)
         // A title is one line: its lines, if it has any, are joined.
-        val head = candidate.title?.let { Masking.words(it, numbers, hints, Contributions.MAX_TITLE) }.orEmpty()
+        val all = candidate.title.orEmpty() + "\n" + candidate.text
+        val head = candidate.title?.let { Masking.words(it, numbers, hints, Contributions.MAX_TITLE, all) }.orEmpty()
             .map { if (it.joined == Masking.Joined.LINE) it.copy(joined = Masking.Joined.SPACE) else it }
-        val body = Masking.words(candidate.text, numbers, hints, Contributions.MAX_TEXT)
+        val body = Masking.words(candidate.text, numbers, hints, Contributions.MAX_TEXT, all)
         if (body.isEmpty()) return null
         val label = Masking.label(name) ?: Masking.label(app) ?: Masking.label(app.substringAfterLast('.')) ?: "-"
         return Preview(

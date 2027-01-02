@@ -237,6 +237,76 @@ class MaskingTest {
     }
 
     @Test
+    fun aNameByItselfInATextAboutMoneyIsHidden() {
+        val same = { raw: String -> posted(raw).replace(Regex("[0-9]"), "9") }
+        assertEquals("[Web발신]\n농협 입금99,999원\n99/99 99:99\n999-****-9999-99 ○○○\n잔액999,999원", same("[Web발신]\n농협 입금73,000원\n12/18 09:12\n352-****-4054-93 홍길동\n잔액123,189원"))
+        // Wherever it stands, and joined to what is no name.
+        for ((raw, out) in listOf(
+            "홍길동 입금 50,000원 잔액 70,000원" to "○○○ 입금 99,999원 잔액 99,999원",
+            "홍길동입금 30,000원" to "○○○입금 99,999원",
+            "타행이체홍길동 30,000원" to "타행이체○○○ 99,999원",
+            "입금 30,000원 홍길동(월세)" to "입금 99,999원 ○○○(월세)",
+            "[하나은행] 홍길동에게 30,000원을 보냈어요 송금 완료" to "[하나은행] ○○○에게 99,999원을 보냈어요 송금 완료",
+            "예금주:홍길동 계좌 110-123" to "예금주:○○○ 계좌 999-999",
+            // Two letters, two family names, a family name by itself, a name from abroad, a nickname.
+            "김산 20,000원 입금" to "○○○ 99,999원 입금",
+            "남궁민수 20,000원 입금" to "○○○ 99,999원 입금",
+            "홍 길동 20,000원 입금" to "○○○ ○○○ 99,999원 입금",
+            "홍 길 동 20,000원 입금" to "○○○ ○○○ ○○○ 99,999원 입금",
+            "응우옌티흐엉 20,000원 입금" to "○○○ 99,999원 입금",
+            "NGUYEN VAN A 20,000원 입금" to "○○○ ○○○ ○○○ 99,999원 입금",
+            "입금 20,000원 철수엄마" to "입금 99,999원 ○○○",
+            // Names that begin with a word such texts are made of.
+            "입금 20,000원 이자영" to "입금 99,999원 ○○○",
+            "입금 20,000원 하나은" to "입금 99,999원 ○○○",
+            "입금 20,000원 정상은" to "입금 99,999원 ○○○",
+        )) assertEquals(out, same(raw))
+    }
+
+    @Test
+    fun whatTextsAboutMoneyAreMadeOfStays() {
+        for (plain in listOf(
+            "[Web발신] 국민 입금취소 50,000원 체크카드승인 잔액1,204,500원",
+            "3월분 관리비 30,000원 자동이체 완료",
+            "요금 73,000원이 정상적으로 출금되었습니다. 이용해 주셔서 감사합니다",
+            "카드대금 73,000원이 01/15 출금 예정입니다. 잔액을 확인해 주세요",
+            "고객님의 카드 결제가 취소되었습니다",
+            "[부림저축은행] 급여 1,500,000원 입금 거래후잔액 2,000,000원",
+            "KB국민카드 일시불 12,000원 승인 ATM 출금가능금액 10,000원",
+            "Your payment of \$50 to your card is due. Reply STOP to end",
+            "You've paid your balance",
+        )) assertEquals(shape(plain), shape(posted(plain)))
+    }
+
+    @Test
+    fun aNameInItsPlaceIsHiddenInAnyText() {
+        assertEquals("받는분 ○○○ 상품이 오늘 도착합니다", posted("받는분 홍길동 상품이 오늘 도착합니다"))
+        assertEquals("받는 분: ○○○\n보내는 분 ○○○", posted("받는 분: 홍길동\n보내는 분 김철수"))
+        assertEquals("담당 기사 ○○○ ○○○ 배송 예정", posted("담당 기사 김철수 010-1234-5678 배송 예정"))
+        assertEquals("○○○ 기사님이 오늘 배송합니다", posted("김철수 기사님이 오늘 배송합니다"))
+        assertEquals("[예시택배] ○○○기사님 배송출발", posted("[예시택배] 김철수기사님 배송출발"))
+        assertEquals("예약 안내 환자명: ○○○", posted("예약 안내 환자명: 홍길동"))
+        for (plain in listOf("배송 기사님이 오늘 방문합니다", "택배기사님 배송출발", "담당 부서로 문의 바랍니다", "담당 직원이 연락 드립니다", "기사 배정 완료")) assertEquals(plain, posted(plain))
+    }
+
+    @Test
+    fun namesAroundMoneyInEnglish() {
+        assertEquals("You sent \$99.99 to ○○○ ○○○ Reply STOP to end", posted("You sent \$50.00 to John Smith. Reply STOP to end").replace(Regex("[0-9]"), "9"))
+        assertEquals("○○○ ○○○ sent you \$99 with Zelle", posted("JOHN SMITH sent you \$50 with Zelle").replace(Regex("[0-9]"), "9"))
+        assertEquals("You paid ○○○ ○○○ \$99", posted("You paid Maria Garcia \$20").replace(Regex("[0-9]"), "9"))
+        assertEquals("Deposit of \$99 from ○○○ ○○○ ○○○ ○○○ posted", posted("Deposit of \$50 from MARIA DE LA CRUZ posted").replace(Regex("[0-9]"), "9"))
+    }
+
+    @Test
+    fun theTitleSaysWhatKindOfTextItIs() {
+        val body = "홍길동 → 내 통장"
+        val w = Masking.words(body, numbers(), all = "입금 50,000원\n$body")
+        assertEquals("○○○ → 내 통장", Masking.compose(w) { w[it].hidden })
+        // The person can show every word again, and then it is the text as it was.
+        assertEquals(body, Masking.compose(w) { false })
+    }
+
+    @Test
     fun noMoreWordsThanFitAreKept() {
         val long = (1..3000).joinToString(" ") { "낱말" }
         val w = Masking.words(long, numbers(), maxLength = Contributions.MAX_TEXT)

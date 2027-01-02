@@ -196,6 +196,7 @@ class GiveScreensTest {
         sees(shop)
         assertTrue("the words of the title", hasWord("주문") && hasWord("안내"))
         sees(word(R.string.give_hide_why))
+        sees(word(R.string.give_check))
         sees(word(R.string.give_warn))
         // The name starts hidden and can be shown; the link is hidden for good; every digit is another one, also
         // in what is hidden, so that showing a word again never shows a real number.
@@ -761,6 +762,9 @@ class GiveScreensTest {
         until { !shown(word(R.string.give_paste_sender_other)) }
         press(word(R.string.common_next))
         until { shown(word(R.string.give_title)) }
+        // No recipe says where the name stands, and it is hidden all the same (seen showing on a phone, 2027-01-02).
+        assertTrue(hidden("홍길동") && flips("홍길동"))
+        sees(word(R.string.give_check))
 
         // Back, both are still there.
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -773,6 +777,7 @@ class GiveScreensTest {
         val sent = Recipes.json.parseToJsonElement(asked.single().second) as JsonObject
         assertNull(Contributions.problem(sent))
         assertEquals(unnamed, (sent.getValue("from") as JsonPrimitive).content)
+        assertFalse("the name left the phone", "홍길동" in asked.single().second)
         assertEquals(unnamed, given().single().from)
     }
 
