@@ -11,7 +11,9 @@
 // Only the fields whose names end in Html may hold markup (a link, strong words). Everything else comes out as written.
 // The words inside the phones are not here: they are the app's own words, in app-texts.mjs.
 import us, { sources } from '../countries/us.mjs'
-import { LINKS, MIN_ANDROID, REPO_URL, STATUS_URL } from '../site.mjs'
+import { MIN_ANDROID, REPO_URL, linksFor } from '../site.mjs'
+
+const LINKS = linksFor('en')
 
 export default {
   path: '/',
@@ -143,7 +145,7 @@ export default {
       title: 'Want your bank sorted into fields?',
       text: 'You can use PickyRelay today with the alert as it arrives. To get a recipe started for your bank, contribute a sample from the app: names and numbers are masked before it leaves the phone. The status page shows what’s covered and what’s waiting.',
       button: 'See the status page',
-      href: STATUS_URL,
+      href: LINKS.status,
     },
   },
 

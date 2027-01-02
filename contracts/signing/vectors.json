@@ -49,6 +49,13 @@
       "timestamp": "1797639247",
       "body": "{\"schema\":1,\"eventId\":\"01JF8M300000000000000TEST1\",\"test\":true,\"recipe\":null,\"raw\":{\"type\":\"raw.v1\",\"source\":\"sms\",\"from\":\"15882100\",\"app\":null,\"title\":null,\"text\":\"hello\",\"receivedAt\":\"2026-12-19T09:14:07+09:00\",\"redacted\":false}}",
       "signature": "v1=954e64b93ec7d56483d562d52be882a041f2197a72626cc38c2e8040faf7921f"
+    },
+    {
+      "name": "an app notification as it arrived, with a letter outside ASCII",
+      "key": "K7QF2M4X9RTD7Q2F",
+      "timestamp": "1793819649",
+      "body": "{\"schema\":1,\"eventId\":\"01JF8N5H0V2C4E6G8J0M2P4R6V\",\"test\":false,\"recipe\":null,\"raw\":{\"type\":\"raw.v1\",\"source\":\"push\",\"from\":null,\"app\":\"com.usbank.mobilebanking\",\"title\":\"You received a Zelle® payment\",\"text\":\"Jane Doe sent you $120.00. Memo: Order 1042\",\"receivedAt\":\"2026-11-04T14:14:07-05:00\",\"redacted\":false}}",
+      "signature": "v1=e5ae45900544ece881380b249d5319d0cafda62c7685f2169036859f169c7c4c"
     }
   ]
 }

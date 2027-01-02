@@ -4,9 +4,6 @@ export const NAME = 'PickyRelay'
 
 export const REPO_URL = 'https://github.com/pickyrelay/pickyrelay'
 
-// The status table of the project site: made every day from the recipes and the open contributions (site/README.md).
-export const STATUS_URL = 'https://pickyrelay.github.io/pickyrelay/status/'
-
 // The app on Google Play. It is not open in every country: a page leads here only when its country says so
 // (`onPlay` in countries/). It reads texts and app notifications (since 0.2.0, 2026-12-30).
 export const PLAY_APP = 'io.github.pickyrelay.play'
@@ -24,14 +21,30 @@ export const PLAY_FINGERPRINTS = {
   ],
 }
 
-export const LINKS = {
-  contracts: `${REPO_URL}/tree/main/contracts`,
-  contribution: `${REPO_URL}/blob/main/contracts/contribution.md`,
-  recipes: `${REPO_URL}/tree/main/recipes`,
-  www: `${REPO_URL}/tree/main/www`,
-  readme: `${REPO_URL}#readme`,
-  // the app that shows the fingerprint of any app on the phone; it is not on Google Play
-  appVerifier: 'https://github.com/soupslurpr/AppVerifier',
+// The languages the repository and the project site have beside English, which is the main one of both.
+const TRANSLATED = ['ko']
+
+/**
+ * Where a page leads, for a reader of its language. In the repository the page in English is NAME.md and another
+ * language stands beside it (NAME.ko.md); the project site keeps another language in a folder (/ko/). A reader whose
+ * language is not there yet gets the page in English.
+ */
+export function linksFor(language) {
+  const own = TRANSLATED.includes(language) ? language : null
+  const file = (path) => `${REPO_URL}/blob/main/${own ? path.replace(/\.md$/, `.${own}.md`) : path}`
+  // GitHub shows the README.md of a folder below its files; any other language has to be asked for by name
+  const folder = (path) => (own ? file(`${path}/README.md`) : `${REPO_URL}/tree/main/${path}`)
+  return {
+    contracts: folder('contracts'),
+    contribution: file('contracts/contribution.md'),
+    recipes: folder('recipes'),
+    readme: own ? file('README.md') : `${REPO_URL}#readme`,
+    www: `${REPO_URL}/tree/main/www`,
+    // the status table of the project site: made every day from the recipes and the open contributions (site/README.md)
+    status: `https://pickyrelay.github.io/pickyrelay/${own ? `${own}/` : ''}status/`,
+    // the app that shows the fingerprint of any app on the phone; it is not on Google Play
+    appVerifier: 'https://github.com/soupslurpr/AppVerifier',
+  }
 }
 
 // The oldest Android the app runs on (minSdk 26 in app/build.gradle.kts).

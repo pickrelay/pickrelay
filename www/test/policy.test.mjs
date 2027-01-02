@@ -10,7 +10,7 @@ import { fallback, pages } from '../src/pages.mjs'
 import { POLICY_FALLBACK, dayIn, inOtherLanguages, ofEdition, policyFor, policyOf, policyPages, tableOf, words as asked } from '../src/policy.mjs'
 import { address } from '../tools/hosting.mjs'
 import { SITE, anchors, data, inside, named, read, repo, tags, words } from './support/built.mjs'
-import { everyLinkLeadsSomewhere, runsNothing } from './support/rules.mjs'
+import { everyLinkLeadsSomewhere, linksStayInTheLanguage, runsNothing } from './support/rules.mjs'
 
 const SCREEN = 'app/src/main/kotlin/io/github/pickyrelay/ui/screens/PrivacyScreen.kt'
 
@@ -187,6 +187,8 @@ for (const page of policyPages) {
   test(`${page.path} runs nothing and styles nothing inline`, () => runsNothing(html))
 
   test(`${page.path}: every link leads somewhere`, () => everyLinkLeadsSomewhere(html, mail))
+
+  test(`${page.path}: what it links to in the repository is there, and in the language of the page`, () => linksStayInTheLanguage(html, page.lang))
 
   test(`${page.path} tells search engines where it is, and names the same policy in the other languages`, () => {
     assert.equal(one(links(html, 'canonical'), 'canonical link').href, at(page.path))

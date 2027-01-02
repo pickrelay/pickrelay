@@ -1,5 +1,7 @@
 # IBM Plex Sans KR
 
+*In English: the typeface of the app, by IBM, under the SIL Open Font License 1.1 (`LICENSE.txt`). This page is in Korean.*
+
 앱 화면의 글꼴이다. 화면 시안이 이 글꼴 하나(굵기 400 · 500 · 600 · 700)로 그려져 있어서, 폰마다 글꼴이 달라 보이지 않게 앱에 넣었다.
 
 - 만든 곳: IBM (`https://github.com/IBM/plex`)

@@ -78,7 +78,7 @@ The titles in the first row are in Korean when the sheet's language is Korean, a
 
 ## What it checks
 
-The rules are in [`contracts/signing.md`](../../contracts/signing.md) §3 (in Korean).
+The rules are in [`contracts/signing.md`](../../contracts/signing.md) §3.
 
 - **The key** — code in a Google Sheet cannot read the headers of a request. So when it sends to a Google Sheet, the app also puts the time and the signature behind the address (`pickyrelay_ts` · `pickyrelay_sig`), and the code checks those.
 - **Five minutes** — a send whose time is more than five minutes from now is not taken. That stops someone from sending an old one again.

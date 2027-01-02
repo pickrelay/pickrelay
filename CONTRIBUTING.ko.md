@@ -22,7 +22,7 @@ PickyRelay는 누구나 보탤 수 있는 공개 소스 앱입니다. 코드를 
 ### 레시피 고치기 · 더하기
 
 레시피는 '어느 번호 · 어느 앱의 글을 어떻게 읽을지'를 적은 파일입니다. 코드가 아니라 설명이라서, 정규식을 쓸 줄 알면 고칠 수 있습니다.
-차례는 [recipes/README.md](recipes/README.ko.md#레시피를-고치거나-더하려면)에 있습니다. 레시피 제안이 어떻게 받아들여지는지는 [결정 규칙](GOVERNANCE.ko.md)에 있습니다.
+차례는 [recipes/README.ko.md](recipes/README.ko.md#레시피를-고치거나-더하려면)에 있습니다. 레시피 제안이 어떻게 받아들여지는지는 [결정 규칙](GOVERNANCE.ko.md)에 있습니다.
 
 ### 코드 고치기
 
@@ -37,13 +37,14 @@ PickyRelay는 누구나 보탤 수 있는 공개 소스 앱입니다. 코드를 
 - **이슈로 먼저** 알려 주세요. 그 말을 읽는 다른 사람도 함께 볼 수 있게 하려는 것입니다.
 - 제목과 그 차례를 같게 두고, 모든 말의 글 맨 위에 있는 말 고르는 줄에 새 말을 더합니다.
 - 예시는 옮기지 않습니다. 그 글을 읽을 나라의 은행과 글로, 아래에 적은 대로 지어내서 씁니다.
+- `tools/docs` 폴더에서 `node --test`를 돌리면 빠진 대목과 끊긴 링크를 알려 줍니다.
 
 ## 보내기 전에
 
 - **실제로 받은 글을 넣지 마세요.** 시험 글 · 예시 · 이슈 · PR 어디에도 진짜 문자와 알림의 글, 진짜 서버 주소, 비밀 열쇠를 넣지 않습니다. 모양만 같게 지어낸 글을 씁니다 — 사람 이름 · 금액 · 계좌 번호 모두. 올린 것은 누구나 보고, 지워도 복사본이 남을 수 있습니다.
 - **검사를 돌려 주세요.** 고친 곳의 검사만 돌려도 됩니다. PR을 올리면 GitHub가 전부 다시 돌립니다([checks.yml](.github/workflows/checks.yml)).
   - 앱(JDK 17 · 안드로이드 SDK): `./gradlew testDirectDefaultDebugUnitTest testPlayDefaultDebugUnitTest :contracts:test :build-logic:test`
-  - JavaScript(Node.js 20 이상): `parsers/js` · `receivers/google-sheets` · `relay` · `tools/status-table` · `tools/release` · `site` 폴더에서 `node --test`
+  - JavaScript(Node.js 20 이상): `parsers/js` · `receivers/google-sheets` · `relay` · `tools/status-table` · `tools/release` · `tools/docs` · `site` 폴더에서 `node --test`
   - Python(3.9 이상): `parsers/python` 폴더에서 `python3 -m unittest discover -s tests`
   - 소개 홈페이지(`www/`): [www/README.md](www/README.md)에 적힌 대로
 - **이 저장소에 합쳐진 PR이 아직 없는 분의 PR은 검사가 바로 돌지 않습니다.** 관리자가 눌러 주어야 돕니다(GitHub의 설정).
@@ -79,4 +80,4 @@ GPL · AGPL이거나 라이선스가 없는 곳의 코드는 가져오지 않습
 
 - **보안 문제**는 이슈에 쓰지 말고 [SECURITY.ko.md](SECURITY.ko.md)의 길로 알려 주세요.
 - **질문**은 [이슈](https://github.com/pickyrelay/pickyrelay/issues)로 해 주세요. 양식에 맞지 않으면 빈 이슈로 쓰면 됩니다.
-- **전용 앱(포크)**을 만든다면 기댈 것은 [contracts/](contracts/README.ko.md)에 있습니다. 엔진을 고쳐야 하면 포크에서 고치지 말고 이 저장소에 PR로 보내 주세요 — 그래야 포크가 멀어지지 않습니다.
+- **전용 앱**(포크)을 만든다면 기댈 것은 [contracts/](contracts/README.ko.md)에 있습니다. 엔진을 고쳐야 하면 포크에서 고치지 말고 이 저장소에 PR로 보내 주세요 — 그래야 포크가 멀어지지 않습니다.

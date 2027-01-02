@@ -1,116 +1,118 @@
-# 모양 기부 — 폰에서 나가는 글 · 익명 중계 · 이슈 (0판)
+# Contributing a format: what leaves the phone, the relay, the issue (version 0)
 
-이용자가 앱에서 문자나 알림의 **모양**을 기부하면, 가린 글이 GitHub의 **공개 이슈**가 된다.
-이 글은 그때 폰에서 무엇이 나가는지, 받는 쪽(익명 중계)이 무엇을 거르는지, 이슈가 어떤 모양이 되는지를 적는다.
-중계를 직접 돌리려는 사람, 전용 앱을 만드는 사람, 앱이 보내는 것을 확인해 보려는 사람이 이 글만 보고 알 수 있어야 한다.
+**English** · [한국어](contribution.ko.md)
 
-- 나가는 글의 모양은 [`contribution/contribution.schema.json`](contribution/contribution.schema.json), 시험 값은 [`contribution/vectors.json`](contribution/vectors.json)에 있다.
-- 앱(`app/…/give/`)과 중계([`../relay/`](../relay/))가 이 글을 똑같이 따른다. 둘 다 같은 시험 값으로 시험한다.
-- 0판이다. 1.0으로 굳히기 전까지는 바뀔 수 있다([README](README.md)).
-- 이 길은 **모양 기부에만** 쓴다. 이용자가 고른 문자 · 알림은 이용자가 정한 서버로만 간다 — 이 길로 가지 않는다.
+When someone contributes the **format** of a text or notification from the app, the masked words become a **public issue** on GitHub.
+This page says what leaves the phone then, what the receiving end (the relay) turns away, and what the issue looks like.
+It should be all you need to run a relay yourself, to make an app of your own, or to check what the app sends.
 
-## 1. 폰에서 나가는 것
+- The shape of what is sent is in [`contribution/contribution.schema.json`](contribution/contribution.schema.json), and the test values are in [`contribution/vectors.json`](contribution/vectors.json).
+- The app (`app/…/give/`) and the relay ([`../relay/`](../relay/README.md), in Korean) both follow this page, and both are tested with the same values.
+- This is version 0. It can change until 1.0 ([README](README.md)).
+- This path is **only for contributing a format**. The texts and notifications a user chose go to that user's own server and never come this way.
+
+## 1. What leaves the phone
 
 ```json
 {
   "type": "contribution.v1",
   "via": "push",
-  "app": "com.nonghyup.nhallonebank",
-  "label": "NH올원뱅크",
-  "country": "KR",
-  "language": "ko",
-  "samples": [ { "title": "입금", "text": "입금 58,214원 ○○○ 잔액 901,337원" } ],
+  "app": "com.usbank.mobilebanking",
+  "label": "U.S. Bank",
+  "country": "US",
+  "language": "en-US",
+  "samples": [ { "title": "You received a Zelle® payment", "text": "○○○ sent you $583.17. Memo: ○○○ 4821" } ],
   "removal": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 }
 ```
 
-| 칸 | 값 |
+| Field | Value |
 |---|---|
 | `type` | `contribution.v1` |
-| `via` | `push`(앱 알림) 또는 `sms`(문자) |
-| `app` · `label` | 앱 알림일 때만. 앱의 패키지 이름과, 폰에 보이는 앱 이름 |
-| `from` | 문자일 때만. 보낸 번호 — 사람의 번호일 수 없는 것만(§2-1) |
-| `country` · `language` | 그 모양을 쓰는 나라(`KR`)와 글의 언어(`ko` · `en-US`) |
-| `samples` | 가린 글. 1개에서 10개(앱은 1개를 보낸다). `title`은 알림의 제목(없으면 `null`), `text`는 내용 |
-| `removal` | 지움 표식(§6) |
+| `via` | `push` (an app notification) or `sms` (a text) |
+| `app`, `label` | For an app notification only: the app's package name, and its name as the phone shows it |
+| `from` | For a text only: the sender, and only if it can't be a person's number (§2-1) |
+| `country`, `language` | The country the format is used in (`US`) and the language of the words (`en-US`, `ko`) |
+| `samples` | The masked words, 1 to 10 of them (the app sends 1). `title` is the title of the notification (`null` if it has none), `text` is what it says |
+| `removal` | The removal mark (§6) |
 
-**이것이 전부다.** 폰 이름 · 앱 버전 · 받은 시각 · 이용자를 가리키는 값은 없고, 약속에 없는 칸이 하나라도 있으면 받지 않는다.
-글은 폰에서 이미 가린 것이다 — 숫자는 자릿수와 모양만 남긴 다른 숫자이고, 이용자가 가린 낱말은 `○○○`다.
-이용자는 올리기 전에 나갈 글을 화면에서 그대로 본다(미리 보기를 건너뛰는 길은 없다).
+**That is all of it.** There's no phone name, no app version, no time of arrival and nothing that points to the user. If there is even one field that isn't in this contract, it is turned away.
+The words were masked on the phone: every number was replaced by another one with as many digits and the same shape, and the words the user hid are `○○○`.
+Before posting, the user sees exactly what will go out. There's no way around that preview.
 
-지금 앱은 **앱 알림만** 이 길로 보낸다. 문자(`via: sms`)의 모양은 정해 두었지만, 문자를 기부하는 화면은 아직 없다.
+For now the app sends **app notifications only** this way. The shape for texts (`via: sms`) is settled, but the app has no screen for contributing one yet.
 
-## 2. 지킬 규칙
+## 2. The rules
 
-앱은 보내기 전에, 중계는 받은 뒤에 아래 차례로 본다. 처음 걸린 규칙의 이름이 답에 실린다(§4).
+The app checks them before it sends, the relay after it receives, in this order. The name of the first rule that fails is in the answer (§4).
 
-| 차례 | 이름 | 걸리는 때 |
+| Order | Name | It fails when |
 |---|---|---|
-| 1 | `shape` | JSON 객체가 아니다 |
-| 2 | `unknown-field` | 위 표에 없는 칸이 있다 |
-| 3 | `type` | `contribution.v1`이 아니다 |
-| 4 | `via` | `push`도 `sms`도 아니다 |
-| 5 | `country` | 대문자 두 글자가 아니다 |
-| 6 | `language` | `ko` · `en-US` 같은 언어 표시가 아니다 |
-| 7 | `app` | (알림) 패키지 이름이 아니거나 150자를 넘는다 · (문자) 이 칸이 있다 |
-| 8 | `label` | (알림) 비었거나, 60자를 넘거나, 줄바꿈 · 백틱(`` ` ``)이 있거나, 앞뒤에 빈칸이 있다 · (문자) 이 칸이 있다 |
-| 9 | `from` | (문자) §2-1에 맞지 않는다 · (알림) 이 칸이 있다 |
-| 10 | `samples` | 1~10개의 목록이 아니다 · 예시에 `title` · `text` 말고 다른 칸이 있다 |
-| 11 | `title` | 비었거나, 200자를 넘거나, 줄바꿈이 있다 · 문자인데 제목이 있다 |
-| 12 | `text` | 없거나, 비었거나, 2000자를 넘거나, 줄바꿈(U+000A) 말고 다른 제어 문자가 있다 |
-| 13 | `removal` | 소문자 16진수 64자가 아니다 |
-| 14 | `link` | 앱 이름 · 제목 · 내용 어디든 링크가 있다 |
-| 15 | `mail` | 어디든 메일 주소가 있다 |
+| 1 | `shape` | It isn't a JSON object |
+| 2 | `unknown-field` | There is a field that isn't in the table above |
+| 3 | `type` | It isn't `contribution.v1` |
+| 4 | `via` | It's neither `push` nor `sms` |
+| 5 | `country` | It isn't two capital letters |
+| 6 | `language` | It isn't a language tag such as `ko` or `en-US` |
+| 7 | `app` | (Notification) It isn't a package name, or is longer than 150 characters. (Text) The field is there |
+| 8 | `label` | (Notification) It's empty, longer than 60 characters, has a line break or a backtick (`` ` ``), or has a space at either end. (Text) The field is there |
+| 9 | `from` | (Text) It doesn't fit §2-1. (Notification) The field is there |
+| 10 | `samples` | It isn't a list of 1 to 10, or a sample has a field other than `title` and `text` |
+| 11 | `title` | It's empty, longer than 200 characters, or has a line break; or a text has one |
+| 12 | `text` | It's missing, empty, longer than 2000 characters, or has a control character other than a line break (U+000A) |
+| 13 | `removal` | It isn't 64 hex digits in lower case |
+| 14 | `link` | There is a link in the app's name, a title or a text |
+| 15 | `mail` | There is an email address in any of them |
 
-- 문자일 때는 9 → 7 → 8의 차례로 본다(보낸 번호가 먼저다).
-- **길이는 글자 수**(유니코드 코드 포인트)로 센다. 이모지 하나가 한 글자다.
-- 제목 · 내용 · 앱 이름에는 제어 문자(U+0000~U+001F, U+007F, U+0085), 줄 · 문단 나눔 문자(U+2028 · U+2029), 짝이 맞지 않는 UTF-16 반쪽이 있으면 안 된다.
-  내용의 줄바꿈은 U+000A 하나로만 적는다.
-- **링크**: `://`가 있거나, `www.`가 있거나(대소문자 가리지 않음), 영문 · 숫자 뒤에 점과 영문 두 글자 이상과 `/`가 이어진다(`han.gl/AbCd`).
-  짧은 주소는 한 사람의 택배나 청구서로 이어질 수 있어서 통째로 막는다.
-- **메일 주소**: 빈칸과 줄바꿈으로 나눈 낱말 가운데, `@` 앞에 글자가 있고 `@` 뒤에 한 글자 넘게 지나 점이 있고 그 점 뒤에도 글자가 있는 것.
-- 링크와 메일 주소는 앱이 **늘 가리고, 이용자가 풀 수 없게** 해 둔다. 그래서 이 둘이 중계에 오면 앱이 가린 글이 아니라는 뜻이다.
-- 요청 하나는 **16 KiB(16384바이트)**를 넘지 않는다. 넘으면 읽다가 그만두고 받지 않는다.
+- For a text the order is 9, 7, 8: the sender comes first.
+- **Lengths are counted in characters** (Unicode code points). An emoji is one.
+- Titles, texts and the app's name can't have control characters (U+0000 to U+001F, U+007F, U+0085), line or paragraph separators (U+2028, U+2029), or half of a UTF-16 pair.
+  A line break in a text is always a single U+000A.
+- **A link** is anything with `://` or `www.` in it (upper or lower case), or letters or digits followed by a period, two or more letters and a `/` (`bit.ly/AbCd`).
+  A short link can lead to one person's parcel or bill, so links are turned away as a whole.
+- **An email address** is a word (split at blanks and line breaks) that has something before an `@`, and after it a period with at least one character on either side.
+- The app **always masks links and email addresses, and the user can't undo it**. If one of them reaches the relay, the words weren't masked by the app.
+- One request can't be larger than **16 KiB (16384 bytes)**. If it is, the relay stops reading and turns it away.
 
-### 2-1. 문자의 보낸 번호
+### 2-1. Who a text came from
 
-모두에게 공개되는 글이라, **사람의 번호일 수 있는 것은 받지 않는다.** 받는 것은 셋뿐이다.
+The issue is public, so **nothing that could be a person's number is accepted.** Only these three are.
 
-| 받는 것 | 모양 |
+| Accepted | Shape |
 |---|---|
-| 글자가 든 보낸 이름 | 영문 · 숫자로 시작하고 끝나며 2~15자. 사이에는 빈칸 `.` `_` `&` `-`도 된다. 영문이 하나는 있어야 한다 |
-| 짧은 번호 | 숫자 3~6자리 |
-| 나라가 사업자에게만 주는 번호 | 한국(`KR`): `15` · `16` · `18`로 시작하는 8자리(대표번호) |
+| A sender name with letters in it | 2 to 15 characters, beginning and ending with a letter or digit. Between them there can also be a blank and `.` `_` `&` `-`. It needs at least one letter |
+| A short number | 3 to 6 digits |
+| A number a country gives only to businesses | South Korea (`KR`): 8 digits beginning with `15`, `16` or `18` |
 
-지역 번호(`02…`)로 보내는 가게, 다른 나라의 8자리 번호는 사람의 번호와 가려낼 수 없어서 지금은 받지 않는다.
-나라마다의 규칙은 표에 **더한다**(더하기만 하므로 쓰던 앱은 고칠 것이 없다).
+Shops that send from an ordinary phone number, and 8-digit numbers of other countries, can't be told from a person's number, so for now they aren't accepted.
+Rules for more countries will be **added** to the table. Since we only add, apps that are already out need no change.
 
-## 3. 이슈가 되는 모양
+## 3. The issue it turns into
 
-제목: `모양 기부 · Format: <앱 이름> (<패키지 이름>) · <나라>` — 문자는 `모양 기부 · Format: <보낸 번호> · <나라>`.
+The title is `모양 기부 · Format: <app name> (<package name>) · <country>`, and for a text `모양 기부 · Format: <sender> · <country>`.
 
-본문(줄바꿈은 U+000A, 마지막 줄 뒤에도 하나):
+The body, with U+000A for every line break and one more after the last line:
 
 ````markdown
 <!-- pickyrelay:contribution.v1 -->
 - 종류 · Kind: 앱 알림 · app notification
-- 앱 · App: `com.nonghyup.nhallonebank`
-- 앱 이름 · App name: `NH올원뱅크`
-- 나라 · Country: `KR`
-- 언어 · Language: `ko`
+- 앱 · App: `com.usbank.mobilebanking`
+- 앱 이름 · App name: `U.S. Bank`
+- 나라 · Country: `US`
+- 언어 · Language: `en-US`
 
 ### 예시 1 · Sample 1
 
 제목 · Title
 
 ```
-입금
+You received a Zelle® payment
 ```
 
 내용 · Text
 
 ```
-입금 58,214원 ○○○ 잔액 901,337원
+○○○ sent you $583.17. Memo: ○○○ 4821
 ```
 
 ---
@@ -120,99 +122,99 @@
 - 지움 표식 · Removal mark: `9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08`
 ````
 
-- **첫 줄은 늘** `<!-- pickyrelay:contribution.v1 -->`, **마지막 줄은 늘** 지움 표식이다. 도구와 중계가 이 두 줄로 기부를 알아본다.
-- 문자는 둘째~넷째 줄 자리에 `- 종류 · Kind: 문자 · text message`와 ``- 보낸 번호 · Sender: `15882100` `` 두 줄이 온다. 제목 칸은 없다.
-- 제목이 `null`인 예시에는 '제목 · Title' 묶음이 없다.
-- 기부한 글은 **코드 묶음 안에만** 들어간다. 묶음의 울타리(백틱)는 글 안에서 가장 길게 이어진 백틱보다 하나 더 길게, 적어도 셋으로 한다.
-  그래서 글에 무엇이 적혀 있어도 링크 · 사람 부르기(@) · HTML로 읽히지 않는다.
-- 내 GitHub 이름으로 올린 것은 '올린 길' 줄만 `내 GitHub 이름으로 · with a GitHub name`으로 다르다.
+- Each label is in Korean and in English. **The labels are part of the format**: they're the same for every country and language, and they don't change.
+- **The first line is always** `<!-- pickyrelay:contribution.v1 -->`, and **the last one is always** the removal mark. The tools and the relay know a contribution by these two lines.
+- For a text, two lines take the place of lines two to four: `- 종류 · Kind: 문자 · text message` and ``- 보낸 번호 · Sender: `12345` ``. There's no title.
+- A sample whose title is `null` has no "Title" part.
+- The contributed words are **only ever inside a code block**. Its fence (the backticks) is one longer than the longest run of backticks in the words, and at least three.
+  So whatever the words say, they're never read as a link, a mention (@) or HTML.
+- When it was posted with someone's own GitHub name, only the "Posted" line differs: `내 GitHub 이름으로 · with a GitHub name`.
 
-## 4. 익명 중계 — '이름 없이 올리기'
+## 4. The relay: "Post without my name"
 
-GitHub 계정이 없어도 기부할 수 있게, 가린 글을 받아 **프로젝트 봇의 이름으로** 이슈를 대신 만들어 주는 작은 프로그램이다.
-공식 앱의 것은 관리자가 Cloudflare의 무료 서버리스에 둔다(2026-12-23 정함). 코드는 [`../relay/`](../relay/)에 모두 있다.
+So that people without a GitHub account can contribute, a small program takes the masked words and opens the issue for them **in the name of the project's bot**.
+The maintainer runs the one for the official app on Cloudflare's free serverless plan. All of its code is in [`../relay/`](../relay/README.md).
 
-| 요청 | 본문 | 답 |
+| Request | Body | Answer |
 |---|---|---|
-| `POST <주소>/v1/contributions` | §1의 JSON | `201` `{"issue": 128, "url": "https://github.com/<저장소>/issues/128"}` |
-| `POST <주소>/v1/removals` | `{"issue": 128, "secret": "…"}` (§6) | `200` `{"asked": true}` |
+| `POST <address>/v1/contributions` | The JSON of §1 | `201` `{"issue": 128, "url": "https://github.com/<repository>/issues/128"}` |
+| `POST <address>/v1/removals` | `{"issue": 128, "secret": "…"}` (§6) | `200` `{"asked": true}` |
 
-`<주소>`는 `brand.json`의 `give.relayUrl`이다([brand/](brand/)). 요청에는 `Content-Type: application/json`이 있어야 한다.
+`<address>` is `give.relayUrl` in `brand.json` ([brand/](brand/)). The request needs `Content-Type: application/json`.
 
-| 답 | 뜻 |
+| Answer | Meaning |
 |---|---|
-| `400` `{"error":"invalid","problem":"link"}` | §2의 규칙에 걸렸다. `problem`이 그 이름이다 |
-| `400` `{"error":"not-json"}` · `415` `{"error":"not-json"}` | JSON으로 읽히지 않는다 · `Content-Type`이 JSON이 아니다 |
-| `404` `{"error":"not-found"}` | 그런 주소가 없다 · (지워 달라고 할 때) 그 번호의 이슈가 없거나 표식이 맞지 않는다 |
-| `410` `{"error":"gone"}` | (지워 달라고 할 때) 그 이슈는 관리자가 이미 지웠다 |
-| `413` `{"error":"too-long"}` | 16 KiB를 넘는다 |
-| `429` `{"error":"busy"}` | 한 시간에 받는 수를 넘었다. `Retry-After`가 붙는다 |
-| `503` `{"error":"busy"}` | GitHub가 답하지 않거나 봇을 잠시 막았다 |
-| `503` `{"error":"not-set-up"}` | 중계에 저장소나 봇의 값이 아직 없다 |
-| `500` `{"error":"failed"}` | 그 밖의 잘못. 무엇이 잘못됐는지는 답에 싣지 않는다 |
+| `400` `{"error":"invalid","problem":"link"}` | It broke a rule of §2. `problem` is the name of the rule |
+| `400` `{"error":"not-json"}`, `415` `{"error":"not-json"}` | It can't be read as JSON; `Content-Type` isn't JSON |
+| `404` `{"error":"not-found"}` | There's no such address. (When asking for removal) There's no issue with that number, or the mark doesn't fit |
+| `410` `{"error":"gone"}` | (When asking for removal) The maintainer has already deleted that issue |
+| `413` `{"error":"too-long"}` | It's larger than 16 KiB |
+| `429` `{"error":"busy"}` | More came within the hour than the relay takes. `Retry-After` comes with it |
+| `503` `{"error":"busy"}` | GitHub isn't answering, or has blocked the bot for a while |
+| `503` `{"error":"not-set-up"}` | The relay has no repository or no key for the bot yet |
+| `500` `{"error":"failed"}` | Anything else. The answer doesn't say what went wrong |
 
-앱은 `201`의 `issue` 번호만 쓴다. 이슈의 주소는 `brand.json`의 `give.repository`로 앱이 스스로 만든다 — 답에 실린 주소를 열지 않는다.
+The app uses nothing but the `issue` number of a `201`. It makes the address of the issue itself, from `give.repository` in `brand.json`, and never opens the address in the answer.
 
-### 중계가 하지 않는 것
+### What the relay doesn't do
 
-- **아무것도 저장하지 않는다.** 데이터베이스도 파일도 없다. 요청에 실려 온 것은 답을 보내면 사라진다.
-- **아무것도 적어 두지 않는다.** 프로그램에 기록을 남기는 줄이 없고, 올릴 때 접속 기록 저장도 끈다([`../relay/wrangler.toml`](../relay/wrangler.toml)).
-- **폰에 대한 것을 GitHub에 넘기지 않는다.** 폰의 인터넷 주소도, 요청의 헤더도 읽지 않는다.
-- 프로그램을 둔 회사(Cloudflare)는 통신을 처리하면서 폰의 인터넷 주소(IP)를 본다. 중계가 막을 수 없는 일이라 처리방침(화면 51)에 적는다.
+- **It stores nothing.** There's no database and no file. What came with a request is gone once the answer is sent.
+- **It writes nothing down.** No line of the program logs anything, and access logs are turned off when it's deployed ([`../relay/wrangler.toml`](../relay/wrangler.toml)).
+- **It tells GitHub nothing about the phone.** It reads neither the phone's internet address nor the headers of the request.
+- The company that runs the program (Cloudflare) does see the phone's internet (IP) address while it handles the connection. The relay can't prevent that, so the privacy policy in the app says it.
 
-### 장난 글 막기
+### Keeping out junk
 
-저장하는 것이 없으므로 폰마다 횟수를 세지 않는다(세려면 인터넷 주소를 적어 둬야 한다). 대신 셋을 둔다.
+The relay stores nothing, so it doesn't count how often a phone posts. (It would have to keep internet addresses to do that.) It has three other things:
 
-- 크기(16 KiB)와 §2의 모양 검사.
-- **한 시간에 받는 수** — 모두 합쳐 30건(중계의 `HOURLY_CAP`). 중계가 올린 이슈의 최근 목록을 GitHub에 물어서 센다.
-- 올라온 장난 글은 관리자가 지운다.
+- The limit on size (16 KiB) and the checks of §2.
+- **A limit for each hour**: 30 for everyone together (`HOURLY_CAP` in the relay). It asks GitHub for the latest issues it opened and counts them.
+- The maintainer deletes junk that gets through.
 
-봇(GitHub App)에게 주는 권한은 그 저장소의 **이슈 쓰기** 하나다. 코드를 고치거나 이슈를 아주 지울 수는 없다.
-중계가 만든 이슈에는 `contribution` · `anonymous` 이름표가 붙는다.
+The bot (a GitHub App) has one permission in that repository: **writing issues**. It can't change code, and it can't delete an issue for good.
+The issues it opens get the labels `contribution` and `anonymous`.
 
-## 5. '내 GitHub 이름으로 올리기'
+## 5. "Post with my GitHub name"
 
-중계를 거치지 않고, 앱이 GitHub와 직접 말한다. `brand.json`의 `give.githubClientId`가 있을 때만 화면에 나온다.
+This goes around the relay: the app talks to GitHub directly. The app offers it only when `brand.json` has a `give.githubClientId`.
 
-1. 앱이 `POST https://github.com/login/device/code`에 그 Client ID를 보내 **코드**(예: `WDJB-MJHT`)를 받는다.
-2. 이용자가 코드를 복사해 인터넷 앱에서 `https://github.com/login/device`를 열고, 자기 계정으로 허락한다.
-   앱은 여는 주소를 스스로 적어 둔 것만 쓴다 — 답에 실려 온 주소를 열지 않는다.
-3. 앱이 `POST https://github.com/login/oauth/access_token`을 GitHub가 정해 준 간격으로 물어, 허락되면 **토큰**을 받는다.
-4. 앱이 그 토큰으로 `POST https://api.github.com/repos/<저장소>/issues`에 §3의 제목과 본문을 올린다.
+1. The app sends that Client ID to `POST https://github.com/login/device/code` and gets a **code** (such as `WDJB-MJHT`).
+2. The user copies the code, opens `https://github.com/login/device` in a browser and allows it with their own account.
+   The app opens only the address it has written down itself, never one that came in an answer.
+3. The app asks `POST https://github.com/login/oauth/access_token` at the interval GitHub gave it, and gets a **token** once the user has allowed it.
+4. With that token the app sends the title and the body of §3 to `POST https://api.github.com/repos/<repository>/issues`.
 
-- 토큰은 폰의 메모리에만 있다가, **올린 뒤(또는 올리지 못한 뒤) 바로 버린다.** 어디에도 저장하지 않는다.
-  GitHub 쪽에서는 8시간 뒤에 저절로 못 쓰게 된다.
-- 비밀 값은 쓰지 않는다. Client ID는 비밀이 아니다(앱 안에 들어 있다).
-- 이렇게 올린 이슈에는 이름표가 붙지 않는다(이름표는 저장소에 쓸 권한이 있어야 붙일 수 있다).
-  저장소의 일꾼([`../.github/workflows/label-contributions.yml`](../.github/workflows/label-contributions.yml))이 본문 첫 줄을 보고 `contribution` 이름표를 붙인다.
-- 이 길에서는 GitHub가 폰의 인터넷 주소와 그 계정을 본다.
+- The token is only in the phone's memory, and it's **thrown away as soon as the post is done (or has failed)**. It isn't stored anywhere.
+  On GitHub's side it stops working by itself after 8 hours.
+- No secret is used. The Client ID isn't one (it's in the app).
+- Issues posted this way have no labels, because only people who can write to the repository can set them.
+  A workflow of the repository ([`../.github/workflows/label-contributions.yml`](../.github/workflows/label-contributions.yml)) looks at the first line of the body and adds the `contribution` label.
+- On this path GitHub sees the phone's internet address and the account.
 
-## 6. 지워 달라고 하기
+## 6. Asking for its removal
 
-이슈는 공개된다. 올린 사람이 나중에 "지워 주세요"라고 할 수 있게, **올린 사람만 아는 값**을 둔다.
+The issue is public. So that the person who posted it can say "please remove it" later, there is **a value only they know**.
 
-- 앱은 기부마다 **지움 값**을 새로 만든다 — 무작위 32바이트를 URL용 Base64로 적은 43자(`=` 없음). 폰에만 둔다.
-- 폰에서 나가는 것은 그 값의 **지움 표식**이다 — 지움 값(UTF-8)의 SHA-256을 소문자 16진수로 적은 64자. 이슈의 마지막 줄에 그대로 적힌다.
-  표식으로는 지움 값을 알아낼 수 없고, 기부마다 값이 달라서 같은 폰의 기부끼리 이어 볼 수도 없다.
-- '내 기부'에서 '지워 달라고 하기'를 누르면 앱이 `POST <주소>/v1/removals`로 이슈 번호와 지움 값을 보낸다.
-- 중계는 그 이슈가 기부이고(첫 줄), 마지막 줄의 표식이 그 값의 SHA-256인지 본다. 맞으면
-  ① `remove-requested` 이름표를 붙이고 ② 제목과 본문을 "지워 달라고 한 기부"로 바꾸고 ③ 이슈를 닫는다.
-  맞지 않으면 없는 이슈와 똑같이 `404`로 답한다(짐작으로 알아낼 것이 없게).
-- 관리자가 이미 지운 이슈면 지움 값이 무엇이든 `410`으로 답한다 — 지워졌다는 것은 GitHub에서 누구나 보는 사실이다. 앱은 그 기부를 '지워짐'으로 보여 준다.
-- **이슈를 아주 지우는 것은 관리자가 한다.** GitHub에서는 사람만 이슈를 지울 수 있고, 봇에게 그 권한을 주지 않았다.
-  관리자가 지우기 전까지는 고치기 전의 글이 이슈의 '고친 기록'에 남아 있다. 먼저 복사해 간 것도 남을 수 있다 — 그래서 올리기 전에 화면이 그렇게 알린다.
-- 지워진 뒤에는 레시피 목록의 기부 상태(§7)에 `removed`로 실려 폰이 안다.
+- For every contribution the app makes a new **removal secret**: 32 random bytes written in URL-safe Base64, 43 characters without `=`. It stays on the phone.
+- What leaves the phone is its **removal mark**: the SHA-256 of the removal secret (UTF-8) in lower-case hex, 64 characters. It's written in the last line of the issue.
+  Nobody can work out the secret from the mark. And since it's different for every contribution, nobody can tell which ones came from the same phone.
+- "Ask to remove it" in "My contributions" sends the number of the issue and the removal secret to `POST <address>/v1/removals`.
+- The relay checks that the issue is a contribution (its first line), and that the mark in the last line is the SHA-256 of the secret. If so, it
+  (1) adds the label `remove-requested`, (2) replaces the title and the body with a note that removal was asked for, and (3) closes the issue.
+  If not, it answers `404`, just as for an issue that doesn't exist, so there's nothing to learn by guessing.
+- If the maintainer has already deleted the issue, the answer is `410` whatever the secret is. Anyone can see on GitHub that it's gone. The app then shows the contribution as "Removed."
+- **The maintainer deletes the issue for good.** On GitHub only a person can delete an issue, and the bot doesn't have the permission.
+  Until then, the words from before are still in the issue's edit history. Copies that someone made earlier can remain, too, which is why the screen says so before posting.
+- After that, `removed` in the recipe list's contribution states (§7) tells the phone.
 
-## 7. 진행 상태
+## 7. How far it has come
 
-기부가 어디까지 왔는지(검토 전 → 규칙 만드는 중 → 레시피에 들어감)는 **레시피 목록 파일**에 실어 보낸다([list.md](list.md) §2-1).
-폰은 자기가 올린 이슈 번호를 그 목록에서 찾아 본다. 그래서 진행을 알려고 폰이 따로 어디에 묻는 일이 없고,
-목록만 보아서는 누가 기부했는지 알 수 없다.
+How far a contribution has come (waiting for review, rule in progress, added to a recipe) travels **in the recipe list file** ([list.md](list.md) §2-1).
+The phone looks up the numbers of its own issues in that list. So it never has to ask anyone about its progress, and the list alone doesn't show who contributed.
 
-## 8. 다시 볼 것
+## 8. To look at again
 
-- 문자를 기부하는 화면(화면 14의 줄)이 정해지면 `via: sms`를 앱에서 켠다. 그때 §2-1의 나라별 표를 넓힌다.
-- 한 시간에 받는 수(30)는 써 보고 고친다.
-- 봇이 아니라 사람이 웹의 이슈 양식으로 올린 기부는 지움 표식이 없다. 그런 이슈는 올린 사람이 GitHub에서 직접 고치거나 닫는다.
-- 진행 상태가 아주 많아지면(수천 건) 목록 파일이 커진다. 그때는 오래된 것을 빼는 규칙을 정한다.
+- When the screen for contributing texts is settled, the app turns on `via: sms`. The table of countries in §2-1 grows then, too.
+- The limit for each hour (30) will change with experience.
+- A contribution someone wrote by hand with the issue form on the web has no removal mark. Whoever posted it can edit or close it on GitHub.
+- If there are thousands of contributions, the list file grows large. Then we'll need a rule for dropping old ones.

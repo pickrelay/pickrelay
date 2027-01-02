@@ -7,7 +7,9 @@
 import kr from '../countries/kr.mjs'
 import { bankTable } from '../lib/coverage.mjs'
 import { bank } from '../lib/recipes.mjs'
-import { LINKS, MIN_ANDROID, REPO_URL, STATUS_URL } from '../site.mjs'
+import { MIN_ANDROID, REPO_URL, linksFor } from '../site.mjs'
+
+const LINKS = linksFor('ko')
 
 export default {
   path: '/ko/',
@@ -131,7 +133,7 @@ export default {
       title: '내 은행이 없나요?',
       text: '신한 · 하나 · 카카오뱅크 · 토스뱅크처럼 표에 없는 곳도 쓸 수 있어요. 번호나 앱을 직접 고르면 받은 글 그대로 내 서버로 가요.',
       button: '현황표 보기',
-      href: STATUS_URL,
+      href: LINKS.status,
     },
   },
 

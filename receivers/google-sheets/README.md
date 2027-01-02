@@ -72,7 +72,7 @@
 
 ## 받을 때 지키는 것
 
-약속은 [`contracts/signing.md`](../../contracts/signing.md) §3이다.
+약속은 [`contracts/signing.ko.md`](../../contracts/signing.ko.md) §3이다.
 
 - **열쇠 확인** — 구글 시트의 코드는 요청의 헤더를 읽지 못한다. 그래서 앱은 구글 시트로 보낼 때 시각과 서명을 주소 뒤에도 붙이고(`pickyrelay_ts` · `pickyrelay_sig`), 코드는 그것으로 확인한다.
 - **5분** — 보낸 시각이 지금과 5분 넘게 다르면 받지 않는다. 남이 예전 것을 다시 보내는 일을 막는다.
@@ -105,7 +105,7 @@
 | 6. 같은 것을 다시 보내도 한 줄만 있는가 | 그렇다 — 같은 `eventId`를 다시 보내면 `{"ok":true,"duplicate":true}`로 답하고 줄이 늘지 않는다. 폰에서는 시트를 잠근 채 알림 하나를 보내 '실패'가 된 것을, 시트를 연 뒤 보낸 기록의 '지금 다시 보내기'로 보냈다 — 시트에 그 줄이 한 번만 적혔다 |
 
 - 거절해야 하는 것도 보냈다 — `{}` · JSON이 아닌 글 · `schema: 2` · 빈 본문 · `GET`. 모두 `ok: false`와 까닭으로 답했고(시트가 한국어라 글도 한국어로 왔다) 시트에는 적히지 않았다.
-- 구글은 `POST`에 302로 답했고 결과는 넘겨받은 주소(`script.googleusercontent.com`)에 있었다 — 약속([`contracts/signing.md`](../../contracts/signing.md) §3)에 적힌 그대로다.
+- 구글은 `POST`에 302로 답했고 결과는 넘겨받은 주소(`script.googleusercontent.com`)에 있었다 — 약속([`contracts/signing.ko.md`](../../contracts/signing.ko.md) §3)에 적힌 그대로다.
 - 스크립트의 '개요'에 보이는 권한 범위는 `…/auth/spreadsheets.currentonly`(이 시트 하나)다. `@OnlyCurrentDoc` 줄을 넣기 전에는 `…/auth/spreadsheets`(모든 시트)였다.
   허락을 묻는 구글의 창은 계정의 주인이 직접 눌렀다.
 - **남은 것** — 4(열쇠 — 서명 확인을 실제 시트에서 보는 일이다. 열쇠는 계정의 주인이 편집기에 직접 넣는다) · 영어로 된 시트(제목 줄이 영어로 적히는지) · 회사나 학교 계정의 시트 · 하루 한도를 넘겼을 때.

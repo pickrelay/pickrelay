@@ -1,72 +1,75 @@
-# 보낼 때 붙는 것 — 헤더와 서명 (0판)
+# What comes with a request: headers and signature (version 0)
 
-앱이 문자나 앱 알림 한 건을 서버로 보낼 때 무엇을 어떻게 붙이는지 적었다.
-받는 서버를 만드는 사람이 이 글만 보고 **"내 폰이 보낸 것이 맞는지"** 확인할 수 있어야 한다.
+**English** · [한국어](signing.ko.md)
 
-- 본문(JSON)의 모양은 [`event/`](event/)에 있다.
-- 여기의 시험 값은 [`signing/vectors.json`](signing/vectors.json)에 있고, 저장소의 시험이 매번 다시 계산해 본다.
-- 0판이다. 1.0으로 굳히기 전까지는 바뀔 수 있고, 바꿀 때 알린다([README](README.md)).
+This page says how the app sends one text or app notification to your server, and what it adds to the request.
+If you're building the server that receives it, this page is all you need to check that **the request really came from your phone**.
 
-## 1. 한 건은 이렇게 간다
+- The shape of the body (JSON) is in [`event/`](event/).
+- The test values here are in [`signing/vectors.json`](signing/vectors.json), and the tests of this repository calculate them again every time.
+- This is version 0. It can change until 1.0, and when it does we'll say so ([README](README.md)).
+
+## 1. One request
 
 ```
-POST (이용자가 넣은 주소)
+POST (the address the user entered)
 Content-Type: application/json; charset=utf-8
 User-Agent: PickyRelay
-Idempotency-Key: 01JF8M2Q7T3W9K4C6X5B0N1R2D
-X-PickyRelay-Timestamp: 1797639247
-X-PickyRelay-Signature: v1=9ff6f6390b604f3731787b3cea2ff281d2d47c07759e98c41cd954ea14b4d72a
+Idempotency-Key: 01JF8N5H0V2C4E6G8J0M2P4R6V
+X-PickyRelay-Timestamp: 1793819649
+X-PickyRelay-Signature: v1=e5ae45900544ece881380b249d5319d0cafda62c7685f2169036859f169c7c4c
 
-{"schema":1,"eventId":"01JF8M2Q7T3W9K4C6X5B0N1R2D","test":false, … }
+{"schema":1,"eventId":"01JF8N5H0V2C4E6G8J0M2P4R6V","test":false, … }
 ```
 
-| 헤더 | 값 | 언제 붙나 |
+| Header | Value | When |
 |---|---|---|
-| `Content-Type` | `application/json; charset=utf-8` | 늘 |
-| `User-Agent` | `PickyRelay` — 앱 버전이나 폰 이름은 넣지 않는다 | 늘 |
-| `Idempotency-Key` | 본문의 `eventId`와 같은 값 | 늘 |
-| `X-PickyRelay-Timestamp` | 이번에 보내는 시각. 1970년부터 센 초(숫자만) | 늘 |
-| `X-PickyRelay-Signature` | `v1=` + 서명(소문자 16진수 64글자) | 비밀 열쇠를 넣었을 때만 |
-| 이용자가 넣은 헤더 | 화면 3의 '헤더'에 넣은 이름과 값 그대로 | 넣었을 때만 |
+| `Content-Type` | `application/json; charset=utf-8` | Always |
+| `User-Agent` | `PickyRelay`, without the app's version or the phone's name | Always |
+| `Idempotency-Key` | The same value as `eventId` in the body | Always |
+| `X-PickyRelay-Timestamp` | When this request was sent: seconds since 1970, digits only | Always |
+| `X-PickyRelay-Signature` | `v1=` and the signature (64 hex digits, lower case) | Only with a secret key |
+| The user's own headers | The names and values entered under "Headers" in the app, unchanged | Only when there are any |
 
-- 본문은 UTF-8 JSON이다. 앞에 BOM을 붙이지 않는다. 폰의 글에 드물게 있는 **반쪽 글자**(한 쌍이어야 할 UTF-16 조각의 한쪽)는
-  UTF-8로 적을 수 없어 물음표(`?`)로 나간다 — 레시피도 그렇게 읽는다([`recipe/reading.md`](recipe/reading.md) §1).
-- **같은 알림을 다시 보낼 때** 본문의 `eventId`는 그대로이고, 시각과 서명은 그때마다 새로 만든다.
-- 시험 보내기로 보낸 것은 본문에 `"test": true`가 있다. 헤더와 서명은 진짜와 똑같이 붙는다.
-- **이용자가 넣은 헤더와 이름이 겹칠 때**: 이름은 대소문자를 가리지 않고 견준다.
-  `X-PickyRelay-`로 시작하는 것 · `Idempotency-Key` · `Content-Type`과, 보내는 도구가 스스로 정하는
-  `Host` · `Content-Length` · `Transfer-Encoding` · `Connection`은 앱의 값이 나간다.
-  그 밖의 헤더는 **이용자가 넣은 값이 나간다** — `User-Agent`와 `Authorization`도 그렇다.
-- **주소에 사용자 이름과 비밀번호가 있을 때**(`https://me:secret@example.com/hook`): 표준대로 `Authorization: Basic …`(UTF-8) 헤더로 보내고, 보내는 주소에서는 뺀다. 이용자가 `Authorization` 헤더를 따로 넣었으면 그 헤더가 나간다.
+- The body is UTF-8 JSON without a BOM. Once in a while a text on a phone has **half a character** in it: one half of a UTF-16 pair whose other half is missing.
+  UTF-8 can't write that, so it goes out as a question mark (`?`). Recipes read it the same way ([`recipe/reading.md`](recipe/reading.md) §1).
+- **When the same alert is sent again**, `eventId` in the body stays the same. The time and the signature are new each time.
+- What "Send a test" sends has `"test": true` in the body. Its headers and signature are made just like those of a real alert.
+- **When one of the user's own headers has the same name as one above** (upper and lower case count as the same):
+  the app's value is sent for names that begin with `X-PickyRelay-`, for `Idempotency-Key` and `Content-Type`, and for the headers the sending library sets itself
+  (`Host`, `Content-Length`, `Transfer-Encoding`, `Connection`).
+  For every other header **the user's value is sent**, and that includes `User-Agent` and `Authorization`.
+- **When the address has a user name and a password in it** (`https://me:secret@example.com/hook`): they're sent in the standard way, as an `Authorization: Basic …` header (UTF-8),
+  and taken out of the address. If the user also entered an `Authorization` header, that one is sent instead.
 
-## 2. 서명 계산법
+## 2. How the signature is made
 
-비밀 열쇠는 이용자가 앱에서 만들거나 붙여 넣은 글자다(화면 3 · 44). 열쇠가 없으면 서명 헤더도 없다.
+The secret key is a text the user made in the app or pasted into it. Without a key there is no signature header.
 
-1. **열쇠** — 열쇠 글자에서 스페이스 · 탭 · 줄바꿈(CR, LF)을 **어디에 있든 모두** 뺀 뒤 UTF-8 바이트로 바꾼다.
-   화면이 네 글자씩 띄어 보여 주는 대로 옮겨 적어도 같은 열쇠가 되게 하려는 것이다. 그 밖의 글자는 하나도 건드리지 않는다
-   (줄 바꿈 없는 빈칸 U+00A0 같은 것도 그대로 열쇠의 일부다). 앱이 만드는 열쇠는 영어 대문자와 숫자뿐이다.
-2. **서명할 글** — `X-PickyRelay-Timestamp`의 값, 마침표 한 개(`.`), 본문 바이트를 차례로 이어 붙인다.
-   본문은 **보낸 바이트 그대로**다. JSON을 다시 만들거나 줄을 맞추면 값이 달라진다.
-3. **계산** — HMAC-SHA256(열쇠, 서명할 글)을 구해 소문자 16진수로 적는다.
-4. **헤더** — 그 앞에 `v1=`을 붙인다.
+1. **The key.** Take every space, tab and line break (CR, LF) out of the key, **wherever they are**, and turn the rest into UTF-8 bytes.
+   The screen shows a key in groups of four, and this way a key that was typed with the gaps is still the same key. Nothing else is touched:
+   a no-break space (U+00A0), for example, stays part of the key. The keys the app makes have only capital letters and digits.
+2. **What is signed.** The value of `X-PickyRelay-Timestamp`, one period (`.`) and the bytes of the body, in that order.
+   The body means **the bytes exactly as they were sent**. If you write the JSON again or tidy it up, you get another signature.
+3. **The calculation.** HMAC-SHA256(key, what is signed), written in lower-case hex.
+4. **The header.** `v1=` in front of that.
 
 ```
 signature = "v1=" + hex( HMAC-SHA256( key, timestamp + "." + body ) )
 ```
 
-`v1`은 계산법의 이름이다. 계산법을 바꾸게 되면 한 헤더에 **쉼표로 이어** 함께 보낸다(`v1=…,v2=…`).
-그래서 받는 쪽은 헤더를 쉼표로 나눠 `v1=`으로 시작하는 조각을 찾아 견줘야 한다 — 아래 예시가 그렇게 한다.
+`v1` is the name of this calculation. If it ever has to change, the old and the new one will come in the same header, **joined by a comma** (`v1=…,v2=…`).
+So split the header at its commas and compare the part that begins with `v1=`. The examples below do that.
 
-### 받는 쪽에서 확인하기
+### Checking it on your server
 
-1. 받은 본문을 **고치지 않은 바이트 그대로** 둔다(JSON으로 바꾸기 전에).
-2. 같은 계산을 해서 `X-PickyRelay-Signature`의 `v1=` 조각과 견준다. 걸리는 시간이 늘 같은 비교를 쓴다.
-3. `X-PickyRelay-Timestamp`가 지금과 5분 넘게 차이 나면 받지 않는다(남이 예전 것을 다시 보내는 일을 막는다).
-4. 서명이 맞은 뒤에, **본문의 `eventId`**가 이미 처리한 값이면 다시 처리하지 않고 200번대로 답한다.
+1. Keep the body **as the bytes you received** until you've checked it. Don't parse the JSON first.
+2. Do the same calculation, and compare it with the `v1=` part of `X-PickyRelay-Signature`. Use a comparison that always takes the same time.
+3. Refuse the request if `X-PickyRelay-Timestamp` is more than 5 minutes away from now. That keeps anyone from sending an old request again.
+4. When the signature fits, look at **`eventId` in the body**. If you've handled it before, don't handle it again, and answer with a 2xx status.
 
-**중복은 본문의 `eventId`로 가린다.** `Idempotency-Key` 헤더는 그 값을 미리 볼 수 있게 붙인 것일 뿐 서명에 들어가지 않는다.
-헤더만 믿으면 남이 가로챈 요청의 헤더를 바꿔 같은 것을 두 번 처리하게 만들 수 있다.
+**Tell duplicates by `eventId` in the body.** The `Idempotency-Key` header is only there so that you can see the value early. It isn't part of what is signed.
+If you trusted the header alone, someone who caught a request could change it and have you handle the same alert twice.
 
 Node.js:
 
@@ -100,46 +103,45 @@ def is_from_my_phone(key: str, timestamp: str, raw_body: bytes, signature_header
     return fresh and any(hmac.compare_digest(part, expected) for part in parts)
 ```
 
-### 시험 값
+### Test values
 
-열쇠 `K7QF2M4X9RTD7Q2F`, 시각 `1797639247`, 본문이 아래 한 줄(231바이트)일 때:
-
-```
-{"schema":1,"eventId":"01JF8M300000000000000TEST1","test":true,"recipe":null,"raw":{"type":"raw.v1","source":"sms","from":"15882100","app":null,"title":null,"text":"hello","receivedAt":"2026-12-19T09:14:07+09:00","redacted":false}}
-```
-
-서명은 `v1=a8b0a42d885b3c257e0e5dc0250feef708399ccbe35c8e5277a908c2c9d865a5`이다.
-열쇠를 `K7QF 2M4X 9RTD 7Q2F`처럼 띄어 적어도 같은 값이 나온다. 1의 예시에 적힌 서명은 같은 열쇠와 시각으로
-한글이 든 본문을 서명한 값이다. 그 본문과 다른 열쇠의 값은 [`signing/vectors.json`](signing/vectors.json)에 있다.
-이 글의 열쇠는 모두 지어낸 것이다.
-
-## 3. 구글 시트로 받을 때
-
-구글 시트의 Apps Script는 헤더를 읽지 못한다(화면-설계 §7). 그래서 주소가 `https://`로 시작하고
-**호스트가 정확히 `script.google.com`일 때만** 시각과 서명을 주소 뒤에도 붙인다. 헤더도 그대로 붙는다.
+With the key `K7QF2M4X9RTD7Q2F`, the time `1793819649` and this body (one line, 315 bytes):
 
 ```
-https://script.google.com/macros/s/…/exec?pickyrelay_ts=1797639247&pickyrelay_sig=v1%3Da8b0a4…65a5
+{"schema":1,"eventId":"01JF8N5H0V2C4E6G8J0M2P4R6V","test":false,"recipe":null,"raw":{"type":"raw.v1","source":"push","from":null,"app":"com.usbank.mobilebanking","title":"You received a Zelle® payment","text":"Jane Doe sent you $120.00. Memo: Order 1042","receivedAt":"2026-11-04T14:14:07-05:00","redacted":false}}
 ```
 
-- 주소에 이미 `?`가 있으면 `&`로 잇고, `#`이 있으면 그 앞에 넣는다. 같은 이름의 값이 이미 있으면 앱의 값으로 바꾼다.
-  비밀 열쇠가 없으면 붙이지 않는다.
-- 계산법과 확인하는 차례는 2와 같다. 스크립트에서는 `e.parameter.pickyrelay_ts` · `e.parameter.pickyrelay_sig` ·
-  `e.postData.contents`를 쓴다. **5분 확인과 `eventId` 중복 확인도 똑같이 한다.**
-- 주소는 구글의 실행 기록 같은 곳에 남을 수 있다. 서명만으로는 열쇠를 알아낼 수 없고, 본문이 다르거나 5분이 지나면 쓸모가 없다.
-- **받았다는 표시** — 구글 시트는 상태 번호를 정할 수 없다. 답 전체를 JSON으로 읽어 맨 위 객체의 `ok`가 `true`일 때만
-  받은 것으로 친다(`{"ok":true}`). JSON이 아닌 답(로그인 화면 등)은 실패다.
-- **잠긴 시트** — 배포의 액세스가 '모든 사용자'가 아니면 구글은 스크립트를 돌리지 않고 **401번과 구글의 쪽(HTML)**으로 답한다
-  (2026-12-28에 실제 시트에서 보았다 — '나만' · 'Google 계정이 있는 모든 사용자' 둘 다. 로그인 화면으로 넘기지 않았다).
-  스크립트는 답의 번호를 정하지 못하므로 구글 시트 주소에서 온 401 · 403은 구글의 답이다 — 앱은 이 둘을 열쇠가 틀린 것(`{"ok":false}`)과 가려서
-  '시트가 잠겨 있다'로 알린다.
-- **넘기는 답** — 구글은 `POST`에 302로 답하고, 결과는 넘겨받은 주소에 있다. 그 주소가 `https://`이고 호스트가
-  `script.googleusercontent.com`일 때만 **본문 없이 `GET`으로 한 번** 따라간다.
-  그 주소로는 본문도, 서명도, 이용자가 넣은 헤더도 보내지 않는다.
+the signature is `v1=e5ae45900544ece881380b249d5319d0cafda62c7685f2169036859f169c7c4c`, the one shown in §1.
+Written with gaps, as `K7QF 2M4X 9RTD 7Q2F`, the key gives the same value. Other bodies and other keys are in [`signing/vectors.json`](signing/vectors.json).
+Every key on this page is made up.
 
-Apps Script — 서명 확인만 떼어 적은 것이다. 시트에 붙여 넣어 쓰는 전체 코드는 [`receivers/google-sheets/`](../receivers/google-sheets/)에 있다.
-그 코드는 이 글의 시험 값으로 확인하지만 구글 시트를 흉내 낸 대역 위에서다. 실제 시트에서는 2026-12-28에 돌려 보았다 — 받기 · 넘기는 답 · 중복 · 잠긴 시트까지이고,
-**열쇠를 넣은 시트(아래의 서명 확인)는 실제 시트에서 아직 돌려 보지 않았다**(그 폴더의 '실제 시트에서 확인한 것'):
+## 3. Receiving in a Google Sheet
+
+Apps Script, the code behind a Google Sheet, can't read headers. So if the address begins with `https://` and
+**its host is exactly `script.google.com`**, the app also adds the time and the signature to the end of the address. The headers are sent as well.
+
+```
+https://script.google.com/macros/s/…/exec?pickyrelay_ts=1793819649&pickyrelay_sig=v1%3De5ae45…7c4c
+```
+
+- If the address already has a `?`, they're joined with `&`. If it has a `#`, they go in front of it. A value that is already there under the same name is replaced.
+  Without a secret key nothing is added.
+- The calculation and the steps to check it are the ones in §2. In a script, use `e.parameter.pickyrelay_ts`, `e.parameter.pickyrelay_sig` and
+  `e.postData.contents`. **Check the 5 minutes and the `eventId` here, too.**
+- The address may stay behind in places like Google's execution log. Nobody can work out the key from a signature, and with another body or after 5 minutes the signature is useless.
+- **How the app knows it arrived.** A Google Sheet can't choose the status of its answer. The app reads the whole answer as JSON, and only when `ok` in the outermost object is `true`
+  (`{"ok":true}`) does it count as received. An answer that isn't JSON, such as a sign-in page, is a failure.
+- **A locked sheet.** Unless the deployment's access is "Anyone," Google doesn't run the script. It answers with **a 401 and a page of its own (HTML)**.
+  That is what a real sheet did, both with "Only myself" and with "Anyone with Google account"; it didn't send us on to a sign-in page.
+  A script can't choose its status, so a 401 or a 403 from a Google Sheet address is always Google's. The app tells it apart from a wrong key (`{"ok":false}`)
+  and says that the sheet is locked.
+- **The redirect.** Google answers a `POST` with a 302, and the result is at the address it points to. Only if that address begins with `https://` and its host is
+  `script.googleusercontent.com` does the app follow it, **once, with a `GET` that has no body**.
+  Neither the body, nor the signature, nor the user's own headers are sent there.
+
+Apps Script. This is the signature check alone; the whole script to paste into a sheet is in [`receivers/google-sheets/`](../receivers/google-sheets/README.en.md).
+That script is tested with the values on this page, but against a stand-in for Google Sheets. On a real sheet we've seen it receive, answer with a redirect, skip duplicates and turn requests away while locked.
+**A sheet with a key, which is what the check below is for, hasn't been tried on a real sheet yet.**
 
 ```js
 function isFromMyPhone(e, key) {
@@ -152,22 +154,22 @@ function isFromMyPhone(e, key) {
 }
 ```
 
-## 4. 받았다고 치는 때
+## 4. What counts as received
 
-- **200번대로 답했을 때만** 받은 것이다. 그 밖의 답이나 답이 없을 때는 보낼 목록에 두고 다시 보낸다(버리지 않는다).
-- 다른 주소로 넘기는 답(301 · 302 등)은 따라가지 않는다 — 구글 시트만 3에 적은 대로 따라간다.
+- **Only an answer with a 2xx status.** With any other answer, or none at all, the alert stays in the list of things to send and is sent again later. It isn't thrown away.
+- Redirects (301, 302 and so on) aren't followed. A Google Sheet is the one exception, as §3 says.
 
-## 5. 정한 까닭과 아직 정하지 않은 것
+## 5. Why it is this way, and what is still open
 
-| 정한 것 | 까닭 |
+| What we chose | Why |
 |---|---|
-| HMAC-SHA256, 시각과 본문을 함께 서명 | 어느 언어에나 있는 계산이고, 본문이 바뀌거나 예전 것을 다시 보내면 드러난다 |
-| 서명은 16진수, 앞에 `v1=`, 여러 개면 쉼표로 | 눈으로 견주기 쉽고, 계산법을 바꿀 때 옛 서버를 깨지 않는다 |
-| 열쇠에서 스페이스 · 탭 · 줄바꿈만 뺀다 | 화면에서 보고 옮겨 적은 열쇠와 붙여 넣은 열쇠가 같아야 하고, 언어마다 '빈칸'의 뜻이 달라 정확히 적어 둔다 |
-| 중복은 본문의 `eventId`로 | 서명이 지키는 것은 시각과 본문뿐이다 |
-| `User-Agent`에 버전 · 폰 이름을 넣지 않음 | 처리방침(화면 51)에 적은 것만 폰 밖으로 나가야 한다 |
-| 구글 시트에만 주소 뒤에 서명을 붙임 | 헤더를 못 읽는 곳이 거기뿐이고, 다른 서버의 주소는 이용자가 넣은 그대로 두려는 것 |
+| HMAC-SHA256 over the time and the body together | Every language has it, and a changed body or an old request sent again shows |
+| The signature in hex, with `v1=` in front, several joined by commas | Easy to compare by eye, and a new calculation won't break older servers |
+| Only spaces, tabs and line breaks are taken out of the key | A key copied by hand from the screen and a pasted one have to be the same. What counts as a blank differs between languages, so it's spelled out |
+| Duplicates are told by `eventId` in the body | The signature protects only the time and the body |
+| `User-Agent` has no version and no phone name | Only what the privacy policy names may leave the phone |
+| Only a Google Sheet gets the signature in the address | It's the only place that can't read headers. Any other address stays as the user entered it |
 
-아직 정하지 않은 것:
+Still open:
 
-- 시각이 어긋난 폰(시계가 5분 넘게 틀린 폰)을 화면에서 어떻게 알릴지.
+- How to tell someone on the screen that their phone's clock is off by more than 5 minutes.

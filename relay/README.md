@@ -1,10 +1,12 @@
 # 익명 기부 중계
 
+*In English: the small program that posts a contribution for people without a GitHub account. What it takes and what it answers is in [contracts/contribution.md](../contracts/contribution.md). This page is about running it and is in Korean.*
+
 앱에서 **'이름 없이 올리기'**를 누르면, 폰에서 이미 가린 글이 이 프로그램으로 온다.
 이 프로그램은 그 글을 검사하고, **프로젝트 봇의 이름으로** GitHub에 이슈를 대신 만든다.
 GitHub 계정이 없는 사람도 알림의 모양을 기부할 수 있게 하려는 것이다.
 
-- 무엇을 받고 무엇을 답하는지는 [`../contracts/contribution.md`](../contracts/contribution.md)에 모두 적혀 있다. 이 폴더는 그 약속을 그대로 따른다.
+- 무엇을 받고 무엇을 답하는지는 [`../contracts/contribution.ko.md`](../contracts/contribution.ko.md)에 모두 적혀 있다. 이 폴더는 그 약속을 그대로 따른다.
 - **아무것도 저장하지 않고, 아무것도 적어 두지 않는다.** 데이터베이스도 파일도 기록도 없다([하지 않는 것](#하지-않는-것)).
 - 다른 꾸러미를 하나도 쓰지 않는다. 시험을 돌릴 때도 `npm install`이 필요 없다.
 - 공식 앱의 것은 관리자가 Cloudflare의 무료 요금제에 둔다(2026-12-23 정함).
@@ -243,7 +245,7 @@ npx wrangler auth delete pickyrelay
 - **지워 달라는 기부** — 이름표 `remove-requested`가 붙은 이슈를 열어 **Delete issue**로 지운다.
   중계가 글은 이미 비웠지만, 지우기 전까지는 고치기 전의 글이 이슈의 '고친 기록'에 남아 있다. 그래서 미루지 않는다.
   지운 뒤 [`../recipes/list.json`](../recipes/list.json)의 `contributions`에 그 번호를 `removed`로 적으면, 다음 목록부터 그 폰의 '내 기부'에 '지워짐'으로 보인다
-  ([`../recipes/README.md`](../recipes/README.md)).
+  ([`../recipes/README.ko.md`](../recipes/README.ko.md)).
 - **장난 글** — 닫거나 지운다. 몰려오면 `HOURLY_CAP`을 낮춰 다시 올린다. 아주 멈추려면 Cloudflare 대시보드에서 프로그램을 끈다.
 - **키가 새어 나갔다고 생각될 때** — GitHub의 봇 설정에서 **New key**로 새 키를 만들고, 옛 키를 **Delete**로 지운 뒤, 5의 4를 다시 한다.
 - **기부의 진행** — 기부로 규칙을 만들기 시작하면 `making`, 레시피에 넣으면 `added`로 `recipes/list.json`에 적는다. 폰은 그 목록으로만 진행을 안다.

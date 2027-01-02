@@ -1,5 +1,7 @@
 # RE2/J
 
+*In English: RE2/J, the regular expression library of the app, by Google, under a BSD-style license (`LICENSE`). This page is in Korean.*
+
 앱의 은행 규칙이 쓰는 정규식 라이브러리다(`app/src/main/kotlin/io/github/pickyrelay/bank/`의 `BankRules.kt` · `RuleBook.kt` · `RuleRegex.kt`).
 안드로이드에 든 정규식과 달리 글 길이에 비례하는 시간 안에 끝나서(선형 시간), 받은 글이 길거나 이상해도 읽기가 멈추지 않는다.
 약속(`contracts/`)의 시험도 레시피의 정규식이 RE2 문법인지 이것으로 읽어 본다.

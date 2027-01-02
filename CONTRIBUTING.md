@@ -37,13 +37,14 @@ English is the main language of this repository. A translation is a file next to
 - **Open an issue first**, so that someone who reads the language can look at the translation too.
 - Keep the same headings, in the same order, and add the new language to the line at the top of every version of the page.
 - Don't translate the examples. Use banks and messages of the country the page is for, made up as described below.
+- `node --test` in `tools/docs` tells you about a part that is missing and a link that leads nowhere.
 
 ## Before you send
 
 - **Never include a real message.** Not in tests, examples, issues or pull requests: no real text or notification, no real server address, no real key. Make up text of the same shape, including names, amounts and account numbers. What you post is public, and copies may remain after it is deleted.
 - **Run the checks.** Running the ones for what you changed is enough. GitHub runs all of them again on your pull request ([checks.yml](.github/workflows/checks.yml)).
   - App (JDK 17 and the Android SDK): `./gradlew testDirectDefaultDebugUnitTest testPlayDefaultDebugUnitTest :contracts:test :build-logic:test`
-  - JavaScript (Node.js 20 or newer): `node --test` in `parsers/js`, `receivers/google-sheets`, `relay`, `tools/status-table`, `tools/release` and `site`
+  - JavaScript (Node.js 20 or newer): `node --test` in `parsers/js`, `receivers/google-sheets`, `relay`, `tools/status-table`, `tools/release`, `tools/docs` and `site`
   - Python (3.9 or newer): `python3 -m unittest discover -s tests` in `parsers/python`
   - The homepage (`www/`): as [www/README.md](www/README.md) says (in Korean)
 - **Until one of your pull requests has been merged here, the checks don't start by themselves.** The maintainer has to approve the run (a GitHub setting).

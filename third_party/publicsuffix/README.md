@@ -1,5 +1,7 @@
 # Public Suffix List (공개 접미사 목록)
 
+*In English: the Public Suffix List, which the library OkHttp puts into the app, under the Mozilla Public License 2.0. This page is in Korean.*
+
 주소의 어디까지가 한 사이트인지(예: `shop.example.co.kr`에서 `co.kr`은 누구나 쓰는 끝자리) 가리는 목록이다.
 서버로 보낼 때 쓰는 OkHttp가 쿠키의 도메인 같은 것을 가릴 때 쓴다.
 

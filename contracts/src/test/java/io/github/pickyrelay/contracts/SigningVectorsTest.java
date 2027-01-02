@@ -54,10 +54,18 @@ public class SigningVectorsTest {
         }
     }
 
+    /** signing.md is the document in English; every other language stands beside it (signing.ko.md). */
     @Test
     public void theValueInTheDocumentIsOneOfTheVectors() throws Exception {
-        String document = Files.readString(new File(repoRoot(), "contracts/signing.md").toPath(), StandardCharsets.UTF_8);
+        File[] documents = new File(repoRoot(), "contracts").listFiles((folder, name) -> name.matches("signing(\\.[A-Za-z-]+)?\\.md"));
+        assertTrue("signing.md and signing.ko.md", documents != null && documents.length >= 2);
         JsonNode vectors = new ObjectMapper().readTree(new File(repoRoot(), "contracts/signing/vectors.json")).path("vectors");
+        for (File document : documents) {
+            theValueIsOneOfTheVectors(document.getName(), Files.readString(document.toPath(), StandardCharsets.UTF_8), vectors);
+        }
+    }
+
+    private static void theValueIsOneOfTheVectors(String name, String document, JsonNode vectors) {
         java.util.Set<String> known = new java.util.HashSet<>();
         int complete = 0;
         for (JsonNode vector : vectors) {
@@ -65,19 +73,19 @@ public class SigningVectorsTest {
             known.add(signature);
             if (document.contains(signature)) {
                 // A signature shown in the document must come with the key and the time it was made with.
-                assertTrue(vector.path("name").asText() + ": the key is not in signing.md",
+                assertTrue(vector.path("name").asText() + ": the key is not in " + name,
                         document.contains(vector.path("key").asText().replaceAll("[ \\t\\r\\n]", "")));
-                assertTrue(vector.path("name").asText() + ": the time is not in signing.md",
+                assertTrue(vector.path("name").asText() + ": the time is not in " + name,
                         document.contains(vector.path("timestamp").asText()));
                 if (document.contains(vector.path("body").asText())) {
                     complete++;
                 }
             }
         }
-        assertTrue("signing.md must show a vector with its body and its signature", complete >= 1);
+        assertTrue(name + " must show a vector with its body and its signature", complete >= 1);
         java.util.regex.Matcher shown = java.util.regex.Pattern.compile("v1=[0-9a-f]{64}").matcher(document);
         while (shown.find()) {
-            assertTrue("signing.md shows a signature that is not in vectors.json: " + shown.group(), known.contains(shown.group()));
+            assertTrue(name + " shows a signature that is not in vectors.json: " + shown.group(), known.contains(shown.group()));
         }
     }
 

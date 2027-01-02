@@ -169,6 +169,11 @@ jobs:
         if: ${{ matrix.node != '18' }}
         working-directory: tools/release
         run: node --test
+      # 저장소의 글을 지키는 시험 — 말마다의 글이 같은 짜임인지, 링크가 끊기지 않았는지, 글 속의 예시와 코드가 맞는지.
+      - name: tools/docs
+        if: ${{ matrix.node != '18' }}
+        working-directory: tools/docs
+        run: node --test
       # 홈페이지를 만드는 도구의 시험 — 남이 쓴 글(이슈 제목)이 글자로만 나오는지, 앱이 받아들일 레시피 목록만 내보내는지.
       - name: site
         if: ${{ matrix.node != '18' }}

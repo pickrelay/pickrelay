@@ -4,7 +4,7 @@
 import Icon from './Icon.astro'
 import Title from './Title.astro'
 import { requestBody, requestHead, snippet } from '../lib/code.mjs'
-import { LINKS } from '../site.mjs'
+import { linksFor } from '../site.mjs'
 
 const { page } = Astro.props
 const { dev } = page
@@ -26,7 +26,7 @@ const { body, example, readFromText } = page.country
           ))
         }
       </dl>
-      <a class="txt" href={LINKS.contracts}>{dev.contracts}<Icon name="right" /></a>
+      <a class="txt" href={linksFor(page.lang).contracts}>{dev.contracts}<Icon name="right" /></a>
     </div>
     <div class="code" tabindex="0" role="group" aria-label={dev.request}>
       <pre class="code-head" set:html={requestHead(example)} />

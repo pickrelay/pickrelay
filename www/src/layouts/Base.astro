@@ -16,7 +16,7 @@ import { fallback, pages } from '../pages.mjs'
 import { policyFor, policyPages } from '../policy.mjs'
 import { policyName } from '../policy-texts.mjs'
 import { answerOf } from '../lib/answers.mjs'
-import { MIN_ANDROID, NAME, PLAY_URL, REPO_URL, STATUS_URL, LINKS } from '../site.mjs'
+import { MIN_ANDROID, NAME, PLAY_URL, REPO_URL, linksFor } from '../site.mjs'
 
 // A country's page gives `page` alone. A page that is not one (the privacy policy) says the rest:
 //   plain     the top bar is the name and the way to the other languages, without the parts of the first page
@@ -27,6 +27,7 @@ const { page, indexed = true, plain = false, homePath = page.path, versions, des
 const at = (path) => new URL(path, Astro.site).href
 const address = at(page.path)
 const home = at(fallback.path)
+const links = linksFor(page.lang)
 // The same page for other readers: for a country's page, the page of every other country.
 const same = versions ?? {
   all: pages.map((one) => ({ path: one.path, hreflang: one.hreflang, ogLocale: one.ogLocale })),
@@ -164,8 +165,8 @@ const json = JSON.stringify(data).replace(/</g, '\\u003c')
         <nav aria-label={page.ui.more}>
           <ul>
             <li><a href={REPO_URL}>{page.ui.code}</a></li>
-            <li><a href={STATUS_URL}>{page.ui.status}</a></li>
-            <li><a href={LINKS.www}>{page.ui.fix}</a></li>
+            <li><a href={links.status}>{page.ui.status}</a></li>
+            <li><a href={links.www}>{page.ui.fix}</a></li>
             {page.ui.fingerprint && <li><a href={`${homePath}#fingerprint`}>{page.ui.fingerprint}</a></li>}
             <li><a href={policy.path} aria-current={policy.path === page.path ? 'page' : undefined}>{policyName(page.lang)}</a></li>
             {others.map((other) => <li><a href={other.path} hreflang={other.hreflang}>{same.text(other)}</a></li>)}

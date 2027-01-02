@@ -1,138 +1,140 @@
-# 설정 파일 — 폰을 바꿀 때 옮기는 파일 (0판)
+# The settings file: what you take to a new phone (version 0)
 
-앱의 **설정 내보내기**가 만드는 JSON 파일 하나의 모양과, **설정 가져오기**가 그 파일을 읽는 법을 적는다.
-파일을 열어 보거나 손으로 고치려는 사람, 전용 앱을 만드는 사람이 이 글만 보고 알 수 있어야 한다.
+**English** · [한국어](settings.ko.md)
 
-- 모양은 [`settings/settings.schema.json`](settings/settings.schema.json), 예시는 [`settings/examples/`](settings/examples/)에 있다.
-- 0판이다. 1.0으로 굳히기 전까지는 바뀔 수 있다([README](README.md)).
-- **이 파일은 어디로도 저절로 가지 않는다.** 이용자가 '파일로 저장'을 누르면 폰의 '저장할 곳 고르기' 화면이 뜨고, 앱은 이용자가 고른 그 자리에만 쓴다.
-  읽을 때도 이용자가 폰의 '파일 고르기' 화면에서 고른 파일 하나만 읽는다. 앱은 이 일로 인터넷에 접속하지 않는다.
-- **암호를 걸지 않은 글 그대로다.** 비밀 열쇠를 담았다면 열쇠가 그대로 적혀 있다(§4).
+This page describes the JSON file that **Export settings** in the app makes, and how **Import settings** reads it.
+It should be all you need to look into such a file, to edit one by hand, or to make an app of your own.
 
-## 1. 모양
+- The shape is in [`settings/settings.schema.json`](settings/settings.schema.json), and there are examples in [`settings/examples/`](settings/examples/).
+- This is version 0. It can change until 1.0 ([README](README.md)).
+- **This file never goes anywhere by itself.** "Save as a file" opens the phone's own screen for choosing a place, and the app writes only there.
+  Reading works the same way: the app reads the one file the user picked on the phone's file screen. It doesn't connect to the internet for any of this.
+- **It isn't encrypted.** If the secret key is in it, the key is written there as it is (§4).
+
+## 1. The shape
 
 ```json
 {
   "type": "settings.v1",
-  "made": "2026-12-23T09:12:00Z",
-  "app": { "id": "io.github.pickyrelay", "version": "0.1.0", "edition": "direct" },
+  "made": "2026-12-30T14:12:00Z",
+  "app": { "id": "io.github.pickyrelay.play", "version": "0.2.0", "edition": "play" },
   "options": { "keep": true, "keepDays": 7, "listAuto": true },
   "choices": {
-    "texts": { "mode": "picked", "picked": ["15885000"], "skipped": [] },
-    "apps": { "mode": "picked", "picked": ["com.wooricard.smartapp"], "skipped": [] }
+    "texts": { "mode": "picked", "picked": ["12345"], "skipped": [] },
+    "apps": { "mode": "picked", "picked": ["com.usbank.mobilebanking"], "skipped": [] }
   },
   "recipes": [
     {
-      "id": "kr.bank.transactions", "rows": ["nh", "kb"], "way": "both",
-      "senders": ["15882100", "15889999", "16449999"],
-      "apps": ["nh.smart.banking", "com.kbstar.kbbank"],
-      "declined": { "senders": [], "apps": ["com.nonghyup.nhallonebank"] },
+      "id": "global.messenger.chat", "rows": null, "way": "apps",
+      "senders": [],
+      "apps": ["com.whatsapp"],
+      "declined": { "senders": [], "apps": ["org.telegram.messenger"] },
       "details": true, "original": true, "once": true
     }
   ],
-  "onlyTitles": { "com.kakao.talk": ["가족"] },
-  "onlyKinds": { "15885000": ["in"] },
+  "onlyTitles": { "com.whatsapp": ["Family"] },
+  "onlyKinds": { "12345": ["in"] },
   "destination": { "url": "https://hooks.example.com/pickyrelay", "signed": true, "headers": ["Authorization"] },
-  "secrets": { "key": "k7Qm 2xLd 9RtA c4Zs", "headers": { "Authorization": "Bearer made-up-token-1" } },
+  "secrets": { "key": "K7QF 2M4X 9RTD 7Q2F", "headers": { "Authorization": "Bearer made-up-token-1" } },
   "contributions": [ … ],
   "saved": { "notifications": [ … ], "history": [ … ] }
 }
 ```
 
-**`type`과 `made`만 꼭 있다.** 나머지는 이용자가 화면에서 고른 것만 들어간다(§2).
-파일에 없는 부분은 읽는 폰에서 **아무것도 바꾸지 않는다**(§3).
+**Only `type` and `made` are always there.** The rest is what the user ticked on the screen (§2).
+A part that isn't in the file **changes nothing** on the phone that reads it (§3).
 
-| 칸 | 값 |
+| Field | Value |
 |---|---|
 | `type` | `settings.v1` |
-| `made` | 만든 때. UTC, 초까지(`2026-12-23T09:12:00Z`) |
-| `app` | 만든 앱 — 패키지 이름 · 버전 · 판(`direct`는 직접 설치판, `play`는 플레이판). 사람이 읽으라고 적는 칸이고, 읽는 앱은 쓰지 않는다 |
-| `options` | 화면에 따로 줄이 없는 작은 설정. 늘 들어간다 — `keep`(앱 알림 모아 두기) · `keepDays`(며칠 두나. `null`이면 지울 때까지) · `listAuto`(레시피 목록 저절로 받기) |
-| `choices` | 손으로 고른 것. `texts`는 문자(보낸 번호), `apps`는 앱 알림(패키지 이름). `mode`는 `off`(끔) · `picked`(`picked`에 적힌 것만) · `all`(`skipped`에 적힌 것만 빼고 전체) |
-| `recipes` | 쓰는 레시피. 이용자의 목록 차례대로 |
-| `onlyTitles` | 앱마다 '이런 알림만 보내기'로 고른 제목. 빈 목록이면 제목을 고를 때까지 그 앱의 알림은 나가지 않는다(메신저 레시피가 대화방을 고르기를 기다리는 모습) |
-| `onlyKinds` | 번호마다 '이런 문자만 보내기'로 고른 종류 — `in`(입금) · `out`(출금) · `code`(인증번호) · `other`(그 밖의 문자) · `word:낱말`(레시피가 그 번호의 문자에서 찾는 낱말 가운데 입금 · 출금이 아닌 것). 적힌 종류의 문자만 나간다. 종류가 하나도 없는 번호는 적지 않는다 — 아무것도 보내지 않는 번호는 고르지 않은 번호다 |
-| `destination` | 보낼 곳. `url`은 넣은 그대로 · `signed`는 서명 열쇠를 쓰는지 · `headers`는 함께 보내는 헤더의 **이름** |
-| `secrets` | 보낼 곳의 비밀 — `key`(서명 열쇠. 서명하지 않으면 `null`) · `headers`(헤더 이름마다 값) |
-| `contributions` | 내가 기부한 모양의 목록. 새것부터. 지워 달라고 할 때 쓰는 열쇠(`secret`)가 함께 들어 있다([contribution.md](contribution.md) §6) |
-| `saved` | 설정이 아닌 것 — `notifications`(모은 앱 알림)와 `history`(보낸 기록). 오래된 것부터 |
+| `made` | When the file was made, in UTC, to the second (`2026-12-30T14:12:00Z`) |
+| `app` | The app that made it: its package name, version and edition (`direct` for the one you install from a file, `play` for the one from Google Play). It's there for people to read. The app that reads the file doesn't use it |
+| `options` | Small settings that have no line of their own on the screen. They're always in the file: `keep` (save app notifications), `keepDays` (for how many days; `null` means until they're deleted), `listAuto` (update recipes automatically) |
+| `choices` | What was picked by hand. `texts` is for texts (by sender) and `apps` for app notifications (by package name). `mode` is `off`, `picked` (only what is in `picked`) or `all` (everything but what is in `skipped`) |
+| `recipes` | The recipes in use, in the order of the user's list |
+| `onlyTitles` | For an app, the titles chosen under "Send only these notifications." With an empty list, nothing from that app goes out until titles are chosen (that's how a messenger recipe waits for you to choose chats) |
+| `onlyKinds` | For a sender, the kinds chosen under "Send only these texts": `in` (money in), `out` (money out), `code` (one-time codes), `other` (other texts) and `word:` with a word after it (a word the recipe looks for in that sender's texts that means neither money in nor money out). Only texts of these kinds go out. A sender without a single kind isn't written: a sender that sends nothing is a sender that wasn't chosen |
+| `destination` | Where to send. `url` is the address as it was entered, `signed` says whether requests are signed with a key, and `headers` has the **names** of the headers that are sent along |
+| `secrets` | What is secret about it: `key` (the secret key, `null` if requests aren't signed) and `headers` (the value for each header name) |
+| `contributions` | The formats the user contributed, newest first. Each comes with the secret (`secret`) that is needed to ask for its removal ([contribution.md](contribution.md) §6) |
+| `saved` | What isn't a setting: `notifications` (saved app notifications) and `history`, both oldest first |
 
-레시피 한 줄(`recipes[]`):
+One recipe (`recipes[]`):
 
-| 칸 | 값 |
+| Field | Value |
 |---|---|
-| `id` | 레시피의 이름표 |
-| `rows` | 고른 줄(은행). `null`이면 전부 |
-| `way` | `both`(문자와 앱 알림) · `texts`(문자만) · `apps`(앱 알림만) |
-| `senders` · `apps` | 이 레시피로 읽기로 한 보낸 번호와 앱 |
-| `declined` | 이용자가 '읽지 않기'로 답한 번호와 앱 — 다시 묻지 않는다 |
-| `details` · `original` | 정리한 내용을 보낼지 · 받은 글 그대로를 보낼지. 둘 다 `false`일 수는 없다 |
-| `once` | 문자와 앱 알림으로 두 번 온 같은 거래를 한 번만 보낼지 |
+| `id` | The name tag of the recipe |
+| `rows` | The rows (banks) that were chosen. `null` means all |
+| `way` | `both` (texts and app notifications), `texts` or `apps` |
+| `senders`, `apps` | The senders and apps this recipe may read |
+| `declined` | The senders and apps the user said no to. The app doesn't ask about them again |
+| `details`, `original` | Whether the sorted details are sent, and whether the original text is. They can't both be `false` |
+| `once` | Whether a transaction that arrives twice, as a text and as an app notification, is sent only once |
 
-기록 한 줄(`saved.history[]`)에는 **문자나 알림의 글이 없다.** 누가(`from`) · 언제(`at`) · 어느 길로(`via`: `text` · `app`) ·
-어떻게 됐나(`result`: `sent` · `not_sent`, 보내지 않은 까닭 `reason`)만 있다. 시각은 모두 1970-01-01(UTC)부터 센 밀리초다.
+A line of the history (`saved.history[]`) **never has the words of a text or notification.** It has who (`from`), when (`at`), which way (`via`: `text` or `app`),
+and how it went (`result`: `sent` or `not_sent`, with `reason` saying why not). All times are milliseconds since 1970-01-01 (UTC).
 
-## 2. 화면의 줄과 파일의 칸
+## 2. The lines on the screen and the fields in the file
 
-| '설정 내보내기'의 줄 | 파일의 칸 | 처음에 |
+| Line on "Export settings" | Field in the file | At first |
 |---|---|---|
-| 고른 번호와 앱 | `choices` | 담는다 |
-| 레시피 | `recipes` | 담는다 |
-| 보낼 곳 | `destination` | 담는다 |
-| 비밀 열쇠 | `secrets` | 담는다 |
-| 내 기부 | `contributions` | 담는다 |
-| 모은 알림과 보낸 기록 | `saved` | **뺀다** — 고르면 담는다 |
+| Chosen senders and apps | `choices` | In |
+| Recipes | `recipes` | In |
+| Send to | `destination` | In |
+| Secret key | `secrets` | In |
+| My contributions | `contributions` | In |
+| Saved notifications and history | `saved` | **Left out**, unless the user ticks it |
 
-- 폰에 없는 것은 줄도 나오지 않는다(열쇠를 쓰지 않는 사람에게는 '비밀 열쇠' 줄이 없다).
-- **비밀 열쇠는 보낼 곳에 딸려 있다.** 보낼 곳을 빼면 열쇠도 빠지고, 열쇠를 담으면 보낼 곳도 담긴다. 헤더의 값도 '비밀 열쇠'에 딸려 간다.
-- `onlyTitles`는 줄이 따로 없다. **그 앱을 고른 쪽을 따라간다** — 레시피가 읽는 앱의 것은 `recipes`와 함께, 그 밖의 것은 `choices`와 함께 담긴다.
-  레시피 없이 '아직 대화방을 고르지 않음'만 다른 폰으로 건너가면, 거기서 그 앱을 손으로 골랐을 때 까닭 없이 아무것도 나가지 않게 되기 때문이다.
-- `onlyKinds`도 줄이 따로 없고, **그 번호를 고른 쪽을 따라간다** — 레시피가 읽는 번호의 것은 `recipes`와 함께, 손으로 고른 번호의 것은 `choices`와 함께 담긴다.
-  적혀 있지 않은 번호는 고른 대로 나간다: 손으로 고른 번호는 모든 문자가, 레시피만 읽는 번호는 그 레시피가 찾는 문자가.
-- `options`는 늘 담긴다. **담기지 않는 것**: 잠깐 멈춤 · 화면 테마 · 언어 · 폰이 허락한 권한 · 아직 보내지 못하고 기다리는 것.
-- Play판도 0.2.0(판 번호 3)부터 문자를 읽는다 — 두 판이 만드는 파일의 모양이 같다.
-  문자를 읽지 않던 Play판(0.1.1까지)이 만든 파일은 `choices.texts`가 늘 `off`이고, 레시피에 `senders`가 없고, `onlyKinds`가 없고, 기록에 문자 줄이 없다.
+- What the phone doesn't have gets no line (someone who uses no key sees no "Secret key" line).
+- **The secret key belongs to the address.** Leaving out "Send to" leaves out the key, and ticking the key brings the address along. The values of headers go with "Secret key," too.
+- `onlyTitles` has no line of its own. **It goes with whatever chose the app**: for an app read by a recipe it goes with `recipes`, for any other with `choices`.
+  Otherwise "no chat chosen yet" could reach another phone without its recipe, and if the app was picked by hand there, nothing would go out for no visible reason.
+- `onlyKinds` has no line of its own, either, and **goes with whatever chose the sender**: with `recipes` for a sender read by a recipe, with `choices` for one picked by hand.
+  A sender that isn't written there sends what it was chosen for: every text if it was picked by hand, and the texts the recipe looks for if only a recipe reads it.
+- `options` are always in the file. **Never in it**: whether sending is paused, the theme, the language, the permissions the phone gave, and what is still waiting to be sent.
+- The app from Google Play has read texts since 0.2.0 (version code 3), so both editions write the same kind of file.
+  In a file made by an older one (up to 0.1.1), `choices.texts` is always `off`, recipes have no `senders`, there is no `onlyKinds`, and the history has no texts.
 
-## 3. 앱이 파일을 읽는 법
+## 3. How the app reads the file
 
-차례대로 본다. 하나라도 걸리면 **파일을 통째로 쓰지 않는다** — 틀린 값을 앱이 고쳐서 쓰지 않는다.
+It looks at these in order. If even one of them fails, **the whole file is turned away**. The app never corrects a wrong value and goes on.
 
-1. **종류.** `type`이 `settings.v1`이 아니면 설정 파일이 아니다. `settings.v2`처럼 숫자가 더 큰 것은 '더 새 버전에서 만든 파일'이라고 알린다.
-2. **모양과 값.** 스키마가 보는 것에 더해 아래를 본다.
-   - `destination.url`은 `http://`나 `https://`로 시작하는, 폰이 실제로 접속할 수 있는 주소여야 한다. 빈칸이나 줄바꿈이 있으면 안 된다.
-     집 밖의 `http://` 주소가 든 파일도 쓴다 — 다만 앱은 그 주소로 보내지 않고 `https://` 주소로 바꾸라고 알린다(2026-12-29).
-   - 헤더 이름과 값은 HTTP로 보낼 수 있는 것이어야 한다([signing.md](signing.md) §1과 같은 규칙).
-   - `secrets`는 `destination`이 있을 때만 있을 수 있다. `secrets.key`는 `signed`가 `true`일 때만, `secrets.headers`의 이름은 `destination.headers`에 있는 것만.
-   - 기부의 `secret`은 [contribution.md](contribution.md) §6의 모양이어야 한다.
-   - 256MB를 넘는 파일은 끝까지 읽지 않는다.
-3. **모르는 칸은 건너뛴다.** 같은 번호 안에서도 칸이 더해질 수 있다.
+1. **Its kind.** If `type` isn't `settings.v1`, it's not a settings file. For a higher number, such as `settings.v2`, the app says that the file was made by a newer version.
+2. **Its shape and values.** On top of what the schema checks:
+   - `destination.url` has to begin with `http://` or `https://` and be an address the phone can really connect to, without blanks or line breaks.
+     A file with an `http://` address outside the home network is accepted, but the app doesn't send there. It says to change it to an `https://` address.
+   - The names and values of headers have to be ones that HTTP can send (the same rule as in [signing.md](signing.md) §1).
+   - `secrets` can only be there with `destination`, `secrets.key` only when `signed` is `true`, and `secrets.headers` only for names in `destination.headers`.
+   - The `secret` of a contribution has to have the shape of [contribution.md](contribution.md) §6.
+   - A file larger than 256 MB isn't read to the end.
+3. **Fields it doesn't know are skipped.** Fields can be added within the same number.
 
-읽은 파일은 화면(가져오기)에 먼저 보여 준다 — **보낼 주소를 가장 크게.** 이용자가 '네, 내가 아는 주소예요'를 누르기 전에는 폰의 어떤 것도 바뀌지 않는다.
-화면에 크게 나오는 이름은 주소에서 폰이 실제로 접속하는 곳이다(`https://아는-이름@다른-곳/`이면 `다른-곳`이 나온다).
+The app first shows what it read, **with the address to send to in the largest letters.** Nothing on the phone changes until the user taps "Yes, I know this address."
+The name in large letters is the place the phone would really connect to (for `https://familiar-name@somewhere-else/` it's `somewhere-else`).
 
-누른 뒤에는 이렇게 쓴다.
+After that tap:
 
-- **파일에 있는 부분은 폰의 것을 갈아 치우고, 없는 부분은 그대로 둔다.**
-- `contributions`와 `saved`는 갈아 치우지 않고 **더한다.** 같은 것은 한 번만 — 같은 파일을 두 번 가져와도 늘지 않는다.
-- **레시피는 읽는 폰의 레시피 목록에 있는 만큼만.** 목록에 없는 레시피는 빠지고, 레시피가 적어 두지 않은 번호나 앱은 파일에 적혀 있어도 읽지 않는다.
-  파일을 누가 고쳐서 건넸더라도 레시피를 핑계로 다른 번호의 문자를 읽게 만들 수 없다. (손으로 고른 번호와 앱 — `choices` — 은 적힌 그대로 쓴다. 화면이 몇 개인지 보여 준다.)
-- **`onlyKinds`는 읽는 폰에서 고른 번호의 것만 남는다.** 가져온 뒤에 손으로도 레시피로도 고르지 않은 번호의 종류는 버린다 —
-  남겨 두면 나중에 그 번호를 골랐을 때 고르지 않은 종류가 저절로 켜져 있게 된다. 파일에 `choices`가 있으면 폰에 있던 종류는 남은 레시피가 읽는 번호의 것만 남고, 파일의 것이 그 위에 들어간다.
-- **두 판이 똑같이 가져온다.** 문자를 읽지 않던 Play판(0.1.1까지)만 번호를 빼고 가져왔다 — `choices.texts`는 끔이 되고, `onlyKinds`는 가져오지 않고, 레시피는 앱 알림으로만 읽었다.
-  문자로만 읽던 레시피라면 어느 앱을 읽을지 따로 물었다(저절로 읽기 시작하지 않았다). 기록의 문자 줄도 가져오지 않았고, 화면에 '번호 몇 개는 빼고 가져와요'라고 나왔다.
-- **열쇠가 없는 파일**(`signed`가 `true`인데 `secrets.key`가 없거나, 헤더의 값이 없다): 주소는 들어가지만 **열쇠를 다시 넣을 때까지 아무것도 보내지 않는다.**
-  '네'를 누르면 바로 보낼 곳 화면의 열쇠 칸이 열린다. 서명 없이 먼저 보내는 일은 없다.
-- 보낼 곳이 파일에서 왔으면 새 서버로 본다 — 기다리던 것은 그 서버로 가고, 실패 횟수는 처음부터 다시 센다.
-- 잠깐 멈춤은 읽는 폰의 것 그대로다.
+- **What is in the file replaces what is on the phone. What isn't in it stays as it is.**
+- `contributions` and `saved` don't replace anything. They're **added**, and the same thing only once: importing a file twice doesn't double them.
+- **Recipes count only as far as the phone's own recipe list has them.** A recipe that isn't in the list is left out, and a number or app the recipe doesn't name isn't read, even if the file has it.
+  So a file that someone changed can't use a recipe as a cover for reading another number's texts. (What was picked by hand, `choices`, is used as written. The screen shows how many there are.)
+- **From `onlyKinds`, only the senders that are chosen on this phone stay.** If a sender is chosen neither by hand nor by a recipe after the import, its kinds are dropped.
+  Otherwise, choosing that sender later would bring back kinds nobody had just picked. If the file has `choices`, the kinds already on the phone stay only for senders that the remaining recipes read, and the file's are put on top.
+- **Both editions import in the same way.** Only the older app from Google Play, which didn't read texts (up to 0.1.1), left the senders out: it turned `choices.texts` off, skipped `onlyKinds`, and used recipes for app notifications only.
+  For a recipe that had read only texts, it asked which apps to read (nothing started by itself). It also skipped the texts in the history, and the screen said how many senders were left out.
+- **A file without the key** (`signed` is `true` but `secrets.key` is missing, or a header has no value): the address is taken over, but **nothing is sent until the key is entered again.**
+  After "Yes, I know this address" the app goes straight to the key field on the "Send to" screen. It never sends unsigned in the meantime.
+- An address from a file counts as a new server: what was waiting goes there, and the count of failures starts over.
+- Whether sending is paused stays as it is on this phone.
 
-## 4. 조심할 것
+## 4. What to be careful about
 
-- **`secrets`를 담은 파일을 가진 사람은 그 폰인 척 보낼 수 있다.** 화면도 그렇게 알린다. 파일을 메신저나 메일로 옮겼다면 옮긴 뒤 지운다.
-- 주소 안에 사용자 이름과 비밀번호를 넣어 쓰고 있었다면(`https://이름:비밀번호@…`) 그것은 **주소의 일부라서 `destination.url`에 그대로 들어간다.** '비밀 열쇠'를 빼도 빠지지 않는다.
-- `contributions`의 `secret`을 가진 사람은 그 기부를 지워 달라고 할 수 있다.
-- `saved.notifications`에는 **다른 사람이 보낸 글**이 들어 있다. 그래서 처음에는 빠져 있다.
-- 모르는 사람이 준 설정 파일을 쓰면 내 문자와 알림이 그 사람의 서버로 간다. 가져오기 화면이 주소를 크게 보여 주고 한 번 더 묻는 까닭이다.
+- **Anyone who has a file with `secrets` in it can send as if they were your phone.** The screen says so, too. If you moved the file by messenger or email, delete it there afterwards.
+- If you use an address with a user name and password in it (`https://name:password@…`), they're **part of the address, so they're in `destination.url`.** Leaving out "Secret key" doesn't remove them.
+- Whoever has the `secret` of a contribution can ask for that contribution to be removed.
+- `saved.notifications` has **words other people wrote** in it. That's why it's left out at first.
+- If you use a settings file from a stranger, your texts and notifications go to that person's server. That's why "Import settings" shows the address in large letters and asks once more.
 
-## 5. 아직 정하지 않은 것
+## 5. Still open
 
-- 파일에 암호를 거는 길. 지금은 없다 — 담을지 말지를 이용자가 고르고, 화면이 무엇이 담기는지 알린다.
+- A way to put a password on the file. There is none now: the user chooses what goes in, and the screen says what that is.

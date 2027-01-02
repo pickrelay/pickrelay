@@ -1,116 +1,109 @@
-# 레시피 목록 — 묶음 · 관리자 키 확인 · 받는 법 (0판)
+# The recipe list: the file, the maintainer's signature, and how the app gets it (version 0)
 
-앱이 쓰는 레시피는 **목록 파일 하나**에 모두 들어 있다. 앱 안에 하나가 들어 있고, 새것은 하루 한 번 내려받는다.
-전용 앱을 만드는 사람, 목록을 다른 곳에 똑같이 두려는(미러) 사람, 앱이 받는 것을 확인해 보려는 사람이 이 글만 보고 알 수 있어야 한다.
+**English** · [한국어](list.ko.md)
 
-- 레시피 하나의 모양은 [`recipe/`](recipe/), 읽는 법은 [`recipe/reading.md`](recipe/reading.md)에 있다.
-- 목록의 모양은 [`list/list.schema.json`](list/list.schema.json), 키 확인의 시험 값은 [`list/signature-vectors.json`](list/signature-vectors.json)에 있다.
-- 0판이다. 1.0으로 굳히기 전까지는 바뀔 수 있다([README](README.md)).
+All the recipes the app uses are in **one list file**. One comes inside the app, and a new one is downloaded once a day.
+This page should be all you need to make an app of your own, to keep a copy of the list somewhere else (a mirror), or to check what the app downloads.
 
-## 1. 세 곳에 있다
+- The shape of a single recipe is in [`recipe/`](recipe/), and how it is read is in [`recipe/reading.md`](recipe/reading.md).
+- The shape of the list is in [`list/list.schema.json`](list/list.schema.json), and the test values for the signature are in [`list/signature-vectors.json`](list/signature-vectors.json).
+- This is version 0. It can change until 1.0 ([README](README.md)).
 
-| 어디 | 무엇 | 누가 고치나 |
+## 1. It's in three places
+
+| Where | What | Who changes it |
 |---|---|---|
-| 저장소의 `recipes/` | **원본.** 레시피마다 폴더 하나(`recipe.json` + `tests.json`)와 차례를 적은 `list.json` | 누구나 제안하고(PR), 관리자가 받아들인다 |
-| 앱 안 | 앱을 만들 때 원본으로 만든 목록. 인터넷이 없어도, 목록을 받지 않게 해 두어도 이것으로 돈다 | 앱을 만드는 사람 |
-| 내려받는 주소 | 관리자 키로 확인 표시를 붙인 목록 | 관리자만 |
+| `recipes/` in this repository | **The source.** A folder for each recipe (`recipe.json` and `tests.json`), and `list.json` with their order | Anyone can propose a change (a pull request); the maintainer accepts it |
+| Inside the app | A list made from the source when the app was built. With it the app works without internet, and also when downloading is turned off | Whoever builds the app |
+| The download address | A list signed with the maintainer's key | The maintainer only |
 
-앱은 가진 것 가운데 `version`이 가장 높은 목록을 쓴다.
+Of the lists it has, the app uses the one with the highest `version`.
 
-레시피의 시험 글(`tests.json`)은 저장소의 시험이 돌린다. 서명하는 명령은 그 시험을 먼저 돌리고, 하나라도 틀리면 서명하지 않는다(§5).
-시험 글은 목록에 들어가지 않는다 — 폰은 받은 목록을 다시 시험하지 않고, 관리자 키의 확인만 본다.
+The recipes' test texts (`tests.json`) are run by the tests of this repository. The command that signs the list runs them first and doesn't sign if even one fails (§5).
+The test texts aren't in the list. The phone doesn't test a downloaded list again. It only checks the maintainer's signature.
 
-## 2. 목록 파일
+## 2. The list file
 
 ```json
 {
   "schema": 1,
   "version": 12,
   "published": "2026-12-22",
-  "recipes": [ { "schema": 1, "id": "kr.bank.transactions", … }, … ]
+  "recipes": [ { "schema": 1, "id": "global.messenger.chat", … }, … ]
 }
 ```
 
-- `recipes`에는 레시피가 **통째로** 차례대로 들어 있다(화면에 그 차례로 나온다).
-- `version`은 목록을 내놓을 때마다 1씩 올린다. 앱은 **가진 것보다 높지 않은 번호의 목록은 받지 않는다** —
-  누가 예전 목록을 다시 내밀어도 되돌아가지 않는다.
-- `schema`와 `version`은 숫자만으로 적은 정수다(`12`. `"12"` · `12.0`은 아니다. 2147483647까지). 그렇지 않은 파일은 목록이 아니다.
-- `published`는 관리자가 이 목록을 확인한 날이다. 레시피가 더 읽으려 할 때 화면(17)에 나온다.
-- 앱은 모르는 칸을 무시한다. 칸은 더해질 수 있다.
-- **읽지 못하는 레시피는 그 레시피만 건너뛴다** — 모르는 `schema`, 모르는 값, 읽히지 않는 정규식.
-  쓰고 있던 레시피가 새 목록에 있기는 한데 읽지 못하는 모양이면, 전에 읽은 것을 그대로 쓴다.
-  새 목록에 아예 없으면 그 레시피는 없어진 것이다 — 쓰고 있던 폰에서도 더는 쓰는 레시피가 아니고,
-  그 레시피가 가져온 번호와 앱만 읽는 목록에서 빠진다(이용자가 직접 고른 것은 남는다).
-- 같은 `id`가 `schema` 번호마다 하나씩 있을 수 있다. 앱은 아는 번호 가운데 가장 높은 것을 쓴다.
-  레시피의 모양을 바꿔야 할 때 옛 앱이 쓰던 레시피를 잃지 않게 하려는 것이다.
+- `recipes` holds the recipes **whole**, one after another. The screen shows them in this order.
+- `version` goes up by 1 each time a list is published. The app **doesn't take a list whose number isn't higher than the one it has**,
+  so nobody can take it back by handing it an old list.
+- `schema` and `version` are integers written in digits alone (`12`, but not `"12"` or `12.0`; up to 2147483647). A file where they aren't is not a list.
+- `published` is the day the maintainer checked this list. The screen shows it when a recipe wants to read more than before.
+- The app ignores fields it doesn't know. Fields can be added.
+- **A recipe the app can't read is skipped, and only that one**: an unknown `schema`, an unknown value, a regular expression that can't be read.
+  If a recipe in use is in the new list but in a shape the app can't read, it goes on with the one it read before.
+  If it isn't in the new list at all, the recipe is gone: phones that used it no longer do,
+  and the numbers and apps it brought along are no longer read. What the user picked by hand stays.
+- The same `id` can be there once for each `schema` number. The app uses the highest one it knows.
+  This way, if the shape of a recipe has to change, older apps don't lose the recipe they use.
 
-### 2-1. 기부 진행 상태 (`contributions`)
+### 2-1. How far contributions have come (`contributions`)
 
-기부한 모양이 어디까지 왔는지도 이 파일에 싣는다(2026-12-23). 기부가 하나도 없는 동안에는 이 칸이 아예 없다.
+This file also says how far each contributed format has come. As long as there is no contribution, the field isn't there.
+(The recipe for US banks in this example is made up. There is none yet.)
 
 ```json
 "contributions": {
-  "128": { "state": "added", "recipe": "kr.bank.transactions", "app": "com.nonghyup.nhallonebank" },
+  "128": { "state": "added", "recipe": "us.bank.transactions", "app": "com.usbank.mobilebanking" },
   "131": { "state": "making" },
-  "140": { "state": "known", "recipe": "kr.bank.transactions", "from": "15882100" },
+  "140": { "state": "known", "recipe": "us.bank.transactions", "from": "12345" },
   "152": { "state": "removed" }
 }
 ```
 
-- 이름은 기부가 올라간 **GitHub 이슈의 번호**다(저장소는 `brand.json`의 `give.repository`). 번호가 없으면 아직 '검토 전'이다.
-- `state`: `making`(규칙 만드는 중) · `added`(이 목록의 레시피에 들어감) · `known`(레시피가 이미 읽는 모양이라, 확인한 건수에 더함) · `removed`(올린 사람이 부탁해서 지움).
-- `recipe`는 그 모양이 들어간 레시피의 `id`다. `added`에는 꼭 있다.
-- `app`(패키지 이름) 또는 `from`(보낸 번호)은 그 기부가 레시피의 어느 줄이 됐는지다. 둘 가운데 하나만 적는다.
-  레시피가 더 읽으려 할 때(화면 17) "내가 기부한 모양이에요" · "서로 다른 기부 n건으로 확인했어요"를 이것으로 센다.
-- 폰은 **자기가 올린 번호만** 여기서 찾는다('내 기부', 화면 15). 누가 올렸는지는 목록에 없다.
-- 앱은 모르는 `state`의 줄을 건너뛴다(그 기부는 '검토 전'으로 보인다). 상태는 더해질 수 있다.
-- 원본은 `recipes/list.json`의 `contributions`다. 관리자가 이슈를 보고 손으로 고치고, 목록을 만드는 도구가 번호 차례로 옮겨 적는다
+- The names are the **numbers of the GitHub issues** the contributions became (the repository is `give.repository` in `brand.json`). A number that isn't there is still waiting for review.
+- `state` is `making` (a rule is being made), `added` (it's in a recipe of this list), `known` (a recipe already reads this format, so it counts as a confirmation) or `removed` (removed because the person who posted it asked).
+- `recipe` is the `id` of the recipe the format went into. `added` always has one.
+- `app` (a package name) or `from` (a sender) says which row of the recipe the contribution became. There's only ever one of the two.
+  When a recipe wants to read more, this is how the screen knows to say "From a format you contributed." or "Confirmed by 3 separate contributions."
+- The phone looks up **only the numbers it posted itself** ("My contributions"). The list doesn't say who posted what.
+- The app skips a line with a `state` it doesn't know, and shows that contribution as waiting for review. States can be added.
+- The source is `contributions` in `recipes/list.json`. The maintainer edits it by hand after looking at the issues, and the tool that makes the list copies it in order of number
   ([`../recipes/README.md`](../recipes/README.md)).
 
-### 2-2. 새 버전 (`releases`)
+### 2-2. New versions (`releases`)
 
-앱의 새 버전이 나왔다는 것도 이 파일에 싣는다(2026-12-23). 알릴 버전이 없는 동안에는 이 칸이 아예 없다.
+This file also says when a new version of the app is out. As long as there's nothing to announce, the field isn't there.
 
 ```json
 "releases": {
   "io.github.pickyrelay": {
     "version": "1.1.0",
     "code": 2,
-    "notes": { "ko": "보낼 곳이 답하지 않을 때 더 빨리 다시 보내요.", "en": "Retries sooner when your server doesn’t answer." }
+    "notes": { "en": "Retries sooner when your server doesn’t answer." }
   }
 }
 ```
 
-- 이름은 **앱의 패키지 이름**(application id)이다. 앱은 **자기 이름의 줄만** 본다 — 이 목록을 함께 쓰는 다른 앱(전용 앱)은 자기 줄이 없으면 아무 말도 하지 않는다.
-- `code`는 그 버전의 버전 코드(안드로이드의 `versionCode`)다. 앱은 **이 숫자가 자기 것보다 클 때만** '새 버전이 나왔어요'라고 알린다(화면 50 · 18).
-  `version`은 사람이 읽는 버전 이름이고, 화면에 그대로 나온다. 숫자 · 영문자 · `.` · `+` · `-`로 32글자까지다.
-- `notes`는 무엇이 바뀌었는지 **한 줄**이다(언어마다, 200글자까지, 줄바꿈 없음). 없어도 된다. 앱은 쓰는 언어의 줄을, 없으면 영어 줄을 보여 준다.
-- **받는 곳의 주소는 여기에 없다.** 앱은 알려만 주고, '받기'를 누르면 **앱 안에 적어 둔 주소**(`brand.json`의 `about.updatesUrl`,
-  F-Droid로 깐 앱은 F-Droid의 그 앱 쪽)를 인터넷 앱으로 연다. 목록이 주소까지 정하면, 목록이 뚫렸을 때 가짜 앱으로 이끌 수 있다.
-  앱은 이 줄에서 `version` · `code` · `notes`만 읽고, 그 밖의 칸은 있어도 보지 않는다. 목록을 만드는 도구는 다른 칸이 적힌 원본을 받지 않는다.
-- 앱은 스스로 내려받거나 깔지 않는다. 알림도 띄우지 않는다.
-- 구글 플레이판은 이 칸을 읽지 않는다(새 버전은 플레이가 알린다). 그래서 플레이판의 이름은 적지 않는다.
-- 읽지 못하는 줄(버전 코드가 없다 · 숫자가 아니다 등)은 그 줄만 건너뛴다 — 그 앱은 새 버전을 모르는 것이 된다.
-- 원본은 `recipes/list.json`의 `releases`다. **새 버전을 받을 수 있게 된 뒤에** 관리자가 적고 목록을 내놓는다
-  ([`../recipes/README.md`](../recipes/README.md)). 먼저 적으면 아직 받을 수 없는 버전을 알리게 된다.
+- The name is **the app's package name** (application ID). An app looks **only at the line with its own name**. Another app that shares this list and has no line says nothing.
+- `code` is the version code (`versionCode` in Android). The app says there's a new version **only when this number is higher than its own**, on its "About" and settings screens.
+  `version` is the version name for people, shown as it is: up to 32 digits, letters, `.`, `+` and `-`.
+- `notes` says **in one line** what changed, for each language (up to 200 characters, no line break). It can be left out. The app shows the line in its own language, or else the English one.
+- **The address to get it from is not here.** The app only tells people. Tapping "Get it on GitHub" opens **an address written in the app itself** (`about.updatesUrl` in `brand.json`;
+  for an app installed from F-Droid, its page there) in the browser. If the list could set the address, a list in the wrong hands could lead people to a fake app.
+  The app reads only `version`, `code` and `notes` from this line and looks at nothing else. The tool that makes the list doesn't accept a source with other fields.
+- The app never downloads or installs anything by itself, and it shows no notification about this.
+- The edition on Google Play doesn't read this field, because Google Play tells people itself. So its name isn't written here.
+- A line that can't be read (no version code, or one that isn't a number) is skipped on its own. That app then doesn't know about the new version.
+- The source is `releases` in `recipes/list.json`. The maintainer fills it in **once the new version can really be downloaded**, and then publishes the list
+  ([`../recipes/README.md`](../recipes/README.md)). Any earlier, and people would hear of a version they can't get.
 
-### 2-3. 나라별 예시 (`examples`)
+### 2-3. An example for each country (`examples`)
 
-앱이 아무것도 읽기 전에 보여 주는 **예시**도 이 파일에 싣는다(2026-12-27). 예시는 폰의 나라를 따른다 —
-나라를 더하거나 예시를 고칠 때 앱을 새로 내놓지 않으려고 여기에 둔다. 예시가 하나도 없는 동안에는 이 칸이 아예 없다.
+This file also holds the **example** the app shows before it has read anything. The example follows the country of the phone.
+It's here so that adding a country or changing an example doesn't take a new version of the app. As long as there's no example, the field isn't there.
 
 ```json
 "examples": {
-  "KR": {
-    "sample": "입금 73,000원",
-    "sender": "1588-0000",
-    "alert": {
-      "source": "sms",
-      "from": "15882100",
-      "text": "농협 입금73,000원 11/04 23:34 352-****-4054-93 홍길동 잔액123,189원",
-      "sorted": { "direction": "in", "amount": "73,000원", "counterparty": "홍길동", "institution": "농협은행" }
-    }
-  },
   "US": {
     "sample": "You received $120.00",
     "sender": "12345",
@@ -121,106 +114,117 @@
       "title": "You received a Zelle® payment",
       "text": "Jane Doe sent you $120.00. Memo: Order 1042"
     }
+  },
+  "GB": {
+    "alert": {
+      "source": "push",
+      "app": "com.example.bank",
+      "label": "Example Bank",
+      "text": "Alex Morgan sent you £25.00",
+      "sorted": { "direction": "in", "amount": "£25.00", "counterparty": "Alex Morgan", "institution": "Example Bank" }
+    }
   }
 }
 ```
 
-- 이름은 **나라**다(ISO 3166-1의 두 글자, 대문자 — 레시피의 `country`와 같다). 앱은 **폰의 나라의 줄만** 본다(유심의 나라, 유심이 없으면 폰의 지역 설정).
-  그 나라의 줄이 없으면 앱은 어느 나라 것도 아닌 제 예시를 보여 준다 — 그 글은 앱의 글이다(화면 글 표의 `main_flow_any` · `test_alert_title` · `test_alert_text`).
-- 칸은 셋이고, 하나는 있어야 한다.
-  - `sample` — 첫 화면의 파란 띠에 들어가는 몇 낱말(화면 1 · 33). 그 나라에서 돈이 들어왔다는 알림이 어떻게 보이는지를 적는다. 한 줄, 40글자까지.
-  - `sender` — 번호를 직접 넣는 칸의 보기 번호(화면 7 · 24). 그 나라에서 알림 문자가 오는 번호의 **모양**을 보여 주는 번호다. 없으면 그 칸에 보기를 보여 주지 않는다.
-  - `alert` — 지어낸 알림 한 건. '이렇게 나가요'(화면 3)에 보이고, **시험 보내기가 이 알림을 그대로 보낸다** — `"test": true`가 붙고, 이용자가 넣은 서버로만 간다.
-- `alert`의 칸:
-  - `source` — `sms`(문자) 또는 `push`(앱 알림). 서버로 가는 글의 `raw.source`와 같은 말이다.
-  - 문자면 `from`(보낸 번호 — 레시피가 적는 모양)을, 앱 알림이면 `app`(패키지 이름)과 `label`(화면에 보일 그 앱의 이름)을 적는다. 앱 알림에는 `title`(알림의 제목)도 적을 수 있다.
-  - `text` — 알림의 글. 한 줄, 300글자까지.
-  - `sorted` — 그 나라에 이 알림을 금액 · 이름으로 나눠 읽는 레시피가 있을 때만 적는다. 화면이 나눈 모습으로 보여 줄 값이다.
-    `direction`(`in` 들어옴 · `out` 나감)과 `amount`(화면에 보일 금액의 글자 그대로)는 꼭 있고, `counterparty`(상대) · `institution`(은행의 이름)은 없어도 된다.
-    이 칸이 없으면 화면은 받은 글 그대로 나가는 모습으로 보여 준다. 시험 보내기는 어느 쪽이든 받은 글 그대로 보낸다.
-- **예시는 모두 지어낸 것이다.** 실제로 받은 문자나 알림을 넣지 않는다(사람 이름 · 금액 · 계좌 번호 모두).
-  앱의 이름과 알림의 모양 같은 그 나라의 사실은 그 회사의 공식 페이지와 구글 플레이에서 확인한 것만 적는다.
-- 예시의 글은 그 나라의 말로 한 벌만 적는다. 폰의 언어를 따라 바뀌지 않는다 — 화면의 말만 폰의 언어를 따른다.
-  한국의 예시(`KR`)만은 화면이 한국어일 때만 쓴다(2026-12-30). 한국 폰의 화면이 다른 말이면 앱은 미국의 예시(`US`)를 보여 준다.
-- 읽지 못하는 줄(모르는 `source`, 꼭 있어야 할 칸이 없다 등)은 그 나라의 줄만 건너뛴다 — 그 나라는 예시가 없는 나라가 된다.
-- 앱은 이 칸에서 위의 칸만 읽는다. **예시는 무엇을 읽을지 · 어디로 보낼지를 정하지 못한다** — 화면에 보이는 글과, 시험으로 나가는 지어낸 알림 한 건뿐이다.
-- 원본은 `recipes/<나라>/example.json`이다(나라는 소문자 두 글자 — `recipes/kr/example.json`). `recipes/list.json`의 `examples`에 그 폴더 이름을 적으면
-  목록을 만드는 도구가 나라 이름의 차례로 옮겨 적는다([`../recipes/README.md`](../recipes/README.md)).
+(The one for `GB` is made up, to show `sorted`. The real examples are in `recipes/<country>/example.json`.)
 
-## 3. 내려받는 파일 — 목록을 싸고 확인 표시를 붙인 것
+- The name is a **country** (two capital letters of ISO 3166-1, like `country` in a recipe). The app looks **only at the line for the phone's country**: the country of the SIM card, or without one, of the phone's region setting.
+  If there's no line for it, the app shows an example of its own that belongs to no country. Those words are part of the app.
+- There are three fields, and at least one of them has to be there.
+  - `sample`: the few words in the blue band on the first screen. They show what it looks like in that country when an alert says that money came in. One line, up to 40 characters.
+  - `sender`: the sample number in the field where you type in a sender. It shows the **shape** of the numbers that alerts come from in that country. Without it the field has no sample.
+  - `alert`: one made-up alert. It's shown under "What will be sent," and **"Send a test" sends this very alert**, with `"test": true`, and only to the server the user entered.
+- The fields of `alert`:
+  - `source`: `sms` (a text) or `push` (an app notification), the same word as `raw.source` in what goes to the server.
+  - For a text, `from` (the sender, written as in a recipe). For an app notification, `app` (the package name) and `label` (the app's name for the screen), and `title` (the title of the notification) if it has one.
+  - `text`: what the alert says. One line, up to 300 characters.
+  - `sorted`: only when that country has a recipe that sorts this alert into an amount and a name. These are the values the screen shows then.
+    `direction` (`in` or `out`) and `amount` (exactly as the screen should show it) have to be there. `counterparty` (the other side) and `institution` (the bank's name) can be left out.
+    Without this field the screen shows the alert going out as the original text. "Send a test" sends the original text either way.
+- **Every example is made up.** No text or notification that anyone really received goes in: no real names, amounts or account numbers.
+  Facts about the country, such as the name of an app or the wording of an alert, are only those checked on the company's own pages and on Google Play.
+- An example is written once, in the language of its country. It doesn't follow the phone's language. Only the words of the screens do.
+  The one for South Korea (`KR`) is the exception: it's used only when the screen is in Korean. On a phone in South Korea whose screen is in another language, the app shows the example for the United States (`US`).
+- A line that can't be read (an unknown `source`, a missing field) is skipped for that country alone, which then counts as a country without an example.
+- The app reads only these fields. **An example can't decide what is read or where anything goes.** It's only words on a screen, and the one made-up alert that goes out as a test.
+- The source is `recipes/<country>/example.json`, with the country in two lower-case letters (`recipes/us/example.json`). Once the name of its folder is in `examples` of `recipes/list.json`,
+  the tool that makes the list copies it in order of country ([`../recipes/README.md`](../recipes/README.md)).
+
+## 3. The file that is downloaded: the list, wrapped and signed
 
 ```json
 {"schema":1,"list":"eyJzY2hlbWEiOjEsInZlcnNpb24iOjMs…","signatures":["MEUCIQD…"]}
 ```
 
-| 칸 | 값 |
+| Field | Value |
 |---|---|
-| `schema` | `1`. 다른 값이면 받지 않는다 |
-| `list` | 목록 파일의 바이트를 표준 Base64(RFC 4648 §4, `=` 채움, 줄바꿈 없음)로 적은 것 |
-| `signatures` | 서명들. 하나 이상, 8개까지(앱은 앞의 8개만 본다). 서명 하나는 DER로 적은 ECDSA 서명을 표준 Base64로 적은 것 |
+| `schema` | `1`. Any other value is turned away |
+| `list` | The bytes of the list file in standard Base64 (RFC 4648 §4, padded with `=`, no line breaks) |
+| `signatures` | The signatures: at least one, up to 8 (the app looks at the first 8 only). Each is an ECDSA signature in DER, written in standard Base64 |
 
-파일 하나로 둔 까닭: 목록과 서명을 따로 받으면 그 사이에 목록이 바뀔 수 있고, 인터넷에 나가는 일도 두 번이 된다.
-파일은 2 MiB를 넘지 않는다. 넘으면 앱은 받지 않는다.
+Why it's a single file: if the list and its signature were downloaded separately, the list could change in between, and it would take two connections.
+The file is never larger than 2 MiB. If it is, the app doesn't take it.
 
-### 확인하는 법
+### How it is checked
 
-1. `list`를 Base64로 풀어 목록의 바이트를 얻는다.
-2. **확인할 바이트**는 `pickyrelay-recipes/1` 한 줄(글자 20개와 줄바꿈 U+000A 하나, 모두 21바이트) 뒤에 목록의 바이트를 이은 것이다.
-   앞에 이 줄을 붙이는 까닭: 같은 키로 서명한 다른 종류의 파일을 목록이라고 내밀 수 없게 하려는 것이다.
-3. `signatures`의 서명 가운데 하나라도, 앱이 가진 공개키 가운데 하나로 **ECDSA P-256 · SHA-256** 확인을 통과하면 받는다.
-   그렇지 않으면 **통째로 버리고 가진 목록을 그대로 쓴다.** 일부만 받는 일은 없다.
-4. 통과한 뒤에 풀어낸 목록을 읽는다(§2).
+1. Decode `list` from Base64. That gives the bytes of the list.
+2. **The bytes to check** are the line `pickyrelay-recipes/1` (20 characters and one line break, U+000A, 21 bytes in all) followed by the bytes of the list.
+   The line is there so that no other kind of file signed with the same key can be passed off as a list.
+3. If at least one of the `signatures` passes an **ECDSA P-256 with SHA-256** check with one of the public keys in the app, the list is accepted.
+   If not, **the whole file is thrown away and the app keeps the list it has.** It never takes just a part.
+4. Only then is the decoded list read (§2).
 
-- 공개키는 X.509 SubjectPublicKeyInfo(DER)를 표준 Base64로 적은 한 줄이다. 비밀이 아니다 — `brands/<이름>/brand.json`의
-  `recipes.publicKeys`에 적고, 앱을 만들 때 앱 안에 들어간다. P-256이 아닌 키는 쓰지 않는다.
-- 공개키가 하나도 없는 앱은 내려받은 목록을 하나도 받지 않는다(앱 안의 목록만 쓴다).
-- **키를 바꿀 때**: 한동안 옛 키의 서명과 새 키의 서명을 함께 붙인다. 옛 앱은 옛 키로, 새 앱은 새 키로 확인한다.
-- Ed25519를 쓰지 않은 까닭: 안드로이드가 13부터만 지원한다(앱은 8부터).
+- A public key is an X.509 SubjectPublicKeyInfo (DER) in standard Base64, on one line. It isn't a secret. It's in `recipes.publicKeys` of `brands/<name>/brand.json`
+  and becomes part of the app when the app is built. Keys other than P-256 aren't used.
+- An app without a public key doesn't take any downloaded list (it uses only the one inside it).
+- **When the key changes**, lists carry signatures by both the old and the new key for a while. Older apps check with the old one and newer apps with the new one.
+- Why not Ed25519: Android has it only since version 13, and the app runs on 8 and later.
 
-[`list/signature-vectors.json`](list/signature-vectors.json)에 받아야 하는 파일과 받지 말아야 하는 파일이 있다
-(다른 키 · 서명 뒤에 바뀐 목록 · 앞줄 없이 한 서명 · 서명 없음 · 싸지 않은 목록 등). 저장소의 시험과 앱의 시험이 같은 값을 본다.
-그 파일의 키는 시험 값을 만들 때만 쓰고 비밀 쪽을 지운 것이다.
+[`list/signature-vectors.json`](list/signature-vectors.json) has files that have to be accepted and files that must not be
+(another key, a list changed after signing, a signature made without the first line, no signature, a list that isn't wrapped, and more). The tests of this repository and of the app look at the same values.
+The key in that file was used only to make those values, and its private half is gone.
 
-## 4. 왜 관리자 키로 확인하나
+## 4. Why the maintainer signs it
 
-목록은 앱이 **무엇을 읽을지**를 정한다. 목록을 두는 곳(GitHub Pages나 미러)의 계정이 뚫리거나, 누가 중간에서 파일을 바꿔치기해도
-관리자의 비밀 쪽 키가 없으면 앱이 받는 목록을 만들 수 없다. 저장소에 올릴 권한과 목록을 내놓을 권한을 따로 두는 것이다.
+The list decides **what the app reads**. Even if someone breaks into the account of the place that serves it (GitHub Pages or a mirror), or swaps the file on its way,
+they can't make a list the app accepts without the maintainer's private key. It keeps the right to put things into the repository apart from the right to publish the list.
 
-키가 지키지 못하는 것도 있다. 그래서 다음을 함께 둔다.
+There are things a key can't protect. So there's more:
 
-- 레시피에는 **보낼 곳을 적는 칸이 없다.** 어떤 목록도 이용자가 정한 서버가 아닌 곳으로 보내게 할 수 없다.
-- **읽는 곳이 늘어나는 변경은 저절로 켜지지 않는다.** 이용자가 화면에서 하나씩 허락한다.
-- 레시피는 설명일 뿐 코드가 아니다.
+- A recipe has **no field for where to send.** No list can make the app send to anywhere but the server the user set.
+- **A change that reads more isn't turned on by itself.** The user allows each addition on the screen.
+- A recipe is a description. It isn't code.
 
-## 5. 비밀 쪽 키와 목록 내놓기 (관리자)
+## 5. The private key, and publishing the list (the maintainer)
 
-- 비밀 쪽 키는 **저장소에도, GitHub에도 두지 않는다.** 비밀번호를 건 키 파일을 관리자의 컴퓨터에(저장소 밖의, 저절로 다른 곳에 올라가지 않는 폴더에) 두고 쓰고,
-  USB 메모리 2개에 똑같이 복사해 서로 다른 곳에 둔다(백업). 2026-12-22에는 'USB 2개에만 두고, 늘 쓰는 컴퓨터에는 두지 않는다'로 정했고, 2026-12-28에 바꿨다.
-  GitHub가 저절로 서명하지 않는 것은 그대로다 — 목록을 바꿀 때마다 관리자가 명령 한 줄을 실행한다.
-- 키는 `tools/new-recipe-key.sh <키를 둘 폴더>`로 만든다. 비밀번호를 물어 잠긴 키 파일을 그 폴더에 만들고, 공개키 한 줄을 화면에 보여 준다.
-  잠기지 않은 키는 어느 파일에도 적히지 않는다.
-- 서명하는 명령은 `tools/sign-recipe-list.sh <키 파일>`이다. 레시피의 시험을 돌린 뒤 원본으로 목록을 만들고, 키 파일의 비밀번호를 물어 서명하고,
-  앱에 넣은 공개키로 다시 확인한 뒤 내려받는 파일을 만든다. 차례는 [`../recipes/README.md`](../recipes/README.md).
-  시험은 세 엔진 모두의 것이다 — 앱, 그리고 서버 쪽 해석기([`../parsers/`](../parsers/))의 JavaScript · Python. 해석기에 넣어 둔 목록이 원본과 다를 때도 서명하지 않는다.
-- 내려받는 주소는 `brand.json`의 `recipes.listUrl`이다. 주소에 목록의 `schema` 번호를 넣는다(`…/v1/list.json`) —
-  모양을 바꾼 목록은 다른 주소에 두고, 옛 주소는 옛 앱을 위해 남긴다.
-  프로젝트의 목록은 홈페이지(GitHub Pages)의 `recipes/v1/list.json`에 둔다 — 서명한 파일을 저장소의 `site/static/recipes/v1/list.json`에 커밋하면
-  홈페이지를 올리는 작업이 그대로 내보낸다([`../site/README.md`](../site/README.md)).
-- 서명한 파일은 아무 곳에나 똑같이 두어도(미러) 된다. 어디서 받든 확인은 같다.
+- The private key is **neither in the repository nor on GitHub.** It's a password-protected key file on the maintainer's computer (outside the repository, in a folder that isn't synced or backed up anywhere by itself),
+  with identical copies on two USB sticks kept in different places.
+  GitHub never signs anything by itself. Each time the list changes, the maintainer runs one command.
+- `tools/new-recipe-key.sh <folder for the key>` makes a key. It asks for a password, writes the locked key file into that folder and shows the public key as one line.
+  The unlocked key is never written to any file.
+- `tools/sign-recipe-list.sh <key file>` signs the list. It runs the tests of the recipes, makes the list from the source, asks for the password of the key file, signs,
+  checks the result with the public key that is in the app, and then writes the file to be downloaded. The steps are in [`../recipes/README.md`](../recipes/README.md).
+  The tests are those of all three engines: the app, and the server parsers ([`../parsers/`](../parsers/README.md)) in JavaScript and Python. If the copy of the list inside the parsers differs from the source, it doesn't sign, either.
+- The download address is `recipes.listUrl` in `brand.json`. It has the `schema` number of the list in it (`…/v1/list.json`).
+  A list in a new shape gets a new address, and the old one stays for older apps.
+  The project's list is at `recipes/v1/list.json` on its GitHub Pages site. Once the signed file is committed as `site/static/recipes/v1/list.json`,
+  the workflow that publishes the site serves it unchanged ([`../site/README.md`](../site/README.md), in Korean).
+- The signed file can be copied anywhere (a mirror). Wherever it comes from, it's checked in the same way.
 
-## 6. 앱이 받는 때
+## 6. When the app downloads it
 
-- 하루 한 번, 인터넷이 될 때. 처음에는 앱을 켠 뒤 인터넷이 되는 대로 한 번 받고, 그 뒤로는 안드로이드가 하루에 한 번쯤 때를 고른다.
-  이용자가 '레시피 목록 저절로 받기'(화면 18)를 끄면 받지 않는다. 목록 주소나 공개키가 없는 앱은 아예 받으러 가지 않는다.
-- 받을 때 보내는 것은 없다(`GET` 한 번, 쿠키 · 폰 이름 · 앱 버전 없음). 파일을 주는 곳은 폰의 IP 주소를 본다 — 처리방침(화면 51)에 적는다.
-- `https://`로만 받고, 다른 주소로 넘기는 답은 따라가지 않는다.
-- 받은 횟수는 '인터넷 연결'(화면 19)의 '레시피 목록' 줄에 센다.
+- Once a day, when there is internet. The first time it's soon after the app was first opened, and after that Android picks a moment about once a day.
+  If the user turns off "Update recipes automatically" in the settings, nothing is downloaded. An app without a list address or a public key never tries.
+- Nothing is sent along (a single `GET`: no cookie, no phone name, no app version). Whoever serves the file sees the phone's IP address, and the privacy policy in the app says so.
+- It's downloaded over `https://` only, and redirects to another address aren't followed.
+- "Where this app connects" in the app counts the downloads, in the line for the recipe list.
 
-## 7. 다시 볼 것
+## 7. To look at again
 
-- 기부 진행 상태(§2-1)와 새 버전(§2-2), 나라별 예시(§2-3)는 더했다.
-- 나라별 예시는 나라마다 하나다. 한 나라 안에서 은행이나 앱마다 예시를 달리 보여 줄 일이 생기면(고른 레시피의 예시) 그때 칸을 더한다.
-- 새 버전의 줄은 패키지 이름마다 하나다. GitHub와 F-Droid는 패키지 이름이 같은데 F-Droid에는 며칠 늦게 올라온다 —
-  그 사이 F-Droid로 깐 사람은 '받기'를 눌러도 아직 새 버전이 없다. 받는 곳마다 따로 적는 칸이 필요한지는 F-Droid에 낼 때 다시 본다.
-- 기부 진행 상태가 아주 많아지면(수천 건) 파일이 커진다. 그때는 오래된 줄을 빼는 규칙을 정한다.
-- 목록이 커지면(레시피 수백 개) 나라별로 나누는 것을 생각한다. 그때는 목록의 `schema`를 올리고 주소를 따로 둔다.
+- The states of contributions (§2-1), new versions (§2-2) and the examples for each country (§2-3) have been added.
+- There is one example for each country. If banks or apps within a country ever need examples of their own, a field will be added for that.
+- There is one line for new versions for each package name. GitHub and F-Droid have the same package name, but F-Droid gets a version a few days later.
+  In between, people who installed from F-Droid tap "Get it on F-Droid" and find no new version. Whether each place needs a line of its own will be looked at when the app goes to F-Droid.
+- If there are thousands of contributions, the file grows large. Then we'll need a rule for dropping old lines.
+- If the list itself grows large (hundreds of recipes), splitting it by country is an option. That would take a new `schema` number and an address of its own.

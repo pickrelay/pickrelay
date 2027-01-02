@@ -9,7 +9,7 @@ import { fallback, pages } from '../src/pages.mjs'
 import { policyPages } from '../src/policy.mjs'
 import { PLAY_URL, REPO_URL } from '../src/site.mjs'
 import { SITE, anchors, data, fileOf, inside, named, read, tags, words } from './support/built.mjs'
-import { everyLinkLeadsSomewhere, runsNothing } from './support/rules.mjs'
+import { everyLinkLeadsSomewhere, linksStayInTheLanguage, runsNothing } from './support/rules.mjs'
 
 const at = (path) => `${SITE}${path}`
 const one = (list, what) => {
@@ -109,6 +109,8 @@ for (const page of pages) {
   })
 
   test(`${page.path}: every link leads somewhere`, () => everyLinkLeadsSomewhere(html))
+
+  test(`${page.path}: what it links to in the repository is there, and in the language of the page`, () => linksStayInTheLanguage(html, page.lang))
 
   test(`${page.path}: a link to another country’s page says where it leads, in the words of this page`, () => {
     const others = pages.filter((other) => other.path !== page.path)

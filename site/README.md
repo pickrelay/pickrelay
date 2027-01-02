@@ -1,5 +1,7 @@
 # 홈페이지 (site/)
 
+*In English: how the project's pages on GitHub (the status table and the recipe list) are made and put up. This page is in Korean.*
+
 프로젝트의 홈페이지를 만드는 곳이다. 홈페이지는 GitHub가 저장소의 파일로 무료로 열어 주는 작은 웹사이트(GitHub Pages)이고,
 주소는 <https://pickyrelay.github.io/pickyrelay/>다.
 
@@ -25,7 +27,7 @@
 ## 주소의 약속
 
 - **`/recipes/v1/list.json`은 바꾸지 않는다.** 이 주소는 내놓은 앱 안에 들어간다(`brands/default/brand.json`의 `recipes.listUrl`).
-  목록의 모양(`schema`)이 바뀌면 새 주소(`/recipes/v2/…`)를 더하고, 옛 주소는 옛 앱을 위해 남긴다([contracts/list.md](../contracts/list.md) §5).
+  목록의 모양(`schema`)이 바뀌면 새 주소(`/recipes/v2/…`)를 더하고, 옛 주소는 옛 앱을 위해 남긴다([contracts/list.ko.md](../contracts/list.ko.md) §5).
 - **쪽의 주소(`/status/` · `/ko/` · `/ko/status/`)도 그대로 둔다.** 소개 홈페이지(`pickyrelay.com`)와 밖의 글이 그 주소로 잇는다.
 - **홈페이지에 다른 도메인을 붙이지 않는다**(GitHub 설정의 Custom domain). 붙이면 GitHub가 지금 주소로 온 요청에 '새 주소로 가라'고 답하는데,
   앱은 그런 답을 따라가지 않는다(contracts/list.md §6) — 이미 깔린 앱이 목록을 받지 못하게 된다.
@@ -70,7 +72,7 @@ node --test
 - **남이 쓴 글은 글자로만 나온다.** 현황표에는 이슈 제목과 기부에 적힌 앱 이름이 들어간다 — 누구나 쓸 수 있는 글이다.
   도구는 읽은 글을 그대로 내보내지 않고 꺾쇠 같은 글자를 모두 바꿔 적는다. 현황표 도구가 쓰지 않는 모양의 줄을 만나면 짐작하지 않고 멈춘다.
 - **앱이 받아들일 목록만 내보낸다.** `static/recipes/v1/list.json`의 서명을 `brand.json`의 공개 쪽 키로 확인한다 — 앱이 하는 확인과 같다
-  ([contracts/list.md](../contracts/list.md) §3). 맞지 않으면 홈페이지를 만들지 않고 멈춘다. 그러면 홈페이지는 앞의 것 그대로 남는다.
+  ([contracts/list.ko.md](../contracts/list.ko.md) §3). 맞지 않으면 홈페이지를 만들지 않고 멈춘다. 그러면 홈페이지는 앞의 것 그대로 남는다.
 - **정해 두지 않은 파일은 내보내지 않는다.** `static/`에 다른 파일이 있으면 멈춘다(`build.mjs`의 `SERVED`).
 
 ## 올리는 작업
@@ -97,7 +99,7 @@ main에 새 코드가 들어올 때, 날마다 한 번(한국 시간 새벽 3시
 ## 레시피 목록을 내놓을 때
 
 목록에 서명하는 명령([`tools/sign-recipe-list.sh`](../tools/sign-recipe-list.sh))이 서명한 파일을 `static/recipes/v1/list.json`에 둔다.
-그 파일을 커밋해서 올리면 위의 작업이 홈페이지에 내보낸다. 차례는 [recipes/README.md](../recipes/README.md)의 '목록 내놓기'.
+그 파일을 커밋해서 올리면 위의 작업이 홈페이지에 내보낸다. 차례는 [recipes/README.ko.md](../recipes/README.ko.md)의 '목록 내놓기'.
 
 ## 아직 하지 못한 것 (2026-12-24)
 
