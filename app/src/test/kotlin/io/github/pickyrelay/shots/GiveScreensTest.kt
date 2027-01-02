@@ -228,7 +228,7 @@ class GiveScreensTest {
         assertEquals("주문 안내", (sample.getValue("title") as JsonPrimitive).content)
         assertTrue(text, text.startsWith("○○○ 고객님의 주문이 ○○○\n주문번호 "))
         assertTrue(text, text.endsWith(" 문의 ○○○ 조회 ○○○"))
-        for (real in listOf("홍길동", "20261223", "0042", "010-1234-5678", "example.com", "접수")) assertFalse("$real left the phone", real in body)
+        stayedOnThePhone(body, sent, "홍길동", "20261223", "0042", "010-1234-5678", "example.com", "접수")
         assertEquals(shop, (sent.getValue("app") as JsonPrimitive).content)
         assertEquals("ko", (sent.getValue("language") as JsonPrimitive).content)
         assertEquals(1, ConnectionLog.lately(app, ConnectionLog.Place.GIVE) - before)
@@ -715,7 +715,7 @@ class GiveScreensTest {
         assertNull("what left is a contribution as the contract says", Contributions.problem(sent))
         assertEquals("sms", (sent.getValue("via") as JsonPrimitive).content)
         assertEquals(nh, (sent.getValue("from") as JsonPrimitive).content)
-        for (real in listOf("73,000", "12/18", "4054", "홍길동", "123,189", "읽은문자", "저녁")) assertFalse("$real left the phone", real in body)
+        stayedOnThePhone(body, sent, "73,000", "12/18", "4054", "홍길동", "123,189", "읽은문자", "저녁")
         val item = given().single()
         assertEquals(listOf(nh, "농협", null), listOf(item.from, item.name, item.title))
 
@@ -845,6 +845,18 @@ class GiveScreensTest {
     }
 
     // ── helpers ──
+
+    /**
+     * None of [reals] is in [body], what was posted. A number counts only when it stands there by itself: a few of its
+     * digits can turn up by chance in a longer made-up number, or in the removal mark, which is random
+     * (0042 did in one run, 2027-01-02).
+     */
+    private fun stayedOnThePhone(body: String, sent: JsonObject, vararg reals: String) {
+        val said = body.replace((sent.getValue("removal") as JsonPrimitive).content, "")
+        for (real in reals) {
+            assertFalse("$real left the phone", Regex("(?<![0-9])" + Regex.escape(real) + "(?![0-9])").containsMatchIn(said))
+        }
+    }
 
     private val allOne = "com.nonghyup.nhallonebank"
     private val bankRecipe = "은행 거래내역 저장"
