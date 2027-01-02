@@ -139,14 +139,13 @@ test('the button leads to the edition of the app that is on Google Play', () => 
   assert.equal(new URL(PLAY_URL).searchParams.get('id'), applicationId.play)
 })
 
-test('South Korea: what the edition on Google Play does not read is said wherever a reader decides', () => {
-  // That edition never reads texts (app/src/play), and the one that does is not out yet: said under the first button,
-  // at the last one, at the table of banks and in the answer to "where do I get it". Delete this test when both are out.
-  const page = pages.find((one) => one.country === kr)
-  const answer = page.faq.items.find((item) => item.q === '어디서 받나요?').a
-  const [, note] = page.banks.notes.find(([name]) => name === '구글 플레이판')
-  for (const said of [page.hero.note, page.end.lead, answer]) assert.match(said, /구글 플레이판은 앱 알림만 읽어요\. 문자까지 읽는 판은 .*준비/)
-  assert.match(note, /문자를 읽지 않아요/)
+test('no page says that the app from Google Play cannot read texts, or sends a reader to another edition', () => {
+  // True until 0.1.1. Since 0.2.0 the app on Google Play reads texts too, and it is the only edition given out.
+  for (const page of pages) {
+    const text = words(read(page.path))
+    assert.doesNotMatch(text, /앱 알림만 읽어요|문자까지 읽는 판|구글 플레이판|notifications only|Google Play version|doesn’t read texts/, page.path)
+    assert.doesNotMatch(text, /F[-\u2011]Droid/, page.path)
+  }
 })
 
 test('a page that is not in Korean shows no Korean letter', () => {

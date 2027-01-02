@@ -138,7 +138,6 @@ export default {
       ['Original text', 'No recipe yet, so the alert goes out as it arrived. A few lines of code on your server read it.'],
       ['With a recipe', 'The alert is sorted into money in or out, amount, name, balance and time, the same way for every bank.'],
       ['App notifications', 'The names are the ones on Google Play. Turn on notifications in the app first, or none will arrive.'],
-      ['Google Play version', 'It doesn’t read texts (Google Play’s policy). To read texts too, use the GitHub or F‑Droid version.'],
     ],
     missing: {
       title: 'Want your bank sorted into fields?',
@@ -219,14 +218,14 @@ export default {
       { q: 'Is it free?', a: 'Yes. It’s open source: the code is Apache-2.0 and the recipes are CC0 1.0.' },
       {
         q: 'When can I install it?',
-        a: 'It isn’t released yet. The code is public, so you can build it yourself today. Releases on GitHub, F‑Droid and Google Play are being prepared.',
+        a: 'It isn’t released in the US yet. When it is, it’ll be on Google Play. The code is public, so you can build it yourself today.',
       },
     ],
   },
 
   end: {
     title: ['Not released yet.'],
-    lead: 'All of the code is public today. Releases on GitHub, F‑Droid and Google Play are being prepared.',
+    lead: 'All of the code is public today. When the app is released in the US, it’ll be on Google Play.',
     primary: 'View the code on GitHub',
     secondary: 'See the status page',
   },

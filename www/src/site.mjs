@@ -8,7 +8,7 @@ export const REPO_URL = 'https://github.com/pickyrelay/pickyrelay'
 export const STATUS_URL = 'https://pickyrelay.github.io/pickyrelay/status/'
 
 // The app on Google Play. It is not open in every country: a page leads here only when its country says so
-// (`onPlay` in countries/). That edition reads app notifications only; the one that reads texts too is not out yet.
+// (`onPlay` in countries/). It reads texts and app notifications (since 0.2.0, 2026-12-30).
 export const PLAY_APP = 'io.github.pickyrelay.play'
 export const PLAY_URL = `https://play.google.com/store/apps/details?id=${PLAY_APP}`
 

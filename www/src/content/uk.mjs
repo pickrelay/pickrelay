@@ -146,7 +146,7 @@ export default {
       ['Original text', 'No recipe yet, so the notification goes out as it arrived. A few lines of code on your server read it.'],
       ['With a recipe', 'It’s sorted into money in or out, amount, name, balance and time, the same way for every bank.'],
       ['App notifications', 'The names are the ones on Google Play. Turn on notifications in the app first, or none will arrive.'],
-      ['Texts', 'Listed where the bank says a text can tell you you’ve been paid. To read texts, use the GitHub or F‑Droid version: the Google Play version reads app notifications only.'],
+      ['Texts', 'Listed where the bank says a text can tell you you’ve been paid.'],
     ],
     missing: {
       title: 'Bank not in the table?',
@@ -212,8 +212,8 @@ export default {
         a: 'They’re apps on your phone like any other: if an app notifies you when you’re paid, PickyRelay can pass that notification on. Turn on notifications in the app first.',
       },
       {
-        q: 'Do I need the version that reads texts?',
-        a: 'Often not. The banks in the table tell you about money coming in with a notification from their app, and the Google Play version reads those. Barclays also sends alerts by text as standard: to read texts, use the GitHub or F‑Droid version.',
+        q: 'Do I need to turn on texts?',
+        a: 'Often not. The banks in the table tell you about money coming in with a notification from their app. Barclays also sends alerts by text as standard: if that’s how yours arrive, turn on texts and pick the number they come from.',
       },
       {
         q: 'What can it read?',
@@ -235,14 +235,14 @@ export default {
       { q: 'Is it free?', a: 'Yes. It’s open source: the code is Apache-2.0 and the recipes are CC0 1.0.' },
       {
         q: 'When can I install it?',
-        a: 'It isn’t released yet. The code is public, so you can build it yourself today. Releases on GitHub, F‑Droid and Google Play are being prepared.',
+        a: 'It isn’t released in the UK yet. When it is, it’ll be on Google Play. The code is public, so you can build it yourself today.',
       },
     ],
   },
 
   end: {
     title: ['Not released yet.'],
-    lead: 'All of the code is public today. Releases on GitHub, F‑Droid and Google Play are being prepared.',
+    lead: 'All of the code is public today. When the app is released in the UK, it’ll be on Google Play.',
     primary: 'View the code on GitHub',
     secondary: 'See the status page',
   },
