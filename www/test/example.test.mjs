@@ -1,7 +1,7 @@
 // The example of each page: one alert of the page's country (src/countries/). It has to stay true in every place
 // it is told. In South Korea: the app (the text of its test send), the recipe (what the text is read as) and the
 // page. In the United States and the United Kingdom, where no recipe reads an alert yet: the contract (what goes
-// out for an alert as it arrived) and the page.
+// out for an alert as it arrived) and the page. The README of the repository shows the same alerts.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -226,3 +226,29 @@ for (const page of pages) {
     assert.ok(inside(read(page.path), 'pre').map(plain)[2].includes(pattern))
   })
 }
+
+// ---- the README of the repository --------------------------------------------------------------------------------
+
+/** The JSON a README shows as what a server receives. */
+const shownIn = (file) => JSON.parse(readFileSync(repo(file), 'utf8').match(/```json\n([\s\S]*?)```/)[1])
+
+test('README.md shows what goes out for the alert of the United States', () => {
+  assert.deepEqual(shownIn('README.md'), us.body)
+})
+
+test('README.ko.md shows what goes out for the alert of South Korea: the fields and, as a phone is set at first, the text itself', () => {
+  const { raw, ...rest } = shownIn('README.ko.md')
+  const { raw: _, ...body } = kr.body
+  assert.deepEqual(rest, body)
+  const { example } = kr
+  assert.deepEqual(raw, {
+    type: 'raw.v1',
+    source: example.source,
+    from: example.from,
+    app: null,
+    title: null,
+    text: example.text,
+    receivedAt: example.receivedAt,
+    redacted: false,
+  })
+})

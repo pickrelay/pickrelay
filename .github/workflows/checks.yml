@@ -159,7 +159,7 @@ jobs:
         if: ${{ matrix.node != '18' }}
         working-directory: relay
         run: node --test
-      # 저장소에 둔 현황표(recipes/STATUS.md)가 지금 레시피와 같은지도 여기서 본다.
+      # 저장소에 둔 현황표(recipes/STATUS.md와 다른 말의 것)가 지금 레시피와 같은지도 여기서 본다.
       - name: tools/status-table
         if: ${{ matrix.node != '18' }}
         working-directory: tools/status-table

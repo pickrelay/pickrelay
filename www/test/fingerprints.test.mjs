@@ -1,8 +1,8 @@
 // The fingerprints of the app: long codes that a reader holds against the ones on their own phone. With one letter wrong,
 // or one code left out, the real app looks like a fake one. So the codes on the pages are held here against the two
-// places of the repository that have them: README.md and the table of docs/내놓기.md §9.
+// places of the repository that have them: its README, in every language, and the table of docs/내놓기.md §9.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { answerOf } from '../src/lib/answers.mjs'
@@ -15,16 +15,28 @@ const { until16, since17 } = PLAY_FINGERPRINTS
 const all = [...until16, ...since17]
 const codesIn = (text) => text.match(/(?:[0-9A-F]{2}:){31}[0-9A-F]{2}/g) ?? []
 const linesOf = (path) => readFileSync(repo(path), 'utf8').split('\n')
-const readme = linesOf('README.md')
+// how each README names the phones, and the app the fingerprints belong to
+const READMES = {
+  'README.md': { until16: 'Android 16 and earlier', since17: 'Android 17 and later', app: `The app from Google Play (\`${PLAY_APP}\`)` },
+  'README.ko.md': { until16: '안드로이드 16까지', since17: '안드로이드 17부터', app: `구글 플레이에서 받은 앱(\`${PLAY_APP}\`)` },
+}
 // the rows of the table: | whose key it is | `the code` |
 const table = linesOf('docs/내놓기.md').filter((line) => line.startsWith('|') && codesIn(line).length > 0)
 
-test('the fingerprints on the page are the ones of README.md, for the same phones', () => {
-  const said = (phones) => codesIn(readme.find((line) => line.includes(`${phones}:`)) ?? '')
-  assert.deepEqual(until16, said('안드로이드 16까지'))
-  assert.deepEqual(since17, said('안드로이드 17부터'))
-  assert.ok(readme.some((line) => line.includes(`구글 플레이에서 받은 앱(\`${PLAY_APP}\`)`)), 'README.md says which app they belong to')
+test('every README of the repository is looked at', () => {
+  assert.deepEqual(readdirSync(repo('.')).filter((name) => /^README.*\.md$/.test(name)).sort(), Object.keys(READMES).sort())
 })
+
+for (const [file, says] of Object.entries(READMES)) {
+  test(`the fingerprints on the page are the ones of ${file}, for the same phones`, () => {
+    const lines = linesOf(file)
+    const said = (phones) => codesIn(lines.find((line) => line.includes(`${phones}:`)) ?? '')
+    assert.deepEqual(until16, said(says.until16))
+    assert.deepEqual(since17, said(says.since17))
+    assert.equal(codesIn(lines.join('\n')).length, all.length, 'and no other')
+    assert.ok(lines.some((line) => line.includes(says.app)), `${file} says which app they belong to`)
+  })
+}
 
 test('the fingerprints on the page are all of Google’s keys, and none of ours', () => {
   const [own, googles] = [true, false].map((mine) => table.filter((line) => line.includes('업로드 키') === mine).flatMap(codesIn))

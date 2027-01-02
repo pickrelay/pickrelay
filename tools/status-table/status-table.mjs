@@ -2,9 +2,15 @@
 // The status table (docs/구상.md §4-6): which places the recipes of this repository read, and how far they sort
 // what comes from each. It is the page people look at to see whether their bank is covered and what is still wanted.
 //
-//   node tools/status-table/status-table.mjs                           prints the page
-//   node tools/status-table/status-table.mjs --out recipes/STATUS.md   writes it (the copy kept in the repository)
+//   node tools/status-table/status-table.mjs --write                   writes the copies kept in the repository:
+//                                                                      recipes/STATUS.md and one for every other language
+//   node tools/status-table/status-table.mjs                           prints the page in English
+//   node tools/status-table/status-table.mjs --lang ko                 prints it in Korean
 //   node tools/status-table/status-table.mjs --issues issues.json      also counts the contributions that wait
+//   node tools/status-table/status-table.mjs --out page.md             writes the page to a file instead
+//
+// The page is made in every language of WORDS below. To add one, add its words there: the copies in recipes/ and the
+// pages of the site (site/build.mjs) follow.
 //
 // It reads files only and connects nowhere. The issues file is what a maintainer (or a workflow) saved with
 //   gh issue list --state open --limit 1000 --json number,title,body,labels
@@ -31,6 +37,125 @@ const MESSAGES = 'messages'
  * The fourth is for messengers, where there is no format to ask for.
  */
 const SIGN = { rule: '✅', samples: '🟡', wanted: '❌', chat: '💬' }
+
+const LATIN = '\\p{Script=Latin}\\p{Script=Common}\\p{Script=Inherited}'
+
+/** The command that writes the kept copies: the first line of each of them names it. */
+const WRITE = 'node tools/status-table/status-table.mjs --write'
+
+/**
+ * The words of the page in every language it is made in, the main language of the repository first.
+ *
+ * letters: the letters somebody who reads the page can read. The name an app has on phones is left out of the page
+ * when it is written in others: the package name beside it says which app it is.
+ */
+const WORDS = {
+  en: {
+    language: 'English',
+    letters: new RegExp(`^[${LATIN}]*$`, 'u'),
+    generated: `Generated, do not edit. To make it again: ${WRITE}`,
+    title: 'Status',
+    lead: 'Which texts and app notifications the recipes read, and how far they sort them.',
+    sign: 'Sign',
+    meaning: 'Meaning',
+    signs: {
+      rule: '**Has a rule**: sorted into fields, such as the amount and the name',
+      samples: '**Samples only**: contributed formats are waiting for a rule, or the rule is still a draft',
+      wanted: '**Format wanted**: no rule yet, sent as the original text',
+      chat: '**Messenger**: the chats you choose, sent as the original text. No format is wanted',
+    },
+    contribute: [
+      `A place marked ${SIGN.wanted}, or one that isn't listed, gets a rule once its format is contributed: with "Contribute this format" in the app, or with an issue form of this repository.`,
+      'One-time codes, texts from personal numbers and conversations with people are not taken.',
+    ],
+    alone: [
+      'This page is made from the recipes alone. Contributions that are waiting are not counted here: see the issues labeled `contribution`.',
+    ],
+    list: (version, published) => `Recipe list ${version} (${published})`,
+    recipes: (count) => `${count} ${count === 1 ? 'recipe' : 'recipes'}`,
+    places: (sign, count) => `${sign} ${count}`,
+    recipe: (id, version, countries, output) => `${id} version ${version} · Country: ${countries} · Sends: ${output}`,
+    everywhere: 'every country',
+    institution: 'Institution',
+    channel: 'Arrives as',
+    sms: 'Text',
+    push: 'App notification',
+    source: 'Sender or app',
+    state: 'Status',
+    rules: 'Rules',
+    draft: 'draft',
+    waiting: 'Waiting',
+    count: (count) => String(count),
+    contributionsWaiting: 'Contributions waiting',
+    order: 'Places without a rule first, and among them the ones with the most contributions.',
+    contributions: 'Contributions',
+    country: 'Country',
+    recipeName: 'Recipe',
+    issues: 'Issues',
+    byHand: (count, list) => `Written or changed by hand, to be read by a person (${count}): ${list}`,
+    formatsWanted: 'Formats wanted',
+    rulesBroken: 'Rules reported broken',
+    issue: 'Issue',
+    issueTitle: 'Title',
+    none: 'None.',
+  },
+  ko: {
+    language: '한국어',
+    letters: new RegExp(`^[${LATIN}\\p{Script=Hangul}]*$`, 'u'),
+    generated: `이 파일은 도구가 만든다. 손으로 고치지 않는다. 다시 만들 때: ${WRITE}`,
+    title: '현황표',
+    lead: '레시피가 어느 곳의 문자 · 앱 알림을 읽고, 어디까지 정리해서 보내는지 보여 줍니다.',
+    sign: '표시',
+    meaning: '뜻',
+    signs: {
+      rule: '**규칙 있음** — 금액 · 이름까지 나눠서 보냅니다',
+      samples: '**예시만 있음** — 기부된 모양이 규칙을 기다리고 있거나, 규칙이 아직 초안입니다',
+      wanted: '**모양 구함** — 규칙이 없어서 받은 글 그대로 보냅니다',
+      chat: '**메신저** — 고른 대화방의 알림을 받은 글 그대로 보냅니다. 모양을 구하지 않습니다',
+    },
+    contribute: [
+      `${SIGN.wanted}인 곳과 여기에 없는 곳은 **모양을 기부**받으면 규칙을 만들 수 있습니다 — 앱의 '이 알림 모양 기부하기'나 이 저장소의 이슈 양식으로.`,
+      '인증번호, 개인 번호에서 온 문자, 사람과 나눈 대화는 받지 않습니다.',
+    ],
+    alone: ['레시피만 보고 만든 표입니다. 올라와서 기다리는 기부는 세지 않았습니다 — 이슈 목록의 `contribution` 이름표에서 봅니다.'],
+    list: (version, published) => `레시피 목록 ${version}판(${published})`,
+    recipes: (count) => `레시피 ${count}개`,
+    places: (sign, count) => `${sign} ${count}곳`,
+    recipe: (id, version, countries, output) => `${id} ${version}판 · 나라: ${countries} · 보내는 모양: ${output}`,
+    everywhere: '모든 나라',
+    institution: '기관',
+    channel: '받는 길',
+    sms: '문자',
+    push: '앱 알림',
+    source: '보낸 곳',
+    state: '상태',
+    rules: '규칙',
+    draft: '초안',
+    waiting: '기다리는 기부',
+    count: (count) => `${count}건`,
+    contributionsWaiting: '기다리는 기부',
+    order: '규칙이 없는 곳부터, 그 안에서는 기부가 많은 곳부터 적었습니다.',
+    contributions: '기부',
+    country: '나라',
+    recipeName: '레시피',
+    issues: '이슈',
+    byHand: (count, list) => `양식으로 올렸거나 손으로 고친 기부 ${count}건은 사람이 읽어야 합니다: ${list}`,
+    formatsWanted: '구하는 모양',
+    rulesBroken: '규칙이 깨졌다는 알림',
+    issue: '이슈',
+    issueTitle: '제목',
+    none: '없습니다.',
+  },
+}
+
+/** The languages the page is made in. The first is the main one. */
+export const LANGUAGES = Object.keys(WORDS)
+
+/** What a language calls itself. */
+export const languageName = (language) => WORDS[language].language
+
+/** The name a page has in [language]: NAME.md is in the main language, NAME.<language>.md in another one. */
+export const fileIn = (language, name) => (language === LANGUAGES[0] ? `${name}.md` : `${name}.${language}.md`)
 
 /** The recipes of the repository in the order of the list, with the number and the day of that list. */
 export function readRecipes(root = ROOT) {
@@ -242,11 +367,13 @@ function code(text) {
   return words === '' ? '-' : '`' + words.replace(/\|/g, '\\|') + '`'
 }
 
-const both = (name) => (name?.ko && name?.en && name.ko !== name.en ? `${plain(name.ko)} · ${plain(name.en)}` : plain(name?.ko ?? name?.en ?? ''))
+/** The name of a recipe or a bank in [language], or in the main language when it has none in that one. */
+const nameIn = (language, name) => plain(name?.[language] ?? name?.[LANGUAGES[0]] ?? Object.values(name ?? {})[0] ?? '')
 
-function sourceCell(row) {
+function sourceCell(row, words) {
   if (row.channel === 'sms') return code(row.source.from)
-  return row.source.label ? `${plain(row.source.label)} ${code(row.source.app)}` : code(row.source.app)
+  const label = row.source.label
+  return label && words.letters.test(label) ? `${plain(label)} ${code(row.source.app)}` : code(row.source.app)
 }
 
 const issueList = (numbers) => {
@@ -259,8 +386,10 @@ const issueList = (numbers) => {
  *
  * @param book what [readRecipes] gave
  * @param issues the open issues, when they were saved; without them the page tells only what the recipes tell
+ * @param language one of LANGUAGES
  */
-export function page(book, issues) {
+export function page(book, issues, language = LANGUAGES[0]) {
+  const words = WORDS[language]
   const counted = issues === undefined ? null : waiting(issues)
   const sections = book.recipes.map((recipe) => ({ recipe, rows: rowsOf(recipe) }))
   // A recipe for the whole world (no country) takes the contributions of every country; a recipe of some countries
@@ -298,29 +427,22 @@ export function page(book, issues) {
   }
 
   const out = []
-  out.push('<!-- 이 파일은 도구가 만든다. 손으로 고치지 않는다 · Generated, do not edit: node tools/status-table/status-table.mjs --out recipes/STATUS.md -->')
-  out.push('# 현황표 · Status', '')
-  out.push('레시피가 어느 곳의 문자 · 앱 알림을 읽고, 어디까지 정리해서 보내는지 보여 준다.')
-  out.push('Which texts and app notifications the recipes read, and how far they sort them.', '')
-  out.push('| 표시 · Sign | 뜻 · Meaning |', '|---|---|')
-  out.push(`| ${SIGN.rule} | **규칙 있음** — 금액 · 이름까지 나눠서 보낸다 · **Has a rule**: sorted into fields |`)
-  out.push(`| ${SIGN.samples} | **예시만 있음** — 기부된 모양이 규칙을 기다리고 있거나, 규칙이 아직 초안이다 · **Samples only**: contributed formats wait for a rule, or the rule is still a draft |`)
-  out.push(`| ${SIGN.wanted} | **모양 구함** — 규칙이 없어서 받은 글 그대로 보낸다 · **Format wanted**: no rule yet, sent as received |`)
-  out.push(`| ${SIGN.chat} | **메신저** — 고른 대화방의 알림을 받은 글 그대로 보낸다. 모양을 구하지 않는다 · **Messenger**: the chats you choose, sent as received. No format is wanted |`, '')
-  out.push(`${SIGN.wanted}인 곳과 여기에 없는 곳은 **모양을 기부**받으면 규칙을 만들 수 있다 — 앱의 '이 알림 모양 기부하기'나 이 저장소의 이슈 양식으로.`)
-  out.push('인증번호, 개인 번호에서 온 문자, 사람과 나눈 대화는 받지 않는다.')
-  out.push(`A place marked ${SIGN.wanted}, or one that is not listed, gets a rule once its format is contributed — with "Contribute this format" in the app or an issue form of this repository.`)
-  out.push('One-time codes, texts from personal numbers and conversations with people are not taken.', '')
-  if (!counted) {
-    out.push('이 파일은 레시피만 보고 만든다. 올라와서 기다리는 기부는 세지 않았다 — 이슈 목록의 `contribution` 이름표에서 본다.')
-    out.push('This file is made from the recipes alone. Contributions that wait are not counted here: see the issues labelled `contribution`.', '')
+  const table = (head, rows) => {
+    const line = (cells) => '| ' + cells.join(' | ') + ' |'
+    out.push(line(head), '|' + head.map(() => '---').join('|') + '|', ...rows.map(line), '')
   }
-  // The number and the day of the list are told only together with the issues. The copy kept in the repository
-  // leaves them out, so that it changes when a recipe changes and not every time a list is published.
+  out.push(`# ${words.title}`, '', words.lead, '')
+  table([words.sign, words.meaning], Object.entries(SIGN).map(([sign, drawn]) => [drawn, words.signs[sign]]))
+  out.push(...words.contribute, '')
+  if (!counted) out.push(...words.alone, '')
+  // The number and the day of the list are told only together with the issues. The copies kept in the repository
+  // leave them out, so that they change when a recipe changes and not every time a list is published.
   out.push(
-    (counted ? `레시피 목록 ${book.version}판(${plain(book.published)}) · ` : '') +
-      `레시피 ${book.recipes.length}개 · ` +
-      `${SIGN.rule} ${total[SIGN.rule]}곳 · ${SIGN.samples} ${total[SIGN.samples]}곳 · ${SIGN.wanted} ${total[SIGN.wanted]}곳 · ${SIGN.chat} ${total[SIGN.chat]}곳`,
+    [
+      ...(counted ? [words.list(book.version, plain(book.published))] : []),
+      words.recipes(book.recipes.length),
+      ...Object.values(SIGN).map((drawn) => words.places(drawn, total[drawn])),
+    ].join(' · '),
     '',
   )
 
@@ -328,84 +450,68 @@ export function page(book, issues) {
     // The count is the order of work (docs/구상.md §4-9): the place with the most contributions and no rule is first.
     const order = { [SIGN.samples]: 0, [SIGN.wanted]: 0, [SIGN.rule]: 1, [SIGN.chat]: 2 }
     places.sort((a, b) => order[a.sign] - order[b.sign] || b.place.issues.length - a.place.issues.length || a.place.issues[0] - b.place.issues[0])
-    out.push('## 기다리는 기부 · Contributions waiting', '')
+    out.push(`## ${words.contributionsWaiting}`, '')
     if (places.length === 0) {
-      out.push('없다 · None.', '')
+      out.push(words.none, '')
     } else {
-      out.push('규칙이 없는 곳부터, 그 안에서는 기부가 많은 곳부터. · Places without a rule first, and among them the most contributions first.', '')
-      const head = ['기부 · Contributions', '상태 · Status', '받는 길 · Channel', '보낸 곳 · Source', '나라 · Country', '레시피 · Recipe', '이슈 · Issues']
-      out.push('| ' + head.join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|')
-      for (const { place, reader, sign } of places) {
-        // What a contribution says of itself (the name of the app) is shown as it is, never as markup.
-        const source = place.channel === 'push' ? `${code(place.label)} ${code(place.app)}` : code(place.from)
-        const cells = [
+      out.push(words.order, '')
+      table(
+        [words.contributions, words.state, words.channel, words.source, words.country, words.recipeName, words.issues],
+        places.map(({ place, reader, sign }) => [
           place.issues.length,
           sign,
-          place.channel === 'sms' ? '문자 · Text' : '앱 알림 · App',
-          source,
+          words[place.channel],
+          // What a contribution says of itself (the name of the app) is shown as it is, never as markup.
+          place.channel === 'push' ? `${code(place.label)} ${code(place.app)}` : code(place.from),
           plain(place.country),
           reader ? code(reader.recipe.id) : '',
           issueList(place.issues),
-        ]
-        out.push('| ' + cells.join(' | ') + ' |')
-      }
-      out.push('')
+        ]),
+      )
     }
-    if (counted.byHand.length > 0) {
-      out.push(`양식으로 올렸거나 손으로 고친 기부 ${counted.byHand.length}건은 사람이 읽어야 한다 · Written or changed by hand, to be read by a person: ${issueList(counted.byHand)}`, '')
-    }
+    if (counted.byHand.length > 0) out.push(words.byHand(counted.byHand.length, issueList(counted.byHand)), '')
   }
 
   for (const { recipe, rows } of sections) {
-    out.push(`## ${both(recipe.name)}`, '')
-    const countries = Array.isArray(recipe.country) && recipe.country.length > 0 ? recipe.country.map(plain).join(', ') : '모든 나라 · every country'
-    out.push(`${code(recipe.id)} ${recipe.version}판 · 나라 · Country: ${countries} · 보내는 모양 · Output: ${code(recipe.output)}`, '')
+    out.push(`## ${nameIn(language, recipe.name)}`, '')
+    const countries = Array.isArray(recipe.country) && recipe.country.length > 0 ? recipe.country.map(plain).join(', ') : words.everywhere
+    out.push(words.recipe(code(recipe.id), recipe.version, countries, code(recipe.output)), '')
     const withBanks = rows.some((row) => row.institution)
-    const head = [
-      ...(withBanks ? ['기관 · Institution'] : []),
-      '받는 길 · Channel',
-      '보낸 곳 · Source',
-      '상태 · Status',
-      '규칙 · Rules',
-      ...(counted ? ['기다리는 기부 · Waiting'] : []),
-    ]
-    out.push('| ' + head.join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|')
-    for (const row of rows) {
-      const rules = row.rules.map((rule) => code(rule.id) + (rule.readiness === 'parsed' ? '' : ' (초안 · draft)')).join(' · ')
-      const cells = [
-        ...(withBanks ? [row.institution ? both(row.institution.name) : ''] : []),
-        row.channel === 'sms' ? '문자 · Text' : '앱 알림 · App',
-        sourceCell(row),
+    table(
+      [...(withBanks ? [words.institution] : []), words.channel, words.source, words.state, words.rules, ...(counted ? [words.waiting] : [])],
+      rows.map((row) => [
+        ...(withBanks ? [row.institution ? nameIn(language, row.institution.name) : ''] : []),
+        words[row.channel],
+        sourceCell(row, words),
         row.sign,
-        rules,
-        ...(counted ? [issueCell(row.waiting)] : []),
-      ]
-      out.push('| ' + cells.join(' | ') + ' |')
-    }
-    out.push('')
+        row.rules.map((rule) => code(rule.id) + (rule.readiness === 'parsed' ? '' : ` (${words.draft})`)).join(' · '),
+        ...(counted ? [row.waiting.length === 0 ? '' : `${words.count(row.waiting.length)} · ${issueList(row.waiting)}`] : []),
+      ]),
+    )
   }
 
   if (counted) {
     for (const [title, list] of [
-      ['## 구하는 모양 · Formats wanted', counted.wanted],
-      ['## 규칙이 깨졌다는 알림 · Rules reported broken', counted.broken],
+      [words.formatsWanted, counted.wanted],
+      [words.rulesBroken, counted.broken],
     ]) {
-      out.push(title, '')
-      if (list.length === 0) {
-        out.push('없다 · None.', '')
-      } else {
-        out.push('| 이슈 · Issue | 제목 · Title |', '|---|---|')
-        // The title is somebody's words: shown as it is, never as markup.
-        for (const issue of list) out.push(`| #${issue.number} | ${code(cut(issue.title, 120))} |`)
-        out.push('')
-      }
+      out.push(`## ${title}`, '')
+      // The title is somebody's words: shown as it is, never as markup.
+      if (list.length === 0) out.push(words.none, '')
+      else table([words.issue, words.issueTitle], list.map((issue) => [`#${issue.number}`, code(cut(issue.title, 120))]))
     }
   }
   return out.join('\n')
 }
 
-function issueCell(numbers) {
-  return numbers.length === 0 ? '' : `${numbers.length}건 · ${issueList(numbers)}`
+/**
+ * The copy of the page kept in the repository (recipes/): made from the recipes alone. In front of it stands a line for
+ * whoever opens the file to edit it, and under its title the line that leads to the same page in the other languages.
+ */
+export function keptPage(book, language) {
+  const [title, ...rest] = page(book, undefined, language).split('\n')
+  const links = LANGUAGES.map((one) => (one === language ? `**${languageName(one)}**` : `[${languageName(one)}](${fileIn(one, 'STATUS')})`))
+  return [`<!-- ${WORDS[language].generated} -->`, title, '', links.join(' · '), ...rest].join('\n')
 }
 
 /** [text] cut to [length] characters (code points). */
@@ -417,13 +523,24 @@ function cut(text, length) {
 // ── the command ──
 
 function main(args) {
+  if (args.length === 1 && args[0] === '--write') {
+    const book = readRecipes()
+    for (const language of LANGUAGES) {
+      const path = `recipes/${fileIn(language, 'STATUS')}`
+      writeFileSync(new URL(path, ROOT), keptPage(book, language))
+      process.stdout.write(path + '\n')
+    }
+    return 0
+  }
   let issuesFile = null
   let outFile = null
+  let language = LANGUAGES[0]
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--issues' && args[i + 1]) issuesFile = args[++i]
     else if (args[i] === '--out' && args[i + 1]) outFile = args[++i]
+    else if (args[i] === '--lang' && LANGUAGES.includes(args[i + 1])) language = args[++i]
     else {
-      process.stderr.write('usage: status-table.mjs [--issues <issues.json>] [--out <file>]\n')
+      process.stderr.write(`usage: status-table.mjs --write\n       status-table.mjs [--lang ${LANGUAGES.join('|')}] [--issues <issues.json>] [--out <file>]\n`)
       return 2
     }
   }
@@ -432,7 +549,7 @@ function main(args) {
     process.stderr.write('the issues file must hold a list of issues\n')
     return 2
   }
-  const text = page(readRecipes(), issues)
+  const text = page(readRecipes(), issues, language)
   if (outFile === null) process.stdout.write(text)
   else writeFileSync(outFile, text)
   return 0

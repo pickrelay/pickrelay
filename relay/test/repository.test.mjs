@@ -650,38 +650,62 @@ function formTop(text) {
   return top
 }
 
-test('the issue forms are the three the plan names, each with the label the tools look for', () => {
+/** The boxes of an issue form, in their order: what kind each is, its id, and whether it has to be filled in. */
+function formBoxes(text) {
+  return text
+    .slice(text.indexOf('\nbody:\n'))
+    .split('\n  - type: ')
+    .slice(1)
+    .map((part) => ({
+      type: part.slice(0, part.indexOf('\n')),
+      id: /^ {4}id: (.+)$/m.exec(part)?.[1],
+      choices: [...part.matchAll(/^ {8}- /gm)].length,
+      required: [...part.matchAll(/^ +required: (true|false)$/gm)].map((match) => match[1]),
+      verbatim: part.includes('render: text'),
+    }))
+}
+
+/** What each form is for, by the end of its file name, and the label the tools look for. */
+const FORM_LABELS = { '1-format-wanted.yml': 'format-wanted', '2-format-contribution.yml': LABELS[0], '3-rule-broken.yml': 'rule-broken' }
+
+/**
+ * The languages the forms are in, by what their file names begin with. GitHub shows the forms in the order of their
+ * names, so English (the main language of this repository) comes first, and every other language after it.
+ */
+const FORM_LANGUAGES = {
+  '': { public: 'public and hard to delete' },
+  'ko-': { public: '모두에게 공개되고 지우기 어렵' },
+}
+
+test('the issue forms are the three the plan names, in every language, each with the label the tools look for', () => {
   const files = readdirSync(FORMS).sort()
-  assert.deepEqual(files, ['1-format-wanted.yml', '2-format-contribution.yml', '3-rule-broken.yml', 'config.yml'])
-  const labels = {}
-  for (const file of files.filter((name) => name !== 'config.yml')) {
-    const text = readFileSync(new URL(file, FORMS), 'utf8')
-    const top = formTop(text)
-    // GitHub does not show a form without these, or with a name of three characters or fewer.
-    assert.ok(typeof top.name === 'string' && top.name.length > 3, file)
-    assert.ok(typeof top.description === 'string' && top.description !== '', file)
-    assert.match(text, /\nbody:\n {2}- type: markdown\n/, file)
-    assert.ok(Array.isArray(top.labels) && top.labels.length === 1, file)
-    labels[file] = top.labels[0]
-    // Every form says both in Korean and in English what it is, and that what is written is public.
-    assert.ok(top.name.includes(' · ') && top.title.includes(' · '), file)
-    // What people write into a box for a message is shown as it is, never read as markup.
-    for (const box of text.split('\n  - type: ').filter((part) => part.startsWith('textarea') && part.includes('id: sample'))) {
-      assert.ok(box.includes('render: text'), file)
+  const names = Object.keys(FORM_LANGUAGES).flatMap((language) => Object.keys(FORM_LABELS).map((name) => language + name))
+  assert.deepEqual(files, [...names, 'config.yml'].sort())
+  assert.deepEqual(files.slice(0, 3), Object.keys(FORM_LABELS), 'the English forms are shown first')
+  for (const [language, words] of Object.entries(FORM_LANGUAGES)) {
+    for (const [name, label] of Object.entries(FORM_LABELS)) {
+      const file = language + name
+      const text = readFileSync(new URL(file, FORMS), 'utf8')
+      const top = formTop(text)
+      // GitHub does not show a form without these, or with a name of three characters or fewer.
+      assert.ok(typeof top.name === 'string' && top.name.length > 3, file)
+      assert.ok(typeof top.description === 'string' && top.description !== '', file)
+      assert.ok(typeof top.title === 'string' && top.title.endsWith(': '), file)
+      assert.match(text, /\nbody:\n {2}- type: markdown\n/, file)
+      assert.deepEqual(top.labels, [label], file)
+      // One form in another language asks the same questions: the same boxes, in the same order.
+      const boxes = formBoxes(text)
+      assert.deepEqual(boxes, formBoxes(readFileSync(new URL(name, FORMS), 'utf8')), file)
+      // What people write into a box for a message is shown as it is, never read as markup.
+      const samples = boxes.filter((box) => box.id === 'sample')
+      assert.ok(samples.every((box) => box.type === 'textarea' && box.verbatim), file)
+      // "Format wanted" asks for no message at all. The other two do, and say that what is written is public.
+      assert.equal(samples.length, label === 'format-wanted' ? 0 : 1, file)
+      if (samples.length > 0) assert.ok(text.includes(words.public), file)
+      // A form is in one language: no Korean in the forms of another one.
+      if (language !== 'ko-') assert.ok(!/[\uac00-\ud7a3]/.test(text), file)
     }
   }
-  assert.deepEqual(labels, {
-    '1-format-wanted.yml': 'format-wanted',
-    '2-format-contribution.yml': LABELS[0],
-    '3-rule-broken.yml': 'rule-broken',
-  })
-  for (const file of ['2-format-contribution.yml', '3-rule-broken.yml']) {
-    const text = readFileSync(new URL(file, FORMS), 'utf8')
-    assert.ok(text.includes('모두에게 공개되고 지우기 어렵') && text.includes('public and hard to delete'), file)
-    assert.ok(text.includes('id: sample'), file)
-  }
-  // "Format wanted" asks for no message at all.
-  assert.ok(!readFileSync(new URL('1-format-wanted.yml', FORMS), 'utf8').includes('render: text'))
 })
 
 test('the README tells to make every label that is used', () => {

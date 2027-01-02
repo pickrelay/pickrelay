@@ -15,7 +15,7 @@ export const PLAY_URL = `https://play.google.com/store/apps/details?id=${PLAY_AP
 // The fingerprints (SHA-256) of the app that comes from Google Play: Google signs it, with keys of its own. A phone with
 // Android 17 or later looks at two keys and an older one at another, so all three are written on the page: with one of
 // them left out, the real app would look like a fake one on some phones. They were read from the installed app; the
-// table is in docs/내놓기.md §9, and a test holds these against it and against README.md.
+// table is in docs/내놓기.md §9, and a test holds these against it and against the README in every language.
 export const PLAY_FINGERPRINTS = {
   until16: ['CF:D9:76:97:EF:5A:02:FD:D2:51:02:F5:16:55:3F:73:63:A0:4D:DA:85:8C:F0:5C:0B:69:71:CB:BE:DE:3B:D7'],
   since17: [

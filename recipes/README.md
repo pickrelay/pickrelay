@@ -10,7 +10,8 @@ recipes/
   kr/bank/tests.json     그 레시피의 시험 글 — "이 글이 오면 이렇게 읽는다"
   kr/example.json        그 나라의 예시 — 앱이 아무것도 읽기 전에 화면에 보여 주고, 시험 보내기로 보내는 지어낸 알림
   …
-  STATUS.md              현황표 — 어느 곳을 어디까지 읽는지. 도구가 만든다(손으로 고치지 않는다)
+  STATUS.md              현황표(영어) — 어느 곳을 어디까지 읽는지. 도구가 만든다(손으로 고치지 않는다)
+  STATUS.ko.md           같은 표의 한국어
   LICENSE                이 폴더의 라이선스 — CC0 1.0의 글 전체(고치지 않는다)
 ```
 
@@ -18,7 +19,7 @@ recipes/
 - 시험 글의 모양: [`contracts/recipe-tests/`](../contracts/recipe-tests/)
 - 목록이 폰까지 가는 길과 관리자 키 확인: [`contracts/list.md`](../contracts/list.md)
 - 같은 레시피를 서버에서 읽는 해석기(JavaScript · Python): [`parsers/`](../parsers/)
-- 지금 어느 은행 · 앱을 어디까지 읽는지: [현황표](STATUS.md)
+- 지금 어느 은행 · 앱을 어디까지 읽는지: [현황표](STATUS.ko.md)
 - 기부로 올라오는 글의 모양과 규칙: [`contracts/contribution.md`](../contracts/contribution.md)
 
 ## 라이선스
@@ -71,7 +72,7 @@ recipes/
 6. 현황표를 다시 만든다. 읽는 곳이나 규칙이 바뀌면 표도 바뀐다 — 다시 만들지 않으면 둘째 줄의 시험이 걸린다.
 
    ```bash
-   node tools/status-table/status-table.mjs --out recipes/STATUS.md
+   node tools/status-table/status-table.mjs --write
    ```
 
    ```bash
@@ -79,7 +80,7 @@ recipes/
    ```
 
 7. PR을 보낸다. 4에서 바뀐 두 파일(`parsers/js/recipe-list.json` · `parsers/python/src/pickyrelay_parser/recipe-list.json`)과
-   6에서 바뀐 `recipes/STATUS.md`도 함께 넣는다.
+   6에서 바뀐 현황표(`recipes/STATUS.md` · `recipes/STATUS.ko.md`)도 함께 넣는다.
 
 지킬 것(자세한 것은 [`contracts/README.md`](../contracts/README.md)):
 
@@ -180,8 +181,8 @@ recipes/
 
 ## 현황표
 
-[`STATUS.md`](STATUS.md)는 레시피 파일에서 **도구가 만드는 표**다. 레시피가 읽는 곳마다 한 줄이고, 줄마다 셋 가운데 하나다 —
-✅ 규칙이 있어 금액 · 이름까지 나눠서 보낸다 · 🟡 규칙이 초안뿐이다 · 📨 규칙이 없어 받은 글 그대로 보낸다.
+[`STATUS.ko.md`](STATUS.ko.md)(영어는 [`STATUS.md`](STATUS.md))는 레시피 파일에서 **도구가 만드는 표**다. 레시피가 읽는 곳마다 한 줄이고, 줄마다 넷 가운데 하나다 —
+✅ 규칙이 있어 금액 · 이름까지 나눠서 보낸다 · 🟡 기부된 모양이 규칙을 기다리거나 규칙이 초안뿐이다 · ❌ 규칙이 없어 받은 글 그대로 보낸다 · 💬 메신저(받은 글 그대로 보내고 모양을 구하지 않는다).
 어느 줄이 어느 것인지는 글을 읽는 법([`reading.md`](../contracts/recipe/reading.md) §5)과 같은 규칙으로 정한다.
 
 저장소에 둔 표는 **레시피가 말하는 것만** 담는다 — 그래서 레시피가 그대로면 언제 만들어도 같은 파일이고, 시험이 '표가 지금 레시피와 같은지'를 볼 수 있다.
@@ -197,7 +198,7 @@ gh issue list --repo <조직>/<저장소> --state open --limit 1000 --json numbe
 ```
 
 ```bash
-node tools/status-table/status-table.mjs --issues issues.json --out status-with-issues.md
+node tools/status-table/status-table.mjs --lang ko --issues issues.json --out status-with-issues.md
 ```
 
 이렇게 만든 표에는 세 가지가 더 나온다 — 레시피 줄마다 기다리는 기부 건수와 이슈 번호 · 아직 어느 레시피도 읽지 않는 곳의 기부(많은 곳부터) · '모양 구함' 이슈.

@@ -1,20 +1,41 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { issueBody, problem } from '../../../relay/src/contribution.mjs'
-import { page, readContribution, readRecipes, rowsOf, signOf, stateOf, waiting } from '../status-table.mjs'
+import { LANGUAGES, fileIn, keptPage, page, readContribution, readRecipes, rowsOf, signOf, stateOf, waiting } from '../status-table.mjs'
 
 const ROOT = new URL('../../../', import.meta.url)
 const TOOL = fileURLToPath(new URL('../status-table.mjs', import.meta.url))
 const vectors = JSON.parse(readFileSync(new URL('contracts/contribution/vectors.json', ROOT), 'utf8'))
 
-test('the page kept in the repository is the one the recipes give now', () => {
-  // When this fails, a recipe changed: node tools/status-table/status-table.mjs --out recipes/STATUS.md
-  assert.equal(readFileSync(new URL('recipes/STATUS.md', ROOT), 'utf8'), page(readRecipes()))
+test('the pages kept in the repository are the ones the recipes give now, one in every language', () => {
+  const kept = LANGUAGES.map((language) => fileIn(language, 'STATUS'))
+  assert.deepEqual(kept, ['STATUS.md', 'STATUS.ko.md'])
+  assert.deepEqual(readdirSync(new URL('recipes/', ROOT)).filter((name) => name.startsWith('STATUS')).sort(), [...kept].sort())
+  for (const language of LANGUAGES) {
+    // When this fails, a recipe changed: node tools/status-table/status-table.mjs --write
+    const text = readFileSync(new URL(`recipes/${fileIn(language, 'STATUS')}`, ROOT), 'utf8')
+    assert.equal(text, keptPage(readRecipes(), language), language)
+    // The line under the title leads to the same page in the other languages.
+    for (const other of LANGUAGES) assert.equal(text.includes(`](${fileIn(other, 'STATUS')})`), other !== language, `${language} → ${other}`)
+  }
+})
+
+test('a page is in one language: the same lines in each, and no Korean in the English one', () => {
+  const pages = LANGUAGES.map((language) => page(readRecipes(), undefined, language))
+  // Every language says the same things in the same order: the same headings, and tables of the same shape.
+  const shape = (text) => text.split('\n').map((line) => (line.startsWith('|') ? line.split(' | ').length : /^#*/.exec(line)[0].length))
+  for (const text of pages) assert.deepEqual(shape(text), shape(pages[0]))
+  assert.ok(!/[\uac00-\ud7a3]/.test(pages[0]), pages[0].match(/.*[\uac00-\ud7a3].*/)?.[0])
+  assert.match(pages[1], /[\uac00-\ud7a3]/)
+  // An app whose name is in Korean letters is shown by its package name alone in English, and with its name in Korean.
+  assert.ok(pages[0].includes('| App notification | `com.wooribank.smart.npib` |'))
+  assert.ok(pages[1].includes('| 앱 알림 | 우리WON뱅킹 `com.wooribank.smart.npib` |'))
+  assert.ok(pages.every((text) => text.includes('i-ONE Bank `com.ibk.android.ionebank`')))
 })
 
 test('every source of every recipe of the repository has its line', () => {
@@ -272,45 +293,48 @@ test('the page tells where contributions wait, what is wanted and what is report
   ]
   const lines = page(book, issues).split('\n')
   const line = (start) => lines.filter((l) => l.startsWith(start))
-  assert.deepEqual(line('| 하나'), [
-    '| 하나&lt;b&gt; · One \\[x\\](y) | 문자 · Text | `1588-2100` | ✅ | `one-1` | 1건 · #20 |',
+  assert.deepEqual(line('| One'), [
+    '| One \\[x\\](y) | Text | `1588-2100` | ✅ | `one-1` | 1 · #20 |',
     // No rule, but formats wait: samples only. The contribution from another country is not this recipe's.
-    '| 하나&lt;b&gt; · One \\[x\\](y) | 앱 알림 · App | Shop \\`x\\` `com.example.shop` | 🟡 |  | 2건 · #11 #14 |',
+    '| One \\[x\\](y) | App notification | Shop \\`x\\` `com.example.shop` | 🟡 |  | 2 · #11 #14 |',
     // No rule and nothing waits: the format is wanted.
-    '| 하나&lt;b&gt; · One \\[x\\](y) | 앱 알림 · App | Quiet `com.example.quiet` | ❌ |  |  |',
+    '| One \\[x\\](y) | App notification | Quiet `com.example.quiet` | ❌ |  |  |',
   ])
   // Only a draft rule: samples only, even with nothing waiting.
-  assert.deepEqual(line('| 둘'), ['| 둘 · Two | 문자 · Text | `1599-0000` | 🟡 | `two-1` (초안 · draft) |  |'])
+  assert.deepEqual(line('| Two'), ['| Two | Text | `1599-0000` | 🟡 | `two-1` (draft) |  |'])
   // A recipe for every country takes them from everywhere; a messenger stays a messenger.
-  assert.deepEqual(line('| 앱 알림 · App | Chat'), ['| 앱 알림 · App | Chat `com.example.chat` | 💬 |  | 1건 · #53 |'])
-  assert.deepEqual(line('## '), [
-    '## 기다리는 기부 · Contributions waiting',
-    '## 은행 \\| 거래 · Bank \\*transactions\\*',
-    '## Chat',
-    '## 구하는 모양 · Formats wanted',
-    '## 규칙이 깨졌다는 알림 · Rules reported broken',
-  ])
-  const at = lines.indexOf('## 기다리는 기부 · Contributions waiting')
+  assert.deepEqual(line('| App notification | Chat'), ['| App notification | Chat `com.example.chat` | 💬 |  | 1 · #53 |'])
+  assert.deepEqual(line('## '), ['## Contributions waiting', '## Bank \\*transactions\\*', '## Chat', '## Formats wanted', '## Rules reported broken'])
+  const at = lines.indexOf('## Contributions waiting')
   assert.deepEqual(lines.slice(at + 4, at + 14), [
-    '| 기부 · Contributions | 상태 · Status | 받는 길 · Channel | 보낸 곳 · Source | 나라 · Country | 레시피 · Recipe | 이슈 · Issues |',
+    '| Contributions | Status | Arrives as | Sender or app | Country | Recipe | Issues |',
     '|---|---|---|---|---|---|---|',
     // Places without a rule first, the most contributions first. What an issue says of itself is shown as
     // characters: no bar ends the cell, nothing is markup, nobody is called.
-    '| 3 | 🟡 | 앱 알림 · App | `New \\| <b>App</b> @someone` `com.example.new` | KR |  | #50 #51 #54 |',
-    '| 2 | 🟡 | 앱 알림 · App | `Example Shop` `com.example.shop` | KR | `xx.bank` | #11 #14 |',
+    '| 3 | 🟡 | App notification | `New \\| <b>App</b> @someone` `com.example.new` | KR |  | #50 #51 #54 |',
+    '| 2 | 🟡 | App notification | `Example Shop` `com.example.shop` | KR | `xx.bank` | #11 #14 |',
     // An app a recipe reads, but in a country that recipe is not for: no recipe reads it there.
-    '| 1 | 🟡 | 앱 알림 · App | `Example Shop` `com.example.shop` | JP |  | #13 |',
-    '| 1 | 🟡 | 앱 알림 · App | `Rare` `com.example.rare` | KR |  | #52 |',
+    '| 1 | 🟡 | App notification | `Example Shop` `com.example.shop` | JP |  | #13 |',
+    '| 1 | 🟡 | App notification | `Rare` `com.example.rare` | KR |  | #52 |',
     // Then the places that have their rule: what waits there may be a new kind of message, or one already read.
-    '| 1 | ✅ | 문자 · Text | `15882100` | KR | `xx.bank` | #20 |',
-    '| 1 | 💬 | 앱 알림 · App | `Chat` `com.example.chat` | BR | `global.chat` | #53 |',
+    '| 1 | ✅ | Text | `15882100` | KR | `xx.bank` | #20 |',
+    '| 1 | 💬 | App notification | `Chat` `com.example.chat` | BR | `global.chat` | #53 |',
     '',
-    '양식으로 올렸거나 손으로 고친 기부 1건은 사람이 읽어야 한다 · Written or changed by hand, to be read by a person: #33',
+    'Written or changed by hand, to be read by a person (1): #33',
   ])
   assert.deepEqual(line('| #40'), ["| #40 | `Bank 'of' <script>alert(1)</script> \\| [link](https://example.com/a) # big` |"])
   assert.deepEqual(line('| #45'), ['| #45 | `One stopped` |'])
-  assert.ok(lines.includes('레시피 목록 7판(2027-01-02) · 레시피 2개 · ✅ 1곳 · 🟡 2곳 · ❌ 1곳 · 💬 1곳'))
-  assert.ok(!lines.some((l) => l.startsWith('이 파일은 레시피만 보고 만든다')))
+  assert.ok(lines.includes('Recipe list 7 (2027-01-02) · 2 recipes · ✅ 1 · 🟡 2 · ❌ 1 · 💬 1'))
+  assert.ok(!lines.some((l) => l.startsWith('This page is made from the recipes alone')))
+
+  // The same in Korean, with the Korean names. A name a recipe has in one language only is shown in that one.
+  const korean = page(book, issues, 'ko').split('\n')
+  assert.ok(korean.includes('| 하나&lt;b&gt; | 앱 알림 | Shop \\`x\\` `com.example.shop` | 🟡 |  | 2건 · #11 #14 |'))
+  assert.ok(korean.includes('| 둘 | 문자 | `1599-0000` | 🟡 | `two-1` (초안) |  |'))
+  assert.deepEqual(korean.filter((l) => l.startsWith('## ')), ['## 기다리는 기부', '## 은행 \\| 거래', '## Chat', '## 구하는 모양', '## 규칙이 깨졌다는 알림'])
+  assert.ok(korean.includes('레시피 목록 7판(2027-01-02) · 레시피 2개 · ✅ 1곳 · 🟡 2곳 · ❌ 1곳 · 💬 1곳'))
+  assert.ok(korean.includes('양식으로 올렸거나 손으로 고친 기부 1건은 사람이 읽어야 합니다: #33'))
+  assert.equal(korean.length, lines.length)
 })
 
 test('when a place is read by several lines, the line that sorts it best speaks for it', () => {
@@ -329,24 +353,24 @@ test('when a place is read by several lines, the line that sorts it best speaks 
     ],
   }
   const lines = page(two, [issue(11, issueBody(contribution(), false))]).split('\n')
-  assert.ok(lines.includes('| 1 | ✅ | 앱 알림 · App | `Example Shop` `com.example.shop` | KR | `xx.bank` | #11 |'), lines.join('\n'))
+  assert.ok(lines.includes('| 1 | ✅ | App notification | `Example Shop` `com.example.shop` | KR | `xx.bank` | #11 |'), lines.join('\n'))
 })
 
 test('without the issues the page tells only what the recipes tell, and with none it says so', () => {
   const alone = page(book)
   assert.ok(!alone.includes('Waiting') && !alone.includes('Formats wanted') && !alone.includes('Contributions waiting'))
-  assert.ok(alone.includes('이 파일은 레시피만 보고 만든다.'))
+  assert.ok(alone.includes('This page is made from the recipes alone.'))
   // Nothing is known of what waits: a place without a rule is a place whose format is wanted.
-  assert.ok(alone.includes('| 하나&lt;b&gt; · One \\[x\\](y) | 앱 알림 · App | Shop \\`x\\` `com.example.shop` | ❌ |  |'))
-  assert.ok(alone.split('\n').includes('레시피 2개 · ✅ 1곳 · 🟡 1곳 · ❌ 2곳 · 💬 1곳'))
+  assert.ok(alone.includes('| One \\[x\\](y) | App notification | Shop \\`x\\` `com.example.shop` | ❌ |  |'))
+  assert.ok(alone.split('\n').includes('2 recipes · ✅ 1 · 🟡 1 · ❌ 2 · 💬 1'))
   // Publishing a list (a new number, a new day, the states of contributions) does not change the kept page.
   assert.equal(page({ ...book, version: 99, published: '2031-05-06', contributions: { 128: { state: 'making' } } }), alone)
   const none = page(book, [])
-  assert.ok(none.includes('| 기다리는 기부 · Waiting |'))
-  assert.equal(none.split('\n').filter((l) => l === '없다 · None.').length, 3)
+  assert.ok(none.includes('| Waiting |'))
+  assert.equal(none.split('\n').filter((l) => l === 'None.').length, 3)
   // Many issues of one place: the first ten are named.
   const many = page(book, Array.from({ length: 12 }, (_, i) => issue(100 + i, issueBody(contribution(), false))))
-  assert.ok(many.includes('| 12건 · #100 #101 #102 #103 #104 #105 #106 #107 #108 #109 … |'))
+  assert.ok(many.includes('| 12 · #100 #101 #102 #103 #104 #105 #106 #107 #108 #109 … |'))
 })
 
 test('the command writes the page, reads an issues file, and refuses what it does not know', () => {
@@ -356,15 +380,18 @@ test('the command writes the page, reads an issues file, and refuses what it doe
     const printed = run()
     assert.equal(printed.status, 0, printed.stderr)
     assert.equal(printed.stdout, page(readRecipes()))
+    assert.equal(run('--lang', 'ko').stdout, page(readRecipes(), undefined, 'ko'))
     const out = join(dir, 'STATUS.md')
     const issues = join(dir, 'issues.json')
     writeFileSync(issues, JSON.stringify([issue(11, issueBody(contribution({ app: 'com.kakao.talk', label: '카카오톡' }), false))]))
     const written = run('--issues', issues, '--out', out)
     assert.equal(written.status, 0, written.stderr)
     assert.equal(written.stdout, '')
-    assert.ok(readFileSync(out, 'utf8').includes('| 1건 · #11 |'))
+    assert.ok(readFileSync(out, 'utf8').includes('| 1 · #11 |'))
     assert.equal(run('--publish').status, 2)
     assert.equal(run('--out').status, 2)
+    assert.equal(run('--lang', 'xx').status, 2)
+    assert.equal(run('--write', '--issues', issues).status, 2, 'the kept copies are never made with the issues of one day')
     writeFileSync(issues, '{"not":"a list"}')
     assert.equal(run('--issues', issues).status, 2)
   } finally {

@@ -8,8 +8,8 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { issueBody } from '../../relay/src/contribution.mjs'
-import { page, readRecipes } from '../../tools/status-table/status-table.mjs'
-import { LIST_PATH, STATUS_PATH, accepts, blocksOf, build, htmlOf, siteUrl } from '../build.mjs'
+import { LANGUAGES, fileIn, page, readRecipes } from '../../tools/status-table/status-table.mjs'
+import { LIST_PATH, STATUS_PATH, accepts, blocksOf, build, folderOf, htmlOf, siteUrl } from '../build.mjs'
 
 const ROOT = new URL('../../', import.meta.url)
 const TOOL = fileURLToPath(new URL('../build.mjs', import.meta.url))
@@ -35,9 +35,9 @@ const unescape = (html) => html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').repl
 
 // ── the status page ──
 
-test('the status page of the repository is written whole: every heading, every table and every name', () => {
+for (const language of LANGUAGES) test(`the status page of the repository is written whole (${language}): every heading, every table and every name`, () => {
   const book = readRecipes()
-  const markdown = page(book)
+  const markdown = page(book, undefined, language)
   const blocks = blocksOf(markdown)
   const html = htmlOf(blocks, ISSUES)
   const lines = markdown.split('\n')
@@ -53,8 +53,6 @@ test('the status page of the repository is written whole: every heading, every t
     for (const source of recipe.sources.push ?? []) assert.ok(html.includes(`<code>${source.app}</code>`), source.app)
     for (const source of recipe.sources.sms ?? []) assert.ok(html.includes(`<code>${source.from}</code>`), source.from)
   }
-  // The line that tells people not to edit the file in the repository is not for the page.
-  assert.ok(markdown.startsWith('<!--') && !html.includes('<!--') && !html.includes('Generated'))
   assert.ok(!/[<>]/.test(withoutOwnTags(html)), 'no tag but the ones the page writes')
 })
 
@@ -122,7 +120,7 @@ test('what a stranger wrote stays characters: no tag, no link and no script come
     issue(33, 'by hand'),
     ...TITLES.map((title, i) => issue(100 + i, 'x', [i % 2 ? 'format-wanted' : 'rule-broken'], { title })),
   ]
-  const html = htmlOf(blocksOf(page(book, issues)), ISSUES)
+  const html = LANGUAGES.map((language) => htmlOf(blocksOf(page(book, issues, language)), ISSUES)).join('\n')
   const left = withoutOwnTags(html)
   assert.ok(!/[<>]/.test(left), 'no tag but the ones the page writes: ' + left.match(/.{0,40}[<>].{0,40}/)?.[0])
   assert.ok(!/<a (?!href="https:\/\/example\.test\/issues\/[1-9][0-9]*">)/.test(html), 'every link is one to an issue of the repository')
@@ -133,8 +131,8 @@ test('what a stranger wrote stays characters: no tag, no link and no script come
   assert.ok(codes.includes('</code><script>alert(3)</script>'))
   // The names of the recipe file, with the signs that would have begun markup.
   const text = unescape(left)
-  assert.ok(text.includes('은행 | 거래 <img src=x onerror=alert(1)> · Bank *transactions* & [more](https://example.com) #5'))
-  assert.ok(text.includes('하나<b> · One `x` \\ ~y~ _z_'))
+  assert.ok(text.includes('은행 | 거래 <img src=x onerror=alert(1)>') && text.includes('Bank *transactions* & [more](https://example.com) #5'))
+  assert.ok(text.includes('하나<b>') && text.includes('One `x` \\ ~y~ _z_'))
   assert.ok(text.includes('Shop `x` </td><script>alert(2)</script>'))
 })
 
@@ -225,10 +223,13 @@ test('a file is a recipe list for the site exactly when the app would take it', 
   assert.equal(accepts(Buffer.from(JSON.stringify({ ...wrapping, list: wrapping.list.replace(/^(.)/, '$1\n') }), 'utf8'), keys), null)
 })
 
+/** The pages of the site: two in every language. The ones in English are where they were promised to other sites. */
+const PAGES = ['index.html', 'status/index.html', 'ko/index.html', 'ko/status/index.html']
+
 /** A copy of what the site is made from, with the brand changed by [change] and [files] put under site/static/. */
 function repositoryWith(dir, change, files = {}) {
   const root = join(dir, 'repository')
-  for (const path of ['README.md', 'brands/default/icon/icon.svg', 'site/site.css']) {
+  for (const path of [...LANGUAGES.map((language) => fileIn(language, 'README')), 'brands/default/icon/icon.svg', 'site/site.css']) {
     mkdirSync(dirname(join(root, path)), { recursive: true })
     cpSync(fileURLToPath(new URL(path, ROOT)), join(root, path))
   }
@@ -252,7 +253,7 @@ test('a published list is served byte for byte, and only a list the apps of this
     const out = join(dir, 'out')
     const root = repositoryWith(dir, withKey('a'), { [LIST_PATH]: signedWithA.file, '.DS_Store': 'not served', 'recipes/.hidden/x': 'not served' })
     const written = build({ root, out })
-    assert.deepEqual(written, ['icon.svg', 'index.html', LIST_PATH, 'site.css', STATUS_PATH + 'index.html'].sort())
+    assert.deepEqual(written, [...PAGES, 'icon.svg', LIST_PATH, 'site.css'].sort())
     assert.ok(readFileSync(join(out, LIST_PATH)).equals(Buffer.from(signedWithA.file, 'utf8')))
     assert.ok(!existsSync(join(out, '.DS_Store')) && !existsSync(join(out, 'recipes/.hidden')))
   })
@@ -302,11 +303,24 @@ test('the address of the list is the one promised to apps, and brand.json names 
 /** Where the links and pictures of a page lead: [address, …]. */
 const leadsTo = (html) => [...html.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((m) => m[1])
 
+test('a README without the line that says what this is stops the build', () => {
+  const [title, languages, what, ...rest] = read('README.ko.md').split('\n\n')
+  for (const top of [[title, what, languages], [title, languages, '- a list'], [title, languages], [languages, title, what], [title, languages, what + '\nand a second line']]) {
+    inFolder((dir) => {
+      const root = repositoryWith(dir, () => {})
+      writeFileSync(new URL('README.ko.md', root), [...top, ...rest].join('\n\n'))
+      // (Without its third part, what comes next is a table.)
+      assert.throws(() => build({ root, out: join(dir, 'out') }), /README\.ko\.md is expected to begin with/, top.join(' / '))
+      assert.ok(!existsSync(join(dir, 'out')))
+    })
+  }
+})
+
 test('the site of the repository: its files, its words, and no way out but the links it means', () => {
   inFolder((dir) => {
     const out = join(dir, 'site')
     const written = build({ out, now: new Date('2026-12-24T03:23:45Z') })
-    const expected = ['icon.svg', 'index.html', 'site.css', STATUS_PATH + 'index.html']
+    const expected = [...PAGES, 'icon.svg', 'site.css']
     if (existsSync(new URL('site/static/' + LIST_PATH, ROOT))) expected.push(LIST_PATH)
     assert.deepEqual(written, expected.sort())
     const files = []
@@ -321,24 +335,41 @@ test('the site of the repository: its files, its words, and no way out but the l
     assert.ok(readFileSync(join(out, 'icon.svg')).equals(readFileSync(new URL('brands/default/icon/icon.svg', ROOT))))
     assert.ok(readFileSync(join(out, 'site.css')).equals(readFileSync(new URL('site/site.css', ROOT))))
 
-    const home = readFileSync(join(out, 'index.html'), 'utf8')
-    const status = readFileSync(join(out, STATUS_PATH, 'index.html'), 'utf8')
-    // The first page says what the top of README.md says, in the same words.
-    const [korean, english] = read('README.md').split('\n').slice(2, 4)
-    assert.ok(/[가-힣]/.test(korean) && /^[\x20-\x7e]+$/.test(english), 'README.md: the title, an empty line, a Korean line, an English line')
-    assert.ok(home.includes(`<p>${korean.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>`))
-    assert.ok(home.includes(`<p lang="en">${english}</p>`))
-    assert.ok(home.includes(`<h1>${brand.name.default} · ${brand.name.ko}</h1>`))
-    // The status page is the status tool's page, and says when it was made.
-    assert.ok(status.includes(htmlOf(blocksOf(page(readRecipes())), brand.about.issuesUrl)))
-    assert.ok(status.includes('<p class="made">만든 때 · Made: 2026-12-24 03:23 UTC</p>'))
+    const LETTERS = { en: /^[\x20-\x7e]+$/, ko: /[가-힣]/ }
+    const NAMES = { en: brand.name.default, ko: `${brand.name.default} · ${brand.name.ko}` }
+    const MADE = { en: 'Made', ko: '만든 때' }
+    for (const language of LANGUAGES) {
+      const home = readFileSync(join(out, folderOf(language), 'index.html'), 'utf8')
+      const status = readFileSync(join(out, folderOf(language), STATUS_PATH, 'index.html'), 'utf8')
+      // The first page says what the top of the README of its language says, in the same words.
+      const what = read(fileIn(language, 'README')).split('\n\n')[2]
+      assert.match(what, LETTERS[language])
+      assert.ok(home.includes(`<p>${what}</p>`), language)
+      assert.ok(home.includes(`<h1>${NAMES[language]}</h1>`), language)
+      // The status page is the status tool's page in that language, and says when it was made.
+      assert.ok(status.includes(htmlOf(blocksOf(page(readRecipes(), undefined, language)), brand.about.issuesUrl)), language)
+      assert.ok(status.includes(`<p class="made">${MADE[language]}: 2026-12-24 03:23 UTC</p>`), language)
+    }
 
-    for (const [path, html] of [['index.html', home], [STATUS_PATH + 'index.html', status]]) {
-      assert.ok(html.startsWith('<!doctype html>\n<html lang="ko">\n'), path)
+    /** What leads from a page to the same page in the other languages: for people in the page, for search engines in its head. */
+    const ways = (path) => LANGUAGES.map((language) => [language, folderOf(language) + path.replace(/^ko\//, '').replace(/index\.html$/, '')])
+    for (const path of PAGES) {
+      const html = readFileSync(join(out, path), 'utf8')
+      const language = path.startsWith('ko/') ? 'ko' : 'en'
+      assert.ok(html.startsWith(`<!doctype html>\n<html lang="${language}">\n`), path)
+      // A page in English has no Korean but the name of the language that leads to the Korean one.
+      if (language === 'en') assert.deepEqual(html.match(/[가-힣]+/g), ['한국어'], path)
+      const told = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]])
+      assert.deepEqual(told, [...ways(path), ['x-default', ways(path)[0][1]]].map(([one, folder]) => [one, siteUrl(brand) + folder]), path)
+      const shown = [...html.matchAll(/<a href="([^"]+)" hreflang="([^"]+)" lang="([^"]+)">/g)]
+      assert.deepEqual(shown.map((m) => m[2]), LANGUAGES.filter((one) => one !== language), path)
+      for (const [, address, one] of shown) {
+        assert.equal(join(dirname(path), address, 'index.html'), ways(path).find(([name]) => name === one)[1] + 'index.html', path)
+      }
       // The pages run nothing and load nothing from elsewhere; the browser is told to refuse it, too.
       assert.ok(html.includes(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">`), path)
       assert.ok(!/<script|<iframe|<object|<embed|<form|<style|\sstyle=|\son[a-z]+=|javascript:|@import|url\(/i.test(html), path)
-      for (const address of leadsTo(html)) {
+      for (const address of leadsTo(html.replace(/<link rel="alternate" [^>]*>/g, ''))) {
         if (address === brand.about.sourceUrl) continue
         // Everything else is a file of the site itself, named from where the page is.
         assert.ok(!/^[a-z][a-z0-9+.-]*:|^\/\//i.test(address), `${path}: ${address}`)
@@ -368,15 +399,17 @@ test('with the open issues the status page counts what waits, and a title stays 
     const ran = spawnSync(process.execPath, [TOOL, '--out', out, '--issues', issuesFile], { encoding: 'utf8' })
     assert.equal(ran.status, 0, ran.stderr)
     assert.deepEqual(ran.stdout.trim().split('\n'), build({ out: join(dir, 'again'), issues }))
-    const status = readFileSync(join(out, STATUS_PATH, 'index.html'), 'utf8')
-    const main = status.slice(status.indexOf('<main>\n') + 7, status.indexOf('\n<p class="made">'))
-    assert.equal(main, htmlOf(blocksOf(page(readRecipes(), issues)), brand.about.issuesUrl))
-    assert.ok(main.includes('<h2>기다리는 기부 · Contributions waiting</h2>'))
-    assert.ok(main.includes(`<a href="${brand.about.issuesUrl}/40">#40</a>`))
-    assert.ok(main.includes('<code>&quot;&gt;&lt;script src=https://example.com/x.js&gt;&lt;/script&gt;</code>'))
-    assert.ok(main.includes('<code>&lt;/code&gt;&lt;script&gt;alert(1)&lt;/script&gt;</code>'))
-    assert.ok(!/<script/i.test(status))
-    assert.ok(!/[<>]/.test(withoutOwnTags(main)))
+    for (const [language, heading] of [['en', 'Contributions waiting'], ['ko', '기다리는 기부']]) {
+      const status = readFileSync(join(out, folderOf(language), STATUS_PATH, 'index.html'), 'utf8')
+      const main = status.slice(status.indexOf('<main>\n') + 7, status.indexOf('\n<p class="made">'))
+      assert.equal(main, htmlOf(blocksOf(page(readRecipes(), issues, language)), brand.about.issuesUrl))
+      assert.ok(main.includes(`<h2>${heading}</h2>`))
+      assert.ok(main.includes(`<a href="${brand.about.issuesUrl}/40">#40</a>`))
+      assert.ok(main.includes('<code>&quot;&gt;&lt;script src=https://example.com/x.js&gt;&lt;/script&gt;</code>'))
+      assert.ok(main.includes('<code>&lt;/code&gt;&lt;script&gt;alert(1)&lt;/script&gt;</code>'))
+      assert.ok(!/<script/i.test(status))
+      assert.ok(!/[<>]/.test(withoutOwnTags(main)))
+    }
   })
 })
 

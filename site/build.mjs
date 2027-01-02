@@ -8,8 +8,9 @@
 //   gh issue list --state open --limit 1000 --json number,title,body,labels
 //
 // What the site serves, below its address (README.md of this folder):
-//   index.html             the name of the project and the two lines that say what it is (the top of /README.md)
+//   index.html             the name of the project and the sentence that says what it is (the top of /README.md)
 //   status/index.html      the status table (tools/status-table), written as a web page
+//   ko/…                   the same two pages in Korean, and so on for every other language the status tool knows
 //   recipes/v1/list.json   the signed recipe list the apps download (contracts/list.md §3), once one is published
 //
 // The pages run no script and load nothing from another site: no font, no picture, no counter. Opening them tells
@@ -19,7 +20,7 @@ import { createPublicKey, verify } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { page as statusPage, readRecipes } from '../tools/status-table/status-table.mjs'
+import { LANGUAGES, fileIn, languageName, page as statusPage, readRecipes } from '../tools/status-table/status-table.mjs'
 
 const ROOT = new URL('../', import.meta.url)
 
@@ -30,8 +31,17 @@ const ROOT = new URL('../', import.meta.url)
  */
 export const LIST_PATH = 'recipes/v1/list.json'
 
-/** Where the status table is. */
+/** Where the status table is, below the first page of its language. */
 export const STATUS_PATH = 'status/'
+
+/**
+ * Where the pages in [language] are: those in the main language at the top of the site, and those in another one in a
+ * folder of its own. Links from elsewhere lead to these addresses, so a language that has pages keeps its folder.
+ */
+export const folderOf = (language) => (language === LANGUAGES[0] ? '' : `${language}/`)
+
+/** The words of the pages that come neither from README.md nor from the status tool. */
+const WORDS = { en: { made: 'Made' }, ko: { made: '만든 때' } }
 
 /** The files of site/static/ the site may serve as they are. A file that is not named here stops the build. */
 const SERVED = new Set([LIST_PATH])
@@ -142,8 +152,6 @@ export function blocksOf(markdown) {
   const lines = String(markdown).split('\n')
   const blocks = []
   let i = 0
-  // The first line tells whoever opens the file in the repository not to edit it by hand. It is not for this page.
-  if (/^<!-- [^<>]* -->$/.test(lines[0] ?? '')) i = 1
   while (i < lines.length) {
     const line = lines[i]
     if (line === '') {
@@ -320,34 +328,50 @@ function served(root, brand) {
 
 // ── the pages ──
 
-/** The two lines under the title of README.md that say what this is: Korean, then English. */
-function intro(readme) {
-  const lines = readme.split('\n')
-  let i = lines.findIndex((line) => line.startsWith('# ')) + 1
-  while (i > 0 && lines[i] === '') i++
-  const found = []
-  while (i > 0 && i < lines.length && lines[i] !== '') found.push(lines[i++])
-  if (found.length !== 2) throw new Error('README.md is expected to begin with its title and then two lines that say what this is: Korean, then English')
-  return found.map((line) => read(line))
+/**
+ * The sentence of a README that says what this is. It stands alone in a line, under the title and the line that leads
+ * to the other languages.
+ */
+function intro(readme, file) {
+  const [title, languages, what] = readme.split(/\n{2,}/)
+  if (!/^# \S[^\n]*$/.test(title) || !/^[^\n]*\*\*[^\n]+\*\*[^\n]*$/.test(languages ?? '') || !languages.includes('](') || !/^\p{L}[^\n]*$/u.test(what ?? '')) {
+    throw new Error(`${file} is expected to begin with its title, the line of its languages, and a line that says what this is`)
+  }
+  return read(what)
 }
 
-/** A whole page. [up] leads from the page to the top of the site: '' or '../'. */
-function shell({ title, description, up, name, statusName, sourceUrl, main }) {
+/** The way from one page to another. A page is named by the folder it is in: '', 'status/', 'ko/', 'ko/status/'. */
+const way = (from, to) => '../'.repeat(from.split('/').length - 1) + to || './'
+
+/**
+ * A whole page.
+ *
+ * @param at the folder the page is in
+ * @param language the language it is in
+ * @param inLanguage gives the folder the same page is in, in another language
+ * @param site what every page of this language shares: its name and what its links are called
+ */
+function shell({ at, language, inLanguage, title, description, site, main }) {
+  const others = LANGUAGES.filter((other) => other !== language)
   return `<!doctype html>
-<html lang="ko">
+<html lang="${language}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(description)}">
-<link rel="icon" href="${up}icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="${up}site.css">
+${LANGUAGES.map((one) => `<link rel="alternate" hreflang="${one}" href="${escape(site.url + inLanguage(one))}">`).join('\n')}
+<link rel="alternate" hreflang="x-default" href="${escape(site.url + inLanguage(LANGUAGES[0]))}">
+<link rel="icon" href="${way(at, 'icon.svg')}" type="image/svg+xml">
+<link rel="stylesheet" href="${way(at, 'site.css')}">
 </head>
 <body>
 <header>
-<a class="brand" href="${up === '' ? './' : up}"><img src="${up}icon.svg" alt="" width="28" height="28">${escape(name)}</a>
-<nav><a href="${up}${STATUS_PATH}">${escape(statusName)}</a> <a href="${escape(sourceUrl)}">GitHub</a></nav>
+<a class="brand" href="${way(at, folderOf(language))}"><img src="${way(at, 'icon.svg')}" alt="" width="28" height="28">${escape(site.name)}</a>
+<nav><a href="${way(at, folderOf(language) + STATUS_PATH)}">${escape(site.statusName)}</a> <a href="${escape(site.sourceUrl)}">GitHub</a>${others
+    .map((other) => ` <a href="${way(at, inLanguage(other))}" hreflang="${other}" lang="${other}">${escape(languageName(other))}</a>`)
+    .join('')}</nav>
 </header>
 <main>
 ${main}
@@ -368,45 +392,56 @@ ${main}
  */
 export function build({ root = ROOT, out, issues, now = new Date() }) {
   const brand = JSON.parse(readFileSync(new URL('brands/default/brand.json', root), 'utf8'))
-  siteUrl(brand)
-  const name = brand.name.default === brand.name.ko ? brand.name.default : `${brand.name.default} · ${brand.name.ko}`
+  const url = siteUrl(brand)
   const sourceUrl = brand.about.sourceUrl
   const issuesUrl = /^https:\/\/[^\s"<>]+$/.test(brand.about.issuesUrl ?? '') ? brand.about.issuesUrl : null
-
-  const status = blocksOf(statusPage(readRecipes(root), issues))
-  if (status.length < 2 || status[0].heading !== 1 || !('lines' in status[1])) throw new Error('the status page is expected to begin with its title and what it shows')
-  const statusName = wordsOf(status[0].pieces)
-  const lead = status[1]
-  const [korean, english] = intro(readFileSync(new URL('README.md', root), 'utf8'))
   const made = now.toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
-  const page = { name, statusName, sourceUrl }
+  const book = readRecipes(root)
 
   const files = new Map()
-  files.set(
-    'index.html',
-    shell({
-      ...page,
-      title: name,
-      description: `${wordsOf(korean)} ${wordsOf(english)}`,
-      up: '',
-      main: [
-        `<h1>${escape(name)}</h1>`,
-        `<p>${piecesHtml(korean, null)}</p>`,
-        `<p lang="en">${piecesHtml(english, null)}</p>`,
-        `<p class="next"><a href="${STATUS_PATH}">${escape(statusName)}</a><br>\n${lead.lines.map((pieces) => piecesHtml(pieces, null)).join('<br>\n')}</p>`,
-      ].join('\n'),
-    }),
-  )
-  files.set(
-    STATUS_PATH + 'index.html',
-    shell({
-      ...page,
-      title: `${statusName} — ${name}`,
-      description: lead.lines.map(wordsOf).join(' '),
-      up: '../',
-      main: htmlOf(status, issuesUrl) + `\n<p class="made">만든 때 · Made: ${escape(made)}</p>`,
-    }),
-  )
+  for (const language of LANGUAGES) {
+    const words = WORDS[language]
+    if (words === undefined) throw new Error(`site/build.mjs has no words in "${language}": add them to WORDS`)
+    const status = blocksOf(statusPage(book, issues, language))
+    if (status.length < 2 || status[0].heading !== 1 || !('lines' in status[1])) throw new Error('the status page is expected to begin with its title and what it shows')
+    const lead = status[1].lines
+    const readme = fileIn(language, 'README')
+    const what = intro(readFileSync(new URL(readme, root), 'utf8'), readme)
+    // The name of the project as it is everywhere, and after it the one it has in this language, when that is another one.
+    const own = brand.name[language]
+    const name = own === undefined || own === brand.name.default ? brand.name.default : `${brand.name.default} · ${own}`
+    const site = { url, name, statusName: wordsOf(status[0].pieces), sourceUrl }
+
+    const home = folderOf(language)
+    files.set(
+      home + 'index.html',
+      shell({
+        at: home,
+        language,
+        inLanguage: folderOf,
+        site,
+        title: name,
+        description: wordsOf(what),
+        main: [
+          `<h1>${escape(name)}</h1>`,
+          `<p>${piecesHtml(what, null)}</p>`,
+          `<p class="next"><a href="${STATUS_PATH}">${escape(site.statusName)}</a><br>\n${lead.map((pieces) => piecesHtml(pieces, null)).join('<br>\n')}</p>`,
+        ].join('\n'),
+      }),
+    )
+    files.set(
+      home + STATUS_PATH + 'index.html',
+      shell({
+        at: home + STATUS_PATH,
+        language,
+        inLanguage: (other) => folderOf(other) + STATUS_PATH,
+        site,
+        title: `${site.statusName} — ${name}`,
+        description: lead.map(wordsOf).join(' '),
+        main: htmlOf(status, issuesUrl) + `\n<p class="made">${escape(words.made)}: ${escape(made)}</p>`,
+      }),
+    )
+  }
   files.set('site.css', readFileSync(new URL('site/site.css', root)))
   files.set('icon.svg', readFileSync(new URL('brands/default/icon/icon.svg', root)))
   for (const [path, bytes] of served(root, brand)) {
