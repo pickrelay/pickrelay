@@ -441,6 +441,10 @@
               "$ref": "#/$defs/time"
             }
           ]
+        },
+        "from": {
+          "description": "For a text: its sender as it was posted. Then app holds the same, for a version of the app that does not know this field. Left out for a notification.",
+          "$ref": "#/$defs/name"
         }
       }
     },

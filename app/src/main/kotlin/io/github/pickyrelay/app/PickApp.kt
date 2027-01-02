@@ -11,6 +11,7 @@ import io.github.pickyrelay.ui.screens.ConnectionsScreen
 import io.github.pickyrelay.ui.screens.DestinationScreen
 import io.github.pickyrelay.ui.screens.DonateScreen
 import io.github.pickyrelay.ui.screens.ExportScreen
+import io.github.pickyrelay.ui.screens.GiveTextScreen
 import io.github.pickyrelay.ui.screens.HomeScreen
 import io.github.pickyrelay.ui.screens.ImportScreen
 import io.github.pickyrelay.ui.screens.KeepScreen
@@ -66,14 +67,15 @@ fun Screen(route: Route) {
         Route.Ready -> ReadyScreen()
         is Route.Home -> HomeScreen(state = route.state, recipes = route.recipes)
         Route.Pick -> PickScreen()
-        // Where no texts are read, nothing leads to the two screens about senders, and should one be asked for
+        // Where no texts are read, nothing leads to the screens about senders and their texts, and should one be asked for
         // anyway (a pile of screens restored from an edition that reads them), home is shown instead.
         is Route.Numbers -> if (Edition.readsTexts) NumbersScreen(ask = route.ask) else HomeScreen()
         is Route.NumberDetail -> if (Edition.readsTexts) NumberDetailScreen(sender = route.sender) else HomeScreen()
         is Route.Keep -> KeepScreen(empty = route.empty)
         is Route.AppDetail -> AppDetailScreen(app = route.app)
         Route.Log -> LogScreen()
-        is Route.Donate -> DonateScreen(app = route.app)
+        is Route.GiveText -> if (Edition.readsTexts) GiveTextScreen(sender = route.sender) else HomeScreen()
+        is Route.Donate -> if (route.sender == null || Edition.readsTexts) DonateScreen(app = route.app, sender = route.sender) else HomeScreen()
         Route.MyDonations -> MyDonationsScreen()
         Route.RecipeUpdate -> RecipeUpdateScreen()
         is Route.MyRecipes -> MyRecipesScreen(view = route.view, recipe = route.recipe)

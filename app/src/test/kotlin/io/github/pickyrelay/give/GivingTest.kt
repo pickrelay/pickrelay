@@ -116,4 +116,62 @@ class GivingTest {
         assertEquals("de", Giving.language("12:30", Locale.GERMANY))
         assertEquals("und", Giving.language("12:30", Locale.ROOT))
     }
+
+    // ── a pasted text ──
+
+    /** The number of NH, which the bank recipe names. */
+    private val nh = "15882100"
+    private val deposit = "[Web발신]\n농협 입금150,000원\n12/03 09:12 351-****-5678-90 김철수 잔액1,204,500원"
+    private val day = java.time.Instant.parse("2026-12-03T00:12:41Z").toEpochMilli()
+
+    private fun ofText(pasted: String, sender: String = nh, phone: String? = "KR", book: Book? = this.book) =
+        Giving.ofText(book, sender, "농협은행", pasted, phone, day, Locale.KOREA, java.util.Random(7))
+
+    @Test
+    fun aSenderIsPostedAsARecipeWritesItOrAsItsDigits() {
+        assertEquals(nh, Giving.sender(book, "1588-2100", "KR"))
+        assertEquals(nh, Giving.sender(book, "+82 1588-2100", "US"))
+        // No recipe names these: a business number of Korea on a phone of Korea, a short number, a name.
+        assertEquals("16007777", Giving.sender(book, "1600-7777", "KR"))
+        assertEquals("16007777", Giving.sender(null, "1600-7777", "KR"))
+        assertEquals("32665", Giving.sender(book, "32665", "US"))
+        assertEquals("EXAMPLEBANK", Giving.sender(book, "EXAMPLEBANK", "GB"))
+    }
+
+    @Test
+    fun aNumberThatMayBeAPersonsIsNotTaken() {
+        for (number in listOf("010-1234-5678", "01012345678", "+82 10-1234-5678", "02-123-4567", "202 555 0100", "+1 202 555 0100", "")) {
+            assertNull(number, Giving.sender(book, number, "KR"))
+        }
+        // Eight digits are a business number in Korea only; abroad it may be anyone's. Nor is it known where the
+        // country code of a number ends that came the international way and that no recipe names.
+        assertNull(Giving.sender(book, "1600-7777", "US"))
+        assertNull(Giving.sender(book, "+82 1600-7777", "KR"))
+        assertEquals(GiveNo.PERSON, (ofText(deposit, sender = "010-1234-5678") as Giving.TextOffer.Refused).why)
+    }
+
+    @Test
+    fun aPastedTextIsMaskedAndMakesAContributionOfAText() {
+        val made = (ofText(deposit, sender = "1588-2100") as Giving.TextOffer.Ready).preview
+        assertNull(made.app)
+        assertEquals(nh, made.from)
+        assertEquals(emptyList<Masking.Word>(), made.head)
+        assertNull("nothing on this phone is remembered as its source", made.source)
+        val name = made.body.single { it.text == "김철수" }
+        assertTrue("the name in it starts hidden", name.hidden && !name.locked)
+        // What is posted without a further press.
+        val draft = made.draft({ made.head[it].hidden }, { made.body[it].hidden })
+        assertEquals(nh, draft.from)
+        assertNull(draft.app)
+        assertNull(draft.title)
+        assertEquals("KR" to "ko", draft.country to draft.language)
+        assertTrue(draft.text, draft.text.startsWith("[Web발신]\n농협 입금") && "○○○" in draft.text)
+        for (real in listOf("150,000", "12/03", "5678-90", "김철수", "1,204,500")) assertFalse("$real is still there", real in draft.text)
+    }
+
+    @Test
+    fun aPastedCodeOrNothingIsNotTaken() {
+        assertEquals(GiveNo.CODE, (ofText("농협 인증번호 [482913] 3분 안에 입력해 주세요") as Giving.TextOffer.Refused).why)
+        assertEquals(Giving.TextOffer.Empty, ofText(" \n "))
+    }
 }

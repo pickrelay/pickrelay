@@ -816,7 +816,7 @@ class LiveScreensTest {
         val routes = listOf(
             Route.Main(), Route.Recipe(), Route.Destination(), Route.Destination(DestinationStart.Plain, edit = true), Route.Permission,
             Route.Ready, Route.Home(), Route.Pick, Route.Numbers(), Route.Numbers(ask = true), Route.NumberDetail(), Route.NumberDetail("15882100"), Route.Keep(),
-            Route.Keep(empty = true), Route.AppDetail(), Route.Log, Route.Donate(), Route.MyDonations, Route.RecipeUpdate, Route.MyRecipes(),
+            Route.Keep(empty = true), Route.AppDetail(), Route.Log, Route.Donate(), Route.Donate(sender = "15882100"), Route.GiveText(), Route.GiveText("15882100"), Route.MyDonations, Route.RecipeUpdate, Route.MyRecipes(),
             Route.Settings, Route.Connections, Route.Export, Route.Import, Route.About, Route.Privacy, Route.License(0),
         )
         var route by mutableStateOf(routes.first())

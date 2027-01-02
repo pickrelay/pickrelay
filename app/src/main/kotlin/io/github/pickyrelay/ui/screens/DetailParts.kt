@@ -32,7 +32,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.pickyrelay.R
+import io.github.pickyrelay.give.GiveNo
 import io.github.pickyrelay.ui.kit.HalfButton
+import io.github.pickyrelay.ui.kit.NavRow
 import io.github.pickyrelay.ui.kit.PickScaffold
 import io.github.pickyrelay.ui.kit.PickSwitch
 import io.github.pickyrelay.ui.kit.PrimaryButton
@@ -369,5 +371,36 @@ private fun DetailChoiceBar(words: DetailChoiceWords, past: Int, state: DetailCh
         }
         Txt(said, style = style, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         PrimaryButton(text = t(R.string.one_done), onClick = onDone)
+    }
+}
+
+/** The line at the end of an app (9) or a sender (14) that leads to contributing its format. */
+@Composable
+internal fun DetailGive(label: String, onClick: () -> Unit) {
+    NavRow(
+        label = label,
+        onClick = onClick,
+        modifier = Modifier.padding(top = 8.dp),
+        minHeight = 52.dp,
+        labelStyle = ts(16, 600),
+        labelColor = Pick.colors.ink,
+        divider = false,
+    )
+}
+
+/** What stands in its place when the format cannot be contributed: why not. */
+@Composable
+internal fun DetailGiveRefused(why: GiveNo) {
+    Column(
+        modifier = Modifier.padding(top = 8.dp).padding(vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        val words = when (why) {
+            GiveNo.CHAT -> R.string.give_no_chat
+            GiveNo.CODE -> R.string.give_no_code
+            GiveNo.PERSON -> R.string.give_no_person
+        }
+        Txt(t(words), style = ts(16, 600))
+        Txt(t(R.string.give_no_why), style = Type.note, color = Pick.colors.sub)
     }
 }

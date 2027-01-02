@@ -56,7 +56,7 @@ A part that isn't in the file **changes nothing** on the phone that reads it (§
 | `onlyKinds` | For a sender, the kinds chosen under "Send only these texts": `in` (money in), `out` (money out), `code` (one-time codes), `other` (other texts) and `word:` with a word after it (a word the recipe looks for in that sender's texts that means neither money in nor money out). Only texts of these kinds go out. A sender without a single kind isn't written: a sender that sends nothing is a sender that wasn't chosen |
 | `destination` | Where to send. `url` is the address as it was entered, `signed` says whether requests are signed with a key, and `headers` has the **names** of the headers that are sent along |
 | `secrets` | What is secret about it: `key` (the secret key, `null` if requests aren't signed) and `headers` (the value for each header name) |
-| `contributions` | The formats the user contributed, newest first. Each comes with the secret (`secret`) that is needed to ask for its removal ([contribution.md](contribution.md) §6) |
+| `contributions` | The formats the user contributed, newest first. Each comes with the secret (`secret`) that is needed to ask for its removal ([contribution.md](contribution.md) §6). A contributed text has its sender in `from`, and the same value in `app`, so that an earlier version that doesn't know `from` can still read the file (added 2027-01-02) |
 | `saved` | What isn't a setting: `notifications` (saved app notifications) and `history`, both oldest first |
 
 One recipe (`recipes[]`):

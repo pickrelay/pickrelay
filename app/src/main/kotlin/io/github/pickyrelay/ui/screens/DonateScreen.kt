@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -97,6 +98,10 @@ private const val DonateLanguage = "ko"
 private const val DonateHead = "CJ대한통운"
 private val DonateSampleWords = listOf("홍길동", "고객님의", "상품이", "오늘", "17~19시에", "도착할", "예정입니다.", "운송장 5820-1174-3096")
 
+/** The words of a text that was pasted instead: a deposit, its digits replaced and the name in it hidden. */
+private val DonateTextSampleWords = listOf("농협", "입금58,214원", "03/27", "08:51", "614-****-7302-58", "홍길동", "잔액901,337원")
+private const val DonateTextSampleName = 5
+
 /** The code GitHub gives for "post with my GitHub name", and how long it can be used. */
 private const val DonateCode = "WDJB-MJHT"
 private const val DonateCodeMinutes = 15
@@ -117,35 +122,37 @@ private enum class DonateStep { Ready, Code, Sent }
 private class DonateWord(val text: String, val hidden: Boolean, val locked: Boolean = false, val newLine: Boolean = false, val onFlip: () -> Unit)
 
 /**
- * Screen 13 — "This is what goes public". Before the format of a notification is contributed, the person
- * sees exactly what will be posted (app, country, title, text) and can hide more words by pressing them.
+ * Screen 13 — "This is what goes public". Before the format of a notification or a text is contributed, the person
+ * sees exactly what will be posted (app or sender, country, title, text) and can hide more words by pressing them.
  * It is posted without a name, or with their GitHub name after they entered a code on GitHub.
  *
  * @param app in the real app: the package name of the app whose notification is contributed
+ * @param sender for a text that was pasted (52): its sender, as the phone wrote it
  */
 @Composable
-fun DonateScreen(app: String? = null) {
+fun DonateScreen(app: String? = null, sender: String? = null) {
     val live = LocalWorld.current.live
     if (live != null) {
-        DonateLive(live, app)
+        if (sender != null) DonateTextLive(live, sender) else DonateLive(live, app)
         return
     }
     val nav = LocalNav.current
     val locale = currentLocale
     var step by rememberSaveable { mutableStateOf(DonateStep.Ready) }
     var headHidden by rememberSaveable { mutableStateOf(false) }
+    val words = if (sender != null) DonateTextSampleWords else DonateSampleWords
     // One bit per word of the text. The name was hidden before the screen opened.
-    var hiddenWords by rememberSaveable { mutableIntStateOf(1) }
+    var hiddenWords by rememberSaveable { mutableIntStateOf(if (sender != null) 1 shl DonateTextSampleName else 1) }
     val sent = step == DonateStep.Sent
 
     DonateFrame(
         sent = sent,
         editable = !sent,
-        appName = DonateAppName,
-        pkg = DonatePackage,
+        name = sender ?: DonateAppName,
+        pkg = if (sender != null) null else DonatePackage,
         place = donatePlace(DonateCountry, DonateLanguage, locale),
-        head = listOf(DonateWord(DonateHead, headHidden) { headHidden = !headHidden }),
-        body = DonateSampleWords.mapIndexed { index, word ->
+        head = if (sender != null) emptyList() else listOf(DonateWord(DonateHead, headHidden) { headHidden = !headHidden }),
+        body = words.mapIndexed { index, word ->
             val bit = 1 shl index
             DonateWord(word, (hiddenWords and bit) != 0) { hiddenWords = hiddenWords xor bit }
         },
@@ -160,7 +167,7 @@ fun DonateScreen(app: String? = null) {
             DonateStep.Code -> DonateCodeBar(DonateCode, DonateCodeMinutes, onOpen = { step = DonateStep.Sent }, onCancel = { step = DonateStep.Ready })
             DonateStep.Sent -> {
                 PrimaryButton(text = t(R.string.give_see), onClick = { nav.go(Route.MyDonations) })
-                TextButton(text = t(R.string.common_done), onClick = { nav.backTo(Route.AppDetail()) })
+                TextButton(text = t(R.string.common_done), onClick = { nav.backTo(if (sender != null) Route.NumberDetail() else Route.AppDetail()) })
             }
         }
     }
@@ -182,8 +189,10 @@ private const val DonateLook = 200
 /**
  * The preview with what the person hid so far. It lives in the app's memory ([Live.memory]) while the screen may
  * come back: the phone was turned, or the person went to the browser to approve the code.
+ *
+ * @param of what it was made for: the package name of an app, or the sender of a text as the phone wrote it
  */
-private class DonateHeld(val preview: Giving.Preview) {
+private class DonateHeld(val of: String, val preview: Giving.Preview) {
     val headHidden = mutableStateListOf<Boolean>().apply { addAll(preview.head.map { it.hidden }) }
     val bodyHidden = mutableStateListOf<Boolean>().apply { addAll(preview.body.map { it.hidden }) }
 
@@ -224,12 +233,19 @@ internal fun Live.giveOffer(app: String): Giving.Offer? {
 }
 
 /**
- * Leaves what an earlier visit to the preview left behind, before a new one starts from the list of an app: a
- * result that was shown, or a code that waits for nobody any more.
+ * Leaves what an earlier visit to the preview left behind, before a new one starts from the list of an app or a
+ * sender: a result that was shown, a code that waits for nobody any more, or a text that was pasted.
  */
 internal fun Live.startGiving() {
     giver.reset()
     memory.remove(DonateMemory)
+    forgetPastedText()
+}
+
+/** Puts the preview of a pasted text from [sender] where screen 13 finds it, in place of an earlier one. */
+internal fun Live.giveText(sender: String, preview: Giving.Preview) {
+    giver.reset()
+    memory[DonateMemory] = DonateHeld(sender, preview)
 }
 
 /**
@@ -243,11 +259,10 @@ private fun DonateLive(live: Live, app: String?) {
     val context = LocalContext.current
     val locale = currentLocale
     val nameOf = live.appNamer()
-    val state by live.giver.state.collectAsState()
     val leave = { if (!nav.back()) nav.restart(Route.Keep()) }
     // Made once, then kept: a new notification that comes while the person reads must not change what they look at.
     val held by produceState(live.memory[DonateMemory] as? DonateHeld, live, app) {
-        if (app == null || value?.preview?.app == app) return@produceState
+        if (app == null || value?.of == app) return@produceState
         val made = withContext(Dispatchers.IO) {
             try {
                 val relay = live.relay
@@ -266,16 +281,49 @@ private fun DonateLive(live: Live, app: String?) {
             // Nothing of this app can be contributed (any more): there is nothing to show.
             leave()
         } else {
-            value = DonateHeld(made).also { live.memory[DonateMemory] = it }
+            value = DonateHeld(app, made).also { live.memory[DonateMemory] = it }
         }
     }
     val now = held
-    if (app == null || now == null || now.preview.app != app) {
+    if (app == null || now == null || now.of != app) {
         // Nothing in the real app leads here without an app; and the moment before the notification was read.
         if (app == null) LaunchedEffect(Unit) { leave() }
         PickScaffold(topBar = { TopBar(onBack = leave, backLabel = t(R.string.common_back)) }) {}
         return
     }
+    DonateHeldView(live, now, onBack = leave, onDone = leave)
+}
+
+/**
+ * Screen 13 in the real app for a text the person pasted on the screen before (52), which made the preview. When it is
+ * gone (Android ended the app meanwhile) there is nothing to show, and that screen asks for the text again.
+ */
+@Composable
+private fun DonateTextLive(live: Live, sender: String) {
+    val nav = LocalNav.current
+    val state by live.giver.state.collectAsState()
+    val held = remember(live, sender) { (live.memory[DonateMemory] as? DonateHeld)?.takeIf { it.of == sender } }
+    val back = { if (!nav.back()) nav.restart(Route.Numbers()) }
+    if (held == null) {
+        LaunchedEffect(Unit) { back() }
+        PickScaffold(topBar = { TopBar(onBack = { back() }, backLabel = t(R.string.common_back)) }) {}
+        return
+    }
+    // Once it is posted there is nothing to go on with on the screen before: every way out leads to the sender.
+    val sent = state is GiveState.Sent
+    val done = { nav.backTo(Route.NumberDetail(sender)) }
+    if (sent) LaunchedEffect(Unit) { live.forgetPastedText() }
+    BackHandler(enabled = sent) { done() }
+    DonateHeldView(live, held, onBack = { if (sent) done() else back() }, onDone = done)
+}
+
+/** The preview of the real app, of a notification or a text, with what its buttons do. */
+@Composable
+private fun DonateHeldView(live: Live, now: DonateHeld, onBack: () -> Unit, onDone: () -> Unit) {
+    val nav = LocalNav.current
+    val context = LocalContext.current
+    val locale = currentLocale
+    val state by live.giver.state.collectAsState()
     val preview = now.preview
     val editable = state == GiveState.Idle || state is GiveState.Failed
     val named = remember(live) { live.relay.givePlace.takesNamed }
@@ -286,12 +334,12 @@ private fun DonateLive(live: Live, app: String?) {
     DonateFrame(
         sent = state is GiveState.Sent,
         editable = editable,
-        appName = preview.label,
+        name = preview.from?.let { senderShown(it, locale.country) } ?: preview.label,
         pkg = preview.app,
         place = donatePlace(preview.country, preview.language, locale),
         head = words(preview.head, now.headHidden),
         body = words(preview.body, now.bodyHidden),
-        onBack = leave,
+        onBack = onBack,
     ) {
         when (val s = state) {
             GiveState.Idle, is GiveState.Failed -> {
@@ -328,7 +376,7 @@ private fun DonateLive(live: Live, app: String?) {
             )
             is GiveState.Sent -> {
                 PrimaryButton(text = t(R.string.give_see), onClick = { nav.go(Route.MyDonations) })
-                TextButton(text = t(R.string.common_done), onClick = leave)
+                TextButton(text = t(R.string.common_done), onClick = onDone)
             }
         }
     }
@@ -374,14 +422,16 @@ private fun ColumnScope.DonateCodeBar(code: String, minutes: Int, onOpen: () -> 
  *
  * @param sent it was posted: the title says so, and what is no longer needed is gone
  * @param editable words can still be hidden and shown
+ * @param name the app's name; for a text its sender
+ * @param pkg the package name of the app; null for a text
  * @param head the words of the title; empty when the notification has none, and then the row is left out
  */
 @Composable
 private fun DonateFrame(
     sent: Boolean,
     editable: Boolean,
-    appName: String,
-    pkg: String,
+    name: String,
+    pkg: String?,
     place: String,
     head: List<DonateWord>,
     body: List<DonateWord>,
@@ -407,7 +457,7 @@ private fun DonateFrame(
         }
         ToneBox(tone = BoxTone.Blue, corner = 18.dp, padding = PaddingValues(18.dp)) {
             BoxWithConstraints {
-                val names = listOf(t(R.string.give_app), t(R.string.give_country), t(R.string.give_head), t(R.string.give_body))
+                val names = listOf(t(if (pkg == null) R.string.give_sender else R.string.give_app), t(R.string.give_country), t(R.string.give_head), t(R.string.give_body))
                 // The longest word must fit on one line next to the names (a word keeps 10 at each side);
                 // when it cannot, every name goes above its value and the words get the whole width.
                 val stacked = mustStack(
@@ -422,8 +472,8 @@ private fun DonateFrame(
                 DonateGrid(rowGap = 10.dp, columnGap = DonateColumnGap, stacked = stacked) {
                     DonateLabel(names[0])
                     Column {
-                        Txt(appName, style = DonateValueStyle)
-                        Txt(pkg, style = Type.note, color = Pick.colors.blueSub)
+                        Txt(name, style = DonateValueStyle)
+                        if (pkg != null) Txt(pkg, style = Type.note, color = Pick.colors.blueSub)
                     }
                     DonateLabel(names[1])
                     Txt(place, style = DonateValueStyle)

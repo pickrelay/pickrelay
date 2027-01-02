@@ -371,7 +371,7 @@ class MoveScreensTest {
         sees(word(R.string.common_secret_key))
         sees(word(R.string.key_state).replace("{key}", "c4Zs"))
         sees(word(R.string.settings_mine))
-        sees(word(R.string.common_count).replace("{n}", "1"))
+        sees(word(R.string.common_count).replace("{n}", "2"))
         sees(word(R.string.export_saved))
         sees(word(R.string.common_count).replace("{n}", if (Edition.readsTexts) "4" else "2"))
         sees(word(R.string.import_warn))
@@ -390,7 +390,7 @@ class MoveScreensTest {
         assertEquals(if (Edition.readsTexts) setOf("15885000") else emptySet(), now.texts.picked)
         assertEquals(if (Edition.readsTexts) Mode.PICKED else Mode.OFF, now.texts.mode)
         assertEquals(mapOf(KAKAO to setOf("가족")), now.onlyTitles)
-        assertEquals(1, compose.await { relay.given.read() }.items.size)
+        assertEquals(2, compose.await { relay.given.read() }.items.size)
         assertEquals(1, relay.db.keptCount())
         // The key does not stay in memory once it is stored.
         assertNull(world.live?.memory?.values?.filterIsInstance<androidx.compose.runtime.State<*>>()?.firstNotNullOfOrNull { it.value })

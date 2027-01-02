@@ -56,7 +56,7 @@
 | `onlyKinds` | 번호마다 '이런 문자만 보내기'로 고른 종류 — `in`(입금) · `out`(출금) · `code`(인증번호) · `other`(그 밖의 문자) · `word:낱말`(레시피가 그 번호의 문자에서 찾는 낱말 가운데 입금 · 출금이 아닌 것). 적힌 종류의 문자만 나간다. 종류가 하나도 없는 번호는 적지 않는다 — 아무것도 보내지 않는 번호는 고르지 않은 번호다 |
 | `destination` | 보낼 곳. `url`은 넣은 그대로 · `signed`는 서명 열쇠를 쓰는지 · `headers`는 함께 보내는 헤더의 **이름** |
 | `secrets` | 보낼 곳의 비밀 — `key`(서명 열쇠. 서명하지 않으면 `null`) · `headers`(헤더 이름마다 값) |
-| `contributions` | 내가 기부한 모양의 목록. 새것부터. 지워 달라고 할 때 쓰는 열쇠(`secret`)가 함께 들어 있다([contribution.ko.md](contribution.ko.md) §6) |
+| `contributions` | 내가 기부한 모양의 목록. 새것부터. 지워 달라고 할 때 쓰는 열쇠(`secret`)가 함께 들어 있다([contribution.ko.md](contribution.ko.md) §6). 문자를 기부한 것에는 보낸 번호 `from`이 있고, `app`에도 같은 값을 적는다 — `from`을 모르는 앞선 판도 파일을 읽게(2027-01-02에 더한 칸) |
 | `saved` | 설정이 아닌 것 — `notifications`(모은 앱 알림)와 `history`(보낸 기록). 오래된 것부터 |
 
 레시피 한 줄(`recipes[]`):

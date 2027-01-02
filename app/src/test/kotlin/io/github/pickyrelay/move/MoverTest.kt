@@ -80,6 +80,11 @@ class MoverTest {
         issue = 128, at = at(8, 40), app = "com.nonghyup.nhallonebank", name = "NH올원뱅크", title = "입금",
         text = "입금 58,214원 ○○○ 잔액 901,337원", secret = "Zm9yLWFuLWV4YW1wbGUtb25seS1ub3QtYS1yZWFsLW9", source = at(8, 31),
     )
+    private val givenText = Given(
+        issue = 97, at = at(7, 40), app = "15882100", name = "농협은행", title = null,
+        text = "농협 입금58,214원 03/27 08:51 614-****-7302-58 ○○○ 잔액901,337원",
+        secret = "YW5vdGhlci1tYWRlLXVwLXNlY3JldC1ub3QtcmVhbC0", from = "15882100",
+    )
 
     /** The phone of the contract's example "everything.json". */
     private fun fill() = runBlocking {
@@ -98,7 +103,7 @@ class MoverTest {
                 onlyKinds = mapOf("15885000" to setOf("in"), "15889999" to linkedSetOf("in", "code")),
             )
         }
-        relay.given.update { GivenList(listOf(given)) }
+        relay.given.update { GivenList(listOf(given, givenText)) }
         keep(CARD_APP, at(7, 5), "결제 알림", "12,300원 결제")
         relay.db.addLog(LogRow(at = at(7, 5), via = Intake.VIA_APP, label = CARD_APP, result = LogResult.SENT, attempts = 1, sentAt = at(7, 5, 1), tookMs = 412))
         relay.db.addLog(
@@ -184,7 +189,7 @@ class MoverTest {
         assertNull(place.secrets)
         assertEquals(KEY, make(Part.DESTINATION, Part.KEY).secrets?.key)
 
-        assertEquals(1, make(Part.CONTRIBUTIONS).contributions?.size)
+        assertEquals(2, make(Part.CONTRIBUTIONS).contributions?.size)
         assertEquals(1, make(Part.SAVED).saved?.notifications?.size)
         // Without the waiting line.
         assertEquals(3, make(Part.SAVED).saved?.history?.size)
@@ -200,7 +205,7 @@ class MoverTest {
         val full = checkNotNull(runBlocking { mover.has() })
         for (part in Part.entries) assertTrue("$part", full.has(part))
         assertEquals(URL, full.url)
-        assertEquals(1, full.given)
+        assertEquals(2, full.given)
 
         // An address without a key and without headers has nothing secret.
         runBlocking { relay.settings.update { it.copy(destination = Destination(URL)) } }
@@ -272,7 +277,7 @@ class MoverTest {
         newPhone()
         use(file)
         use(file)
-        assertEquals(1, runBlocking { relay.given.read() }.items.size)
+        assertEquals(2, runBlocking { relay.given.read() }.items.size)
         assertEquals(1, kept().size)
         assertEquals(3, history().size)
         // What this phone had is kept next to what the file brings.
@@ -280,7 +285,7 @@ class MoverTest {
         relay.db.addLog(LogRow(at = at(10, 0), via = Intake.VIA_APP, label = KAKAO, result = LogResult.SENT, attempts = 1))
         runBlocking { relay.given.update { GivenList(listOf(given.copy(issue = 300, at = at(11, 0))) + it.items) } }
         use(file)
-        assertEquals(listOf(300, 128), runBlocking { relay.given.read() }.items.map { it.issue })
+        assertEquals(listOf(300, 128, 97), runBlocking { relay.given.read() }.items.map { it.issue })
         assertEquals(2, kept().size)
         assertEquals(4, history().size)
     }
@@ -326,7 +331,7 @@ class MoverTest {
         assertEquals(before.destination, after.destination)
         // The chats chosen for the messenger's recipe stay with it.
         assertEquals(before.onlyTitles, after.onlyTitles)
-        assertEquals(1, runBlocking { relay.given.read() }.items.size)
+        assertEquals(2, runBlocking { relay.given.read() }.items.size)
         // No other server: nothing to wake the sender for.
         assertEquals(0, woken)
     }

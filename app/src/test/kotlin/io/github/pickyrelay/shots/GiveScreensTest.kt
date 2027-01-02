@@ -1,6 +1,7 @@
 package io.github.pickyrelay.shots
 
 import android.app.Application
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -48,6 +49,9 @@ import io.github.pickyrelay.relay.Settings
 import io.github.pickyrelay.relay.Way
 import io.github.pickyrelay.security.PlainSecretBox
 import io.github.pickyrelay.security.wrapString
+import io.github.pickyrelay.sms.FakeSmsStore
+import io.github.pickyrelay.sms.FakeTextProvider
+import io.github.pickyrelay.sms.Texts
 import io.github.pickyrelay.send.ConnectionLog
 import io.github.pickyrelay.send.NetCheck
 import io.github.pickyrelay.send.NetNow
@@ -69,6 +73,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -79,7 +84,7 @@ import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Contributing a format with the real app behind the screens (9 → 13 → 15): what the preview shows is what leaves,
+ * Contributing a format with the real app behind the screens (9 → 13 → 15, and for a text 14 → 52 → 13 → 15): what the preview shows is what leaves,
  * and what was posted is on the list. Nothing here leaves the test: the relay and GitHub are a server this test runs
  * itself. Both editions run it.
  */
@@ -168,6 +173,8 @@ class GiveScreensTest {
     @After
     fun tearDown() {
         server.close()
+        FakeTextProvider.texts.clear()
+        FakeTextProvider.bodyReads.clear()
         WorkManagerTestInitHelper.closeWorkDatabase()
         Relay.forgetForTests()
     }
@@ -612,6 +619,176 @@ class GiveScreensTest {
         sees(korean.resources.getQuantityString(R.plurals.links_times, 0).replace("{n}", "0"))
         show(Route.Settings)
         until { shown(korean.resources.getQuantityString(R.plurals.settings_connections_n, 4).replace("{n}", "4")) }
+    }
+
+    // ── a text the person pastes ──
+
+    private val nh = "15882100"
+    private val friend = "01012345678"
+    private val pasted = "[Web발신]\n농협 입금73,000원\n12/18 09:12 352-****-4054-93 홍길동 잔액123,189원"
+
+    /** A phone with a text from the bank and one from a person, whose texts this app may read. */
+    private fun phoneWithTexts() {
+        val now = System.currentTimeMillis()
+        Robolectric.buildContentProvider(FakeTextProvider::class.java).create("sms")
+        Robolectric.buildContentProvider(FakeTextProvider::class.java).create("mms")
+        FakeTextProvider.texts += listOf(
+            FakeSmsStore.Sms(1, nh, "농협 출금35,000원 12/06 19:20 352-****-1234-56 읽은문자 잔액91,000원", now - 60_000),
+            FakeSmsStore.Sms(2, friend, "저녁 먹고 들어갈게", now - 50_000),
+        )
+        shadowOf(app).grantPermissions(*Texts.textPermissions.toTypedArray())
+    }
+
+    private fun copy(words: String) =
+        app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", words))
+
+    /** What stands in the field for the text. */
+    private fun field(): String =
+        compose.onNode(hasContentDescription(word(R.string.give_paste_body))).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+
+    private fun canPress(text: String): Boolean =
+        nodes(hasText(text) and hasClickAction() and SemanticsMatcher.keyNotDefined(SemanticsProperties.Disabled)).isNotEmpty()
+
+    @Test
+    fun aTextIsPastedLookedAtAndPosted() {
+        phoneWithTexts()
+        show(Route.NumberDetail(nh))
+        until { clickable(word(R.string.one_sender_contribute)) }
+        press(word(R.string.one_sender_contribute))
+        until { shown("농협 $nh") }
+        sees(word(R.string.give_paste_sub))
+        sees(word(R.string.give_paste_note))
+
+        // The text that was read from the phone is not put in: only the person does that. Until then the button
+        // says what to do, and "paste" with nothing copied says so.
+        assertEquals("", field())
+        assertFalse(canPress(word(R.string.give_paste_title)) || shown(word(R.string.common_next)))
+        press(word(R.string.key_paste))
+        until { shown(word(R.string.give_paste_none)) }
+
+        // A one-time code goes no further.
+        copy("농협 인증번호 [482913] 3분 안에 입력해 주세요")
+        press(word(R.string.key_paste))
+        until { canPress(word(R.string.common_next)) }
+        notShown(word(R.string.give_paste_none))
+        press(word(R.string.common_next))
+        until { shown(word(R.string.give_no_code)) }
+        sees(word(R.string.give_no_why))
+        notShown(word(R.string.give_title))
+
+        // Another text in its place.
+        copy(pasted)
+        press(word(R.string.key_paste))
+        until { field() == pasted }
+        notShown(word(R.string.give_no_code))
+        press(word(R.string.common_next))
+        until { shown(word(R.string.give_title)) }
+
+        // The sender instead of an app, and no title; every digit is another one and the name starts hidden.
+        sees(word(R.string.give_sender))
+        sees(nh)
+        notShown(word(R.string.give_app))
+        notShown(word(R.string.give_head))
+        assertTrue(hidden("홍길동") && flips("홍길동"))
+        val amount = wordLike(Regex("입금[0-9,]+원"))
+        assertTrue(amount, amount != "입금73,000원")
+        assertFalse("a text that was read is not what is shown", hasWord("읽은문자"))
+        assertEquals("nothing left the phone for the preview", 0, asked.size)
+
+        // Back, the pasted text is still there; on again, a preview of it.
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        until { shown(word(R.string.give_paste_sub)) }
+        assertEquals(pasted, field())
+        press(word(R.string.common_next))
+        until { clickable(word(R.string.give_send)) }
+        press(word(R.string.give_send))
+        until { shown(word(R.string.give_done)) }
+
+        val (path, body) = asked.single()
+        assertEquals("/give/v1/contributions", path)
+        val sent = Recipes.json.parseToJsonElement(body) as JsonObject
+        assertNull("what left is a contribution as the contract says", Contributions.problem(sent))
+        assertEquals("sms", (sent.getValue("via") as JsonPrimitive).content)
+        assertEquals(nh, (sent.getValue("from") as JsonPrimitive).content)
+        for (real in listOf("73,000", "12/18", "4054", "홍길동", "123,189", "읽은문자", "저녁")) assertFalse("$real left the phone", real in body)
+        val item = given().single()
+        assertEquals(listOf(nh, "농협", null), listOf(item.from, item.name, item.title))
+
+        // Done: back at the sender, not at the field, and the pasted words are forgotten.
+        press(word(R.string.common_done))
+        until { shown(word(R.string.one_sender_all)) }
+        assertEquals(emptySet<String>(), world.live!!.memory.keys.filter { it == "give.text" }.toSet())
+        press(word(R.string.one_sender_contribute))
+        until { shown(word(R.string.give_paste_sub)) }
+        assertEquals("", field())
+
+        show(Route.MyDonations)
+        until { shown(word(R.string.mine_title).replace("{n}", "1")) }
+        sees("농협")
+        sees(item.text)
+    }
+
+    @Test
+    fun theWayBackAfterPostingATextLeadsToTheSender() {
+        phoneWithTexts()
+        copy(pasted)
+        show(Route.NumberDetail(nh))
+        until { clickable(word(R.string.one_sender_contribute)) }
+        press(word(R.string.one_sender_contribute))
+        until { clickable(word(R.string.key_paste)) }
+        press(word(R.string.key_paste))
+        until { canPress(word(R.string.common_next)) }
+        press(word(R.string.common_next))
+        until { clickable(word(R.string.give_send)) }
+        press(word(R.string.give_send))
+        until { shown(word(R.string.give_done)) }
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        until { shown(word(R.string.one_sender_all)) }
+    }
+
+    @Test
+    fun aTextFromANumberThatMayBeAPersonsIsNotOffered() {
+        phoneWithTexts()
+        show(Route.NumberDetail(friend))
+        until { shown(word(R.string.give_no_person)) }
+        sees(word(R.string.give_no_why))
+        assertFalse(clickable(word(R.string.one_sender_contribute)))
+    }
+
+    @Test
+    fun aBuildWithoutAPlaceForContributionsOffersNoneOfATextEither() {
+        start(named = true, takes = false)
+        phoneWithTexts()
+        show(Route.NumberDetail(nh))
+        until { shown(word(R.string.one_sender_all)) }
+        compose.waitForIdle()
+        assertFalse(clickable(word(R.string.one_sender_contribute)))
+        notShown(word(R.string.give_no_why))
+    }
+
+    @Test
+    fun aPreviewOfATextThatIsGoneIsNotShown() {
+        phoneWithTexts()
+        show(Route.Donate(sender = nh))
+        until { shown(word(R.string.senders_title)) }
+        assertEquals(0, asked.size)
+    }
+
+    @Test
+    fun theNewsOfATextThatBecamePartOfARecipeNamesItsSender() {
+        val keys = ListKeys()
+        start(named = true, keys = keys)
+        remember(posted(61, System.currentTimeMillis(), nh, "농협은행").copy(from = nh))
+        newList(keys, """{"61":{"state":"added","recipe":"kr.bank.transactions","from":"$nh"}}""")
+        show(Route.MyDonations)
+        until { shown(word(R.string.mine_news)) }
+        sees(word(R.string.mine_news_why_text).replace("{name}", "농협은행"))
+
+        // Read on this phone already: no news.
+        chosen { RecipeChoices.put(it, bankUse("nh"), textsOn = true, appsOn = true) }
+        show(Route.MyDonations)
+        until { shown(word(R.string.mine_added)) }
+        notShown(word(R.string.mine_news))
     }
 
     // ── helpers ──

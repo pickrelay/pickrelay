@@ -70,10 +70,21 @@ class SettingsFileTest {
         assertEquals(mapOf("com.kakao.talk" to listOf("가족")), file.onlyTitles)
         assertEquals(listOf("Authorization", "X-Shop"), file.destination?.headers)
         assertEquals(setOf("Authorization", "X-Shop"), file.secrets?.headers?.keys)
-        assertEquals(1, file.contributions?.size)
+        assertEquals(listOf(null, "15882100"), file.contributions?.map { it.from })
         assertEquals(1, file.saved?.notifications?.size)
         assertEquals(3, file.saved?.history?.size)
         assertNull(SettingsFiles.problem(file))
+    }
+
+    @Test
+    fun theSenderOfAContributedTextIsWrittenTwiceOrTheFileIsRefused() {
+        val file = example()
+        val text = checkNotNull(file.contributions).last()
+        assertEquals("a version that does not know \"from\" still reads the file", text.from, text.app)
+        assertNotNull(SettingsFiles.problem(file.copy(contributions = listOf(text.copy(from = "15885000")))))
+        assertNotNull(SettingsFiles.problem(file.copy(contributions = listOf(text.copy(app = "", from = "")))))
+        // A notification has no sender, and the file says nothing of one.
+        assertEquals(1, Regex("\"from\":\\s*\"15882100\"").findAll(written(file)).count())
     }
 
     @Test

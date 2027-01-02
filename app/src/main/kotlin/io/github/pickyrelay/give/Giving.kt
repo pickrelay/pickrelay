@@ -6,6 +6,7 @@ import io.github.pickyrelay.recipe.Incoming
 import io.github.pickyrelay.recipe.LoadedRecipe
 import io.github.pickyrelay.recipe.Reading
 import io.github.pickyrelay.recipe.RecipeReader
+import io.github.pickyrelay.relay.Senders
 import kotlinx.serialization.json.JsonPrimitive
 import java.util.Locale
 
@@ -16,6 +17,9 @@ enum class GiveNo {
 
     /** A one-time code. */
     CODE,
+
+    /** A text from a number that may be a person's. */
+    PERSON,
 }
 
 /**
@@ -24,6 +28,10 @@ enum class GiveNo {
  * A contribution becomes public and can hardly be deleted, so three things are never offered: conversations with
  * people, one-time codes, and texts from personal numbers. This is no limit on what the person sends to their own
  * server; nothing there is held back.
+ *
+ * The words of a text are the ones the person copied and pasted ([ofText]). The texts this app reads from the phone are
+ * for the person's own server and are never offered: Google Play allows what an app reads with the text permission to
+ * be used for that only, and not to be made public (docs/화면-설계.md §4).
  */
 object Giving {
     /** The category of a recipe that reads conversations (the messenger recipe). */
@@ -82,8 +90,10 @@ object Giving {
      * What recipes read from this notification as a name, a phone number or an address (the `pii` of the rule that
      * read it). An account number is not among them: its digits are replaced like all others.
      */
-    fun hints(book: Book?, app: String, title: String?, text: String, at: Long): List<String> {
-        val incoming = Incoming(Channel.PUSH, from = null, app = app, title = title, text = text, receivedAt = at)
+    fun hints(book: Book?, app: String, title: String?, text: String, at: Long): List<String> =
+        hints(book, Incoming(Channel.PUSH, from = null, app = app, title = title, text = text, receivedAt = at))
+
+    private fun hints(book: Book?, incoming: Incoming): List<String> {
         val out = ArrayList<String>()
         for (recipe in book?.recipes.orEmpty()) {
             val details = RecipeReader.read(recipe, incoming) as? Reading.Details ?: continue
@@ -107,11 +117,10 @@ object Giving {
      * The country the format belongs to: that of the recipes that read the app when they agree on one, else the
      * country of the phone ([phone]: its SIM's, or the region it is set to).
      */
-    fun country(book: Book?, app: String, phone: String?): String {
-        val ofRecipes = book?.recipes.orEmpty()
-            .filter { recipe -> recipe.recipe.sources.push.any { it.app == app } }
-            .flatMap { it.recipe.country }
-            .toSet()
+    fun country(book: Book?, app: String, phone: String?): String = country(naming(book, app), phone)
+
+    private fun country(naming: List<LoadedRecipe>, phone: String?): String {
+        val ofRecipes = naming.flatMap { it.recipe.country }.toSet()
         if (ofRecipes.size == 1 && COUNTRY.matches(ofRecipes.first())) return ofRecipes.first()
         val code = phone.orEmpty().uppercase(Locale.ROOT)
         return if (COUNTRY.matches(code)) code else NO_COUNTRY
@@ -168,19 +177,22 @@ object Giving {
     /**
      * What the preview shows before anything is posted: the words after masking, one chip each.
      *
-     * @param label the app's name as it will be posted
-     * @param source the time of the notification it was made from
+     * @param app the package name of the app; null for a text
+     * @param label the app's name as it will be posted. For a text, whose sender it is, which is not posted
+     * @param source the time of the notification it was made from; null for a text
+     * @param from the sender of a text, as it will be posted; null for a notification
      * @param head the words of the title; empty when the notification has none
      * @param body the words of the text
      */
     class Preview(
-        val app: String,
+        val app: String?,
         val label: String,
         val country: String,
         val language: String,
-        val source: Long,
+        val source: Long?,
         val head: List<Masking.Word>,
         val body: List<Masking.Word>,
+        val from: String? = null,
     ) {
         /**
          * What is posted when the person presses the button now.
@@ -192,7 +204,7 @@ object Giving {
             app = app, label = label, country = country, language = language,
             title = if (head.isEmpty()) null else Masking.compose(head, headHidden),
             text = Masking.compose(body, bodyHidden),
-            source = source,
+            source = source, from = from,
         )
     }
 
@@ -216,6 +228,65 @@ object Giving {
             app = app, label = label, country = country(book, app, phone),
             language = language(candidate.title.orEmpty() + "\n" + candidate.text, locale),
             source = candidate.at, head = head, body = body,
+        )
+    }
+
+    // ── the format of a text ──
+
+    /**
+     * How [sender] is written in a contribution (contracts/contribution.md §2-1); null when texts from it are not
+     * taken, because the number may be a person's.
+     *
+     * Phones write one number in different ways (1588-2100, +82 1588 2100), so a number a recipe names is written as
+     * that recipe writes it. Any other is its digits. One that came the international way and that no recipe names is
+     * not taken: where its country code ends cannot be told for sure.
+     */
+    fun sender(book: Book?, sender: String, phone: String?): String? {
+        val named = book?.recipes.orEmpty().flatMap { it.recipe.sources.sms }.map { it.from }.firstOrNull { Senders.same(it, sender) }
+        val written = (named ?: sender).trim()
+        val plain = when {
+            written.any { it.isLetter() } -> written
+            Senders.isInternational(written) -> return null
+            else -> Senders.key(written)
+        }
+        return plain.takeIf { Contributions.isSender(it, country(namingSender(book, sender), phone)) }
+    }
+
+    /** The recipes of the list that read texts from [sender]. */
+    private fun namingSender(book: Book?, sender: String): List<LoadedRecipe> =
+        book?.recipes.orEmpty().filter { recipe -> recipe.recipe.sources.sms.any { Senders.same(it.from, sender) } }
+
+    /** What became of a text the person pasted. */
+    sealed interface TextOffer {
+        class Ready(val preview: Preview) : TextOffer
+
+        class Refused(val why: GiveNo) : TextOffer
+
+        /** It has no words that can be posted. */
+        data object Empty : TextOffer
+    }
+
+    /**
+     * The preview of the [pasted] words of a text from [sender], or why it cannot be contributed.
+     *
+     * @param name whose sender it is, as the phone shows it: for the list of contributions on this phone
+     * @param phone the country of the phone
+     * @param at now: a rule may need the day to read a date
+     * @param random makes the digits that replace the real ones
+     */
+    fun ofText(
+        book: Book?, sender: String, name: String, pasted: String, phone: String?, at: Long, locale: Locale, random: java.util.Random,
+    ): TextOffer {
+        val from = sender(book, sender, phone) ?: return TextOffer.Refused(GiveNo.PERSON)
+        if (isOneTimeCode(null, pasted)) return TextOffer.Refused(GiveNo.CODE)
+        val hints = hints(book, Incoming(Channel.SMS, from = from, app = null, title = null, text = pasted, receivedAt = at))
+        val body = Masking.words(pasted, Masking.Numbers(random), hints, Contributions.MAX_TEXT)
+        if (body.isEmpty()) return TextOffer.Empty
+        return TextOffer.Ready(
+            Preview(
+                app = null, label = name, country = country(namingSender(book, sender), phone), language = language(pasted, locale),
+                source = null, head = emptyList(), body = body, from = from,
+            ),
         )
     }
 }

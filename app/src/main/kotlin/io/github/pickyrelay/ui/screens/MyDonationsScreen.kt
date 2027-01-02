@@ -44,6 +44,7 @@ import io.github.pickyrelay.fake.SampleTime
 import io.github.pickyrelay.permission.Permissions
 import io.github.pickyrelay.recipe.ContributionState
 import io.github.pickyrelay.recipe.RecipeChoices
+import io.github.pickyrelay.relay.Senders
 import io.github.pickyrelay.ui.kit.BoxTone
 import io.github.pickyrelay.ui.kit.OutlineButton
 import io.github.pickyrelay.ui.kit.PickScaffold
@@ -205,17 +206,21 @@ private fun MyDonationsLive(live: Live) {
             asked = item.removalAsked,
         )
     }
-    // A format of mine became part of a recipe that does not read that app on this phone yet.
+    // A format of mine became part of a recipe that does not read that app or that sender on this phone yet.
     val news = given.items.firstNotNullOfOrNull { item ->
         val told = book.contributions[item.issue]?.takeIf { it.stage == ContributionState.Stage.ADDED } ?: return@firstNotNullOfOrNull null
         val recipe = told.recipe?.let { book[it] } ?: return@firstNotNullOfOrNull null
-        val source = recipe.recipe.sources.push.firstOrNull { it.app == (told.app ?: item.app) } ?: return@firstNotNullOfOrNull null
+        val source = when (val from = item.from) {
+            null -> recipe.recipe.sources.push.firstOrNull { it.app == (told.app ?: item.app) }
+            // A number the list tells of may be one this edition reads no texts from.
+            else -> recipe.recipe.sources.sms.firstOrNull { Edition.readsTexts && Senders.same(it.from, told.from ?: from) }
+        } ?: return@firstNotNullOfOrNull null
         val use = settings.recipes.firstOrNull { it.id == recipe.id }
         when {
-            use == null -> item.name to Route.MyRecipes(MyRecipesView.New, recipe.id)
+            use == null -> item to Route.MyRecipes(MyRecipesView.New, recipe.id)
             RecipeChoices.reads(use, source) || RecipeChoices.key(source) in use.declined -> null
-            RecipeChoices.pending(settings, book, Edition.readsTexts).any { it.use.id == use.id } -> item.name to Route.RecipeUpdate
-            else -> item.name to Route.MyRecipes(MyRecipesView.Edit, recipe.id)
+            RecipeChoices.pending(settings, book, Edition.readsTexts).any { it.use.id == use.id } -> item to Route.RecipeUpdate
+            else -> item to Route.MyRecipes(MyRecipesView.Edit, recipe.id)
         }
     }
     val open: (Int) -> Unit = { issue ->
@@ -236,7 +241,8 @@ private fun MyDonationsLive(live: Live) {
     MyDonationsView(
         items = items,
         sub = t(if (given.items.any { it.named }) R.string.mine_sub_github else R.string.mine_sub),
-        newsApp = news?.first,
+        newsApp = news?.first?.name,
+        newsIsText = news?.first?.from != null,
         onTurnOn = { news?.second?.let(nav::go) },
         onOpen = open.takeIf { place.takes },
         onAskRemoval = askRemoval.takeIf { place.takes },
@@ -248,6 +254,7 @@ private fun MyDonationsLive(live: Live) {
  * The screen itself, the same for the sample of the design and for the real app.
  *
  * @param newsApp the app whose contributed format became part of a recipe that is not on here yet; null for none
+ * @param newsIsText it is a sender of texts, not an app
  * @param onOpen opens the public page of an issue; null when this build names no place for contributions
  * @param onAskRemoval asks to have an issue removed; null when this build names no place
  * @param failed the issues whose removal could not be asked for just now
@@ -257,6 +264,7 @@ private fun MyDonationsView(
     items: List<MyDonation>,
     sub: String,
     newsApp: String?,
+    newsIsText: Boolean = false,
     onTurnOn: () -> Unit,
     onOpen: ((Int) -> Unit)?,
     onAskRemoval: ((Int) -> Unit)?,
@@ -281,7 +289,7 @@ private fun MyDonationsView(
             ToneBox(tone = BoxTone.Blue, corner = 18.dp, gap = 12.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Txt(t(R.string.mine_news), style = ts(18, 700, 1.4))
-                    Txt(t(R.string.mine_news_why, "app" to newsApp), style = Type.note, color = Pick.colors.blueSub)
+                    Txt(if (newsIsText) t(R.string.mine_news_why_text, "name" to newsApp) else t(R.string.mine_news_why, "app" to newsApp), style = Type.note, color = Pick.colors.blueSub)
                 }
                 // A filled button: its outline has the colour of its background.
                 OutlineButton(

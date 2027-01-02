@@ -40,7 +40,9 @@ It should be all you need to run a relay yourself, to make an app of your own, o
 The words were masked on the phone: every number was replaced by another one with as many digits and the same shape, and the words the user hid are `○○○`.
 Before posting, the user sees exactly what will go out. There's no way around that preview.
 
-For now the app sends **app notifications only** this way. The shape for texts (`via: sms`) is settled, but the app has no screen for contributing one yet.
+**For a text (`via: sms`), the words are only ever ones the user pasted** (in the code since 2027-01-02; the app up to 0.2.0 sends app notifications only this way).
+What the app reads with the text permission goes to the user's own server and is never used here, and the screen for pasting doesn't fill it in either:
+Google Play allows what an app gets through that permission to be used only for the core feature it was approved for. Forks keep to this, too.
 
 ## 2. The rules
 
@@ -214,7 +216,7 @@ The phone looks up the numbers of its own issues in that list. So it never has t
 
 ## 8. To look at again
 
-- When the screen for contributing texts is settled, the app turns on `via: sms`. The table of countries in §2-1 grows then, too.
+- The app now has a screen for contributing texts (2027-01-02). The table of countries in §2-1 still lists only South Korea. It grows as we learn the business numbers of other countries.
 - The limit for each hour (30) will change with experience.
 - A contribution someone wrote by hand with the issue form on the web has no removal mark. Whoever posted it can edit or close it on GitHub.
 - If there are thousands of contributions, the list file grows large. Then we'll need a rule for dropping old ones.

@@ -37,8 +37,14 @@ sealed interface Route : Serializable {
     /** @param app the package name of the app in the real app; null on a stage, which shows the design's sample */
     data class AppDetail(val app: String? = null) : Route
     data object Log : Route
-    /** @param app the package name of the app whose notification is contributed; null on a stage */
-    data class Donate(val app: String? = null) : Route
+    /** @param sender the sender of the text that is pasted to contribute its format; null on a stage */
+    data class GiveText(val sender: String? = null) : Route
+    /**
+     * @param app the package name of the app whose notification is contributed; null on a stage
+     * @param sender for a text instead of a notification: its sender, as the phone wrote it. A stage shows its sample
+     *   of a text for any
+     */
+    data class Donate(val app: String? = null, val sender: String? = null) : Route
     data object MyDonations : Route
     data object RecipeUpdate : Route
     /** @param recipe in the real app: the recipe whose settings [view] opens ([MyRecipesView.New], [MyRecipesView.Edit]) */

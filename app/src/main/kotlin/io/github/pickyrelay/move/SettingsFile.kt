@@ -142,7 +142,12 @@ data class SettingsFile(
     @Serializable
     data class Secrets(val key: String? = null, val headers: Map<String, String> = emptyMap())
 
-    /** One contribution, as give/Given keeps it. Times are milliseconds since 1970 (UTC). */
+    /**
+     * One contribution, as give/Given keeps it. Times are milliseconds since 1970 (UTC).
+     *
+     * @param from the sender of a text. [app] then holds it too: a version that does not know this field still reads
+     *   the file
+     */
     @Serializable
     data class Given(
         val issue: Int,
@@ -156,6 +161,7 @@ data class SettingsFile(
         val removalAsked: Boolean = false,
         val gone: Boolean = false,
         val source: Long? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val from: String? = null,
     )
 
     @Serializable
@@ -334,7 +340,7 @@ object SettingsFiles {
             if (given.size > MAX_LIST) return "contributions"
             for (g in given) {
                 if (g.issue < 1 || g.at < 0 || (g.source != null && g.source < 0)) return "contributions.issue"
-                if (!name(g.app) || g.name.length > MAX_WORDS || (g.title?.length ?: 0) > MAX_WORDS || g.text.length > MAX_WORDS) return "contributions.words"
+                if (!name(g.app) || (g.from != null && g.from != g.app) || g.name.length > MAX_WORDS || (g.title?.length ?: 0) > MAX_WORDS || g.text.length > MAX_WORDS) return "contributions.words"
                 if (!Contributions.isSecret(g.secret)) return "contributions.secret"
             }
         }

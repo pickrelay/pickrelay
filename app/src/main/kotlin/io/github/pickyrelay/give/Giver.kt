@@ -20,21 +20,23 @@ import java.security.SecureRandom
 /**
  * What the person is about to post, exactly as the preview shows it.
  *
- * @param app the package name of the app
- * @param label the app's name
+ * @param app the package name of the app; null for a text
+ * @param label the app's name. For a text, whose sender it is: only the list on this phone says it, it is not posted
  * @param title the title after masking; null when the notification has none
  * @param text the words after masking
  * @param source when the phone got the notification it was made from; the list remembers it, so the same
  *   notification is not offered twice. It never leaves the phone
+ * @param from the sender of a text, as it is posted; null for a notification
  */
 data class Draft(
-    val app: String,
+    val app: String?,
     val label: String,
     val country: String,
     val language: String,
     val title: String?,
     val text: String,
     val source: Long? = null,
+    val from: String? = null,
 )
 
 /** Why nothing was posted. */
@@ -211,7 +213,7 @@ class Giver(
         if (!place().takes) return null
         val secret = Contributions.newSecret(random)
         val contribution = Contribution(
-            app = draft.app, label = draft.label, from = null, country = draft.country, language = draft.language,
+            app = draft.app, label = draft.label.takeIf { draft.app != null }, from = draft.from, country = draft.country, language = draft.language,
             samples = listOf(Contribution.Sample(draft.title, draft.text)), removal = Contributions.markOf(secret),
         )
         val problem = Contributions.problem(contribution.toJson())
@@ -229,8 +231,8 @@ class Giver(
     private suspend fun finish(draft: Draft, secret: String, named: Boolean, result: GiveResult, started: Int): GiveState {
         val posted = result as? GiveResult.Posted ?: return failed(result)
         val item = Given(
-            issue = posted.issue, at = now(), app = draft.app, name = draft.label, title = draft.title, text = draft.text,
-            named = named, secret = secret, source = draft.source,
+            issue = posted.issue, at = now(), app = draft.app ?: draft.from.orEmpty(), name = draft.label, title = draft.title, text = draft.text,
+            named = named, secret = secret, source = draft.source, from = draft.from,
         )
         try {
             // Asked under the lock of the file: "delete everything" and this never cross.

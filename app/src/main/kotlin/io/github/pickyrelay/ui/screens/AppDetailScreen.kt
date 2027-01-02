@@ -1,8 +1,5 @@
 package io.github.pickyrelay.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.pickyrelay.R
 import io.github.pickyrelay.app.Live
@@ -21,7 +17,6 @@ import io.github.pickyrelay.app.appNamer
 import io.github.pickyrelay.app.bookNow
 import io.github.pickyrelay.app.fromDb
 import io.github.pickyrelay.app.settingsNow
-import io.github.pickyrelay.give.GiveNo
 import io.github.pickyrelay.give.Giving
 import io.github.pickyrelay.relay.Choices
 import io.github.pickyrelay.relay.Chooser
@@ -31,14 +26,10 @@ import io.github.pickyrelay.relay.Sorting
 import io.github.pickyrelay.security.unwrapString
 import io.github.pickyrelay.store.RelayDb
 import io.github.pickyrelay.store.StoreJson
-import io.github.pickyrelay.ui.kit.NavRow
 import io.github.pickyrelay.ui.kit.PickScaffold
-import io.github.pickyrelay.ui.kit.Txt
 import io.github.pickyrelay.ui.kit.count
 import io.github.pickyrelay.ui.kit.t
 import io.github.pickyrelay.ui.theme.Pick
-import io.github.pickyrelay.ui.theme.Type
-import io.github.pickyrelay.ui.theme.ts
 
 /** The sample app, how many of its notifications are saved, and one notification of each title. */
 private const val AppDetailName = "카카오톡"
@@ -106,15 +97,7 @@ fun AppDetailScreen(app: String? = null) {
         onDone = { if (!nav.back()) nav.go(Route.Keep()) },
         bodyBottom = 16.dp,
         footer = {
-            NavRow(
-                label = t(R.string.one_app_contribute),
-                onClick = { nav.go(Route.Donate()) },
-                modifier = Modifier.padding(top = 8.dp),
-                minHeight = 52.dp,
-                labelStyle = ts(16, 600),
-                labelColor = Pick.colors.ink,
-                divider = false,
-            )
+            DetailGive(t(R.string.one_app_contribute)) { nav.go(Route.Donate()) }
         },
     )
 }
@@ -213,25 +196,11 @@ private fun AppDetailLive(live: Live, app: String) {
         askPast = false,
         footer = {
             when (offer) {
-                is Giving.Offer.Give -> NavRow(
-                    label = t(R.string.one_app_contribute),
-                    onClick = {
-                        live.startGiving()
-                        nav.go(Route.Donate(app))
-                    },
-                    modifier = Modifier.padding(top = 8.dp),
-                    minHeight = 52.dp,
-                    labelStyle = ts(16, 600),
-                    labelColor = Pick.colors.ink,
-                    divider = false,
-                )
-                is Giving.Offer.Refused -> Column(
-                    modifier = Modifier.padding(top = 8.dp).padding(vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Txt(t(if (offer.why == GiveNo.CHAT) R.string.give_no_chat else R.string.give_no_code), style = ts(16, 600))
-                    Txt(t(R.string.give_no_why), style = Type.note, color = Pick.colors.sub)
+                is Giving.Offer.Give -> DetailGive(t(R.string.one_app_contribute)) {
+                    live.startGiving()
+                    nav.go(Route.Donate(app))
                 }
+                is Giving.Offer.Refused -> DetailGiveRefused(offer.why)
                 else -> Unit
             }
         },

@@ -20,6 +20,7 @@ import io.github.pickyrelay.app.bookNow
 import io.github.pickyrelay.app.rememberAllowed
 import io.github.pickyrelay.app.rememberResumes
 import io.github.pickyrelay.app.settingsNow
+import io.github.pickyrelay.give.GiveNo
 import io.github.pickyrelay.recipe.Book
 import io.github.pickyrelay.recipe.RecipeText
 import io.github.pickyrelay.relay.Choices
@@ -124,6 +125,7 @@ fun NumberDetailScreen(sender: String? = null) {
                 Txt(t(R.string.one_sender_code_late), style = Type.note, color = Pick.colors.sub)
             }
         },
+        footer = { DetailGive(t(R.string.one_sender_contribute)) { nav.go(Route.GiveText()) } },
     )
 }
 
@@ -179,6 +181,7 @@ private fun NumberDetailLive(live: Live, sender: String) {
     val book = live.bookNow()
     val allowed = rememberAllowed(live)
     val resumes = rememberResumes()
+    val offer = live.giveTextOffer(sender)
     // Null until the phone answered. Asked again when the screen comes back: a text may have come meanwhile.
     val texts by produceState<List<SenderText>?>(null, sender, allowed.texts, resumes) {
         value = if (!allowed.texts) {
@@ -241,6 +244,17 @@ private fun NumberDetailLive(live: Live, sender: String) {
             // Nothing the app can change, so it only says why a code may arrive late.
             if (kinds[index] == TextKinds.CODE && NumberDetailCodesLate && state.isOn(index)) {
                 Txt(t(R.string.one_sender_code_late), style = Type.note, color = Pick.colors.sub)
+            }
+        },
+        footer = {
+            when (offer) {
+                // The texts read here are not handed on: the person pastes the one to contribute.
+                GiveTextOffer.Give -> DetailGive(t(R.string.one_sender_contribute)) {
+                    live.startGiving()
+                    nav.go(Route.GiveText(sender))
+                }
+                GiveTextOffer.Person -> DetailGiveRefused(GiveNo.PERSON)
+                GiveTextOffer.None, null -> Unit
             }
         },
         onAll = {

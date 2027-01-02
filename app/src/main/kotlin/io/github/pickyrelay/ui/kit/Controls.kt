@@ -354,6 +354,7 @@ fun fieldHeight(minHeight: Dp): Dp = minHeight.growsTo(minHeight + 16.dp)
  * @param minHeight 54 for an address, 52 for a number or a search, 48 for a key or a header. With the
  * largest text a field is 16 higher, as the design draws its search field (52, and 68 there), which also
  * keeps a field level with the button next to it.
+ * @param top the words begin at the top of the field: for one that is several lines high
  */
 @Composable
 fun PickInput(
@@ -369,6 +370,7 @@ fun PickInput(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     leading: (@Composable () -> Unit)? = null,
+    top: Boolean = false,
 ) {
     val shape = RoundedCornerShape(12.dp)
     val textStyle = ts(16, 500).merge(TextStyle(color = Pick.colors.ink))
@@ -394,7 +396,7 @@ fun PickInput(
                 // 14 inside the border of 2.
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp.growsTo(12.dp)),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = if (top) Alignment.Top else Alignment.CenterVertically,
             ) {
                 leading?.invoke()
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {

@@ -30,6 +30,7 @@ object Looks {
             Look("11-HomeProblem", Route.Home(HomeState.PermissionOff)),
             Look("12-Log", Route.Log),
             Look("13-Donate", Route.Donate()),
+            Look("13-DonateText", Route.Donate(sender = "1588-2100")),
             Look("14-NumberDetail", Route.NumberDetail()),
             Look("15-MyDonations", Route.MyDonations),
             Look("16-HomeUpdate", Route.Home(HomeState.RecipeAsks)),
@@ -60,6 +61,7 @@ object Looks {
             Look("45-HomeServer", Route.Home(HomeState.ServerSilent)),
             Look("48-HomeProblemDark", Route.Home(HomeState.PermissionOff), dark = true),
             Look("50-About", Route.About),
+            Look("52-GiveText", Route.GiveText()),
         ),
         1176 to listOf(Look("31-HomeLarge", Route.Home(), fontScale = 2f)),
         1310 to listOf(Look("49-MainLarge", Route.Main(), fontScale = 2f)),
@@ -102,6 +104,6 @@ object Looks {
     }
 }
 
-/** The screens that only the edition that reads texts has: the senders, and one sender. */
+/** The screens that only the edition that reads texts has: the senders, one sender, and contributing a text. */
 val Route.isAboutTexts: Boolean
-    get() = this is Route.Numbers || this is Route.NumberDetail
+    get() = this is Route.Numbers || this is Route.NumberDetail || this is Route.GiveText || (this is Route.Donate && sender != null)

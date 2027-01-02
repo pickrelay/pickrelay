@@ -97,6 +97,22 @@ class GiverTest {
     }
 
     @Test
+    fun aTextIsPostedWithItsSenderAndRememberedWithIt() {
+        reply(201, """{"issue":130}""")
+        val giver = giver()
+        giver.post(Draft(app = null, label = "농협은행", "KR", "ko", title = null, text = "농협 입금58,214원 ○○○", from = "15882100"))
+        assertEquals(GiveState.Sent(130), settled(giver))
+
+        val sent = body()
+        assertNull("what was sent is a contribution the relay takes", Contributions.problem(sent))
+        assertEquals("sms", (sent["via"] as JsonPrimitive).content)
+        assertEquals("15882100", (sent["from"] as JsonPrimitive).content)
+        assertFalse("whose number it is stays on the phone", "app" in sent || "label" in sent || "농협은행" in sent.toString())
+        val item = list().single()
+        assertEquals(Given(130, 1_000L, "15882100", "농협은행", null, "농협 입금58,214원 ○○○", secret = item.secret, from = "15882100"), item)
+    }
+
+    @Test
     fun everyContributionHasItsOwnSecret() {
         reply(201, """{"issue":128}""")
         reply(201, """{"issue":129}""")

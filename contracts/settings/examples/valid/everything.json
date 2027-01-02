@@ -113,6 +113,20 @@
       "removalAsked": false,
       "gone": false,
       "source": 1798014660000
+    },
+    {
+      "issue": 97,
+      "at": 1798011600000,
+      "app": "15882100",
+      "name": "농협은행",
+      "title": null,
+      "text": "농협 입금58,214원 03/27 08:51 614-****-7302-58 ○○○ 잔액901,337원",
+      "named": false,
+      "secret": "YW5vdGhlci1tYWRlLXVwLXNlY3JldC1ub3QtcmVhbC0",
+      "removalAsked": false,
+      "gone": false,
+      "source": null,
+      "from": "15882100"
     }
   ],
   "saved": {

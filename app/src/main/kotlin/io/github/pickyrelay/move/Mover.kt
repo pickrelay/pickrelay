@@ -418,8 +418,8 @@ class Mover(
         )
 
         private fun written(g: Given) =
-            SettingsFile.Given(g.issue, g.at, g.app, g.name, g.title, g.text, g.named, g.secret, g.removalAsked, g.gone, g.source)
+            SettingsFile.Given(g.issue, g.at, g.app, g.name, g.title, g.text, g.named, g.secret, g.removalAsked, g.gone, g.source, g.from)
 
-        private fun read(g: SettingsFile.Given) = Given(g.issue, g.at, g.app, g.name, g.title, g.text, g.named, g.secret, g.removalAsked, g.gone, g.source)
+        private fun read(g: SettingsFile.Given) = Given(g.issue, g.at, g.app, g.name, g.title, g.text, g.named, g.secret, g.removalAsked, g.gone, g.source, g.from)
     }
 }
