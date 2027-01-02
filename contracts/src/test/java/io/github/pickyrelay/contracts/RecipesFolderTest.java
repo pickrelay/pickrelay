@@ -49,6 +49,9 @@ public class RecipesFolderTest {
             .formatAssertionsEnabled(true)
             .regularExpressionFactory(JoniRegularExpressionFactory.getInstance())
             .build();
+    /** What recipes/list.json may hold: what the list file holds (contracts/list.md §2), with folders in place of recipes. */
+    private static final Set<String> LIST_FIELDS =
+            Set.of("schema", "version", "published", "recipes", "examples", "contributions", "releases");
     private static final Set<String> TIME_FIELDS = Set.of("year", "month", "day", "hour", "minute", "second");
     private static final List<String> TIME_NEEDED = List.of("month", "day", "hour", "minute");
 
@@ -82,7 +85,7 @@ public class RecipesFolderTest {
         Iterator<String> names = list.fieldNames();
         while (names.hasNext()) {
             String name = names.next();
-            assertTrue("recipes/list.json: unknown field " + name, Set.of("schema", "version", "published", "recipes", "examples", "contributions").contains(name));
+            assertTrue("recipes/list.json: unknown field " + name, LIST_FIELDS.contains(name));
         }
         List<String> folders = new ArrayList<>();
         for (JsonNode folder : list.path("recipes")) {

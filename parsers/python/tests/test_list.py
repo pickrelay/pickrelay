@@ -21,41 +21,21 @@ def ids(book):
     return [recipe["id"] for recipe in book.recipes]
 
 
-def file_text(file):
-    """The text of a file, the same on every computer (build-logic RecipeListFile does the same)."""
-    text = repo.text_of(file)
-    if text.startswith("\ufeff"):
-        text = text[1:]
-    return text.replace("\r\n", "\n").replace("\r", "\n")
-
-
-def built_list():
-    """The recipe list file as the build makes it from recipes/ (contracts/list.md §2).
-
-    Every recipe as it is written, then the examples of the countries (§2-3) in the order of their codes, each as it
-    is written. This parser does not read the examples; they are in the file because it is the one file the apps read.
-    """
-    info = repo.json_of("recipes/list.json")
-    texts = [file_text("recipes/" + folder + "/recipe.json").strip(" \t\n") for folder in info["recipes"]]
-    inside = "\n" + ",\n".join(texts) + "\n" if texts else ""
-    examples = [
-        '"%s":%s' % (folder.upper(), file_text("recipes/" + folder + "/example.json").strip(" \t\n"))
-        for folder in sorted(info.get("examples", []))
-    ]
-    after = ',"examples":{\n' + ",\n".join(examples) + "\n}" if examples else ""
-    return '{"schema":1,"version":%d,"published":"%s","recipes":[%s]%s}\n' % (info["version"], info["published"], inside, after)
-
-
 class ListTest(unittest.TestCase):
     def test_the_list_that_comes_with_the_package_is_the_one_of_recipes(self):
-        packaged = repo.text_of("parsers/python/src/pickyrelay_parser/recipe-list.json")
+        # What a parser reads of the list: its number, its day and the recipes. The file holds more for the apps (the
+        # examples of the countries, how far contributions have come), and what may come next this test need not know:
+        # that the whole file is the one made from recipes/, letter for letter, is told where it is made (build-logic
+        # RecipeListFileTest).
+        packaged = repo.json_of("parsers/python/src/pickyrelay_parser/recipe-list.json")
+        info = repo.json_of("recipes/list.json")
+        recipes = [repo.json_of("recipes/" + folder + "/recipe.json") for folder in info["recipes"]]
         self.assertTrue(
-            packaged == built_list(),
+            (packaged["version"], packaged["published"], packaged["recipes"]) == (info["version"], info["published"], recipes),
             "parsers/python/src/pickyrelay_parser/recipe-list.json is not what recipes/ gives now. "
             "Make it again: ./gradlew :app:parserRecipeLists",
         )
         book = RecipeBook.bundled()
-        info = repo.json_of("recipes/list.json")
         self.assertEqual(book.version, info["version"])
         self.assertEqual(book.published, info["published"])
         self.assertEqual(len(book.recipes), len(info["recipes"]), "every recipe of the list is one this parser reads")

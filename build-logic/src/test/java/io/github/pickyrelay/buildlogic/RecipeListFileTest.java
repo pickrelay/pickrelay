@@ -73,6 +73,20 @@ public class RecipeListFileTest {
         assertEquals(folders.size(), summary.recipes());
     }
 
+    /**
+     * The parsers for servers carry a copy of the list (parsers/README.md). Their own tests look at the recipes in it,
+     * which is all a parser reads; the whole file is compared here, where it is made, so that no test has to know how.
+     */
+    @Test
+    public void theParsersForServersCarryTheListOfTheRepositoryLetterForLetter() throws IOException {
+        String made = RecipeListFile.build(repoRecipes());
+        for (String copy : List.of("parsers/js/recipe-list.json", "parsers/python/src/pickyrelay_parser/recipe-list.json")) {
+            File file = new File(System.getProperty("pickyrelay.repoRoot"), copy);
+            assertTrue(copy + " is not what recipes/ gives now. Make it again: ./gradlew :app:parserRecipeLists",
+                    made.equals(Files.readString(file.toPath(), StandardCharsets.UTF_8)));
+        }
+    }
+
     @Test
     public void theSameFolderAlwaysGivesTheSameBytes() throws IOException {
         write("list.json", "{\"schema\":1,\"version\":7,\"published\":\"2026-12-22\",\"recipes\":[\"kr/bank\",\"global/chat\"]}");

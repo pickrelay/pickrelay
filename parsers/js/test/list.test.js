@@ -15,39 +15,18 @@ const vectors = repo.json("contracts/list/signature-vectors.json");
 const listOf = (version, entries) => ({ schema: 1, version, published: "2026-12-22", recipes: entries });
 const ids = (book) => book.recipes.map((recipe) => recipe.id);
 
-/** The text of a file, the same on every computer (build-logic RecipeListFile does the same). */
-function fileText(file) {
-  return repo.text(file).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
-}
-
-/** A file as it goes into the list: without the space around it. */
-function whole(file) {
-  return fileText(file).replace(/^[ \t\n]+|[ \t\n]+$/g, "");
-}
-
-/**
- * The recipe list file as the build makes it from recipes/ (contracts/list.md §2): every recipe as it is written, then
- * the examples of the countries (§2-3) in the order of their codes, each as it is written. This parser does not read
- * the examples; they are in the file because it is the one file the apps read.
- */
-function builtList() {
-  const info = repo.json("recipes/list.json");
-  const texts = info.recipes.map((folder) => whole("recipes/" + folder + "/recipe.json"));
-  const inside = texts.length === 0 ? "" : "\n" + texts.join(",\n") + "\n";
-  const countries = (info.examples || []).slice().sort();
-  const examples = countries.map((folder) => '"' + folder.toUpperCase() + '":' + whole("recipes/" + folder + "/example.json"));
-  const after = examples.length === 0 ? "" : ',"examples":{\n' + examples.join(",\n") + "\n}";
-  return '{"schema":1,"version":' + info.version + ',"published":"' + info.published + '","recipes":[' + inside + "]" + after + "}\n";
-}
-
 test("the list that comes with the package is the one of recipes/", () => {
-  const packaged = repo.text("parsers/js/recipe-list.json");
-  assert.ok(
-    packaged === builtList(),
-    "parsers/js/recipe-list.json is not what recipes/ gives now. Make it again: ./gradlew :app:parserRecipeLists",
-  );
-  const book = RecipeBook.bundled();
+  // What a parser reads of the list: its number, its day and the recipes. The file holds more for the apps (the examples
+  // of the countries, how far contributions have come), and what may come next this test need not know: that the whole
+  // file is the one made from recipes/, letter for letter, is told where it is made (build-logic RecipeListFileTest).
+  const packaged = repo.json("parsers/js/recipe-list.json");
   const info = repo.json("recipes/list.json");
+  const recipes = info.recipes.map((folder) => repo.json("recipes/" + folder + "/recipe.json"));
+  const again = "parsers/js/recipe-list.json is not what recipes/ gives now. Make it again: ./gradlew :app:parserRecipeLists";
+  assert.equal(packaged.version, info.version, again);
+  assert.equal(packaged.published, info.published, again);
+  assert.deepEqual(packaged.recipes, recipes, again);
+  const book = RecipeBook.bundled();
   assert.equal(book.version, info.version);
   assert.equal(book.published, info.published);
   assert.equal(book.recipes.length, info.recipes.length, "every recipe of the list is one this parser reads");

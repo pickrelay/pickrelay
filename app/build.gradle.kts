@@ -302,7 +302,8 @@ tasks.register<SealRecipeListTask>("sealRecipeList") {
 }
 
 // 서버 쪽 해석기(parsers/js · parsers/python)는 같은 목록 파일을 꾸러미 안에 넣어 둔다.
-// recipes/ 를 고친 뒤 이 작업으로 다시 넣는다. 넣어 둔 것이 recipes/ 와 다르면 해석기의 시험이 걸린다(parsers/README.md).
+// recipes/ 를 고친 뒤 이 작업으로 다시 넣는다. 넣어 둔 것이 recipes/ 와 다르면 시험이 걸린다(parsers/README.md) —
+// 레시피는 해석기의 시험이, 파일 전체는 글자 하나까지 build-logic의 시험이 본다.
 tasks.register("parserRecipeLists") {
     group = "recipes"
     description = "Copies the recipe list made from recipes/ into the parsers for servers (parsers/js, parsers/python)."

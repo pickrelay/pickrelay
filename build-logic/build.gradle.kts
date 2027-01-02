@@ -28,6 +28,11 @@ tasks.test {
     // 목록을 만드는 시험은 진짜 레시피(recipes/)를, 서명 시험은 약속의 시험 값을 읽는다.
     inputs.dir(rootDir.parentFile.resolve("recipes")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootDir.parentFile.resolve("contracts/list/signature-vectors.json")).withPathSensitivity(PathSensitivity.NONE)
+    // 서버 쪽 해석기에 넣어 둔 목록 사본 둘을, 여기서 만든 목록과 글자 하나까지 견준다.
+    inputs.files(
+        rootDir.parentFile.resolve("parsers/js/recipe-list.json"),
+        rootDir.parentFile.resolve("parsers/python/src/pickyrelay_parser/recipe-list.json"),
+    ).withPathSensitivity(PathSensitivity.NONE)
 }
 
 gradlePlugin {
