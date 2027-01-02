@@ -43,7 +43,7 @@
       }
     },
     "applicationId": {
-      "description": "The Android package name of each edition the brand builds: direct (texts and app notifications) and play (app notifications only). At least one. An edition that is not named is not built. When both are named they must differ, or one edition would install over the other (the build checks this).",
+      "description": "The Android package name of each edition the brand builds: direct (installed from a file) and play (from Google Play). Both read texts and app notifications. At least one. An edition that is not named is not built. When both are named they must differ, or one edition would install over the other (the build checks this).",
       "type": "object",
       "additionalProperties": false,
       "minProperties": 1,
@@ -183,7 +183,7 @@
           "$ref": "#/$defs/optionalUrlPerLanguage"
         },
         "privacyUrlPlay": {
-          "description": "The privacy policy of the Play edition, for a brand whose Play edition has a page of its own (that edition reads no texts, so its policy says less). Written like privacyUrl. Null or left out: the Play edition opens privacyUrl.",
+          "description": "The privacy policy of the Play edition, for a brand whose Play edition has a page of its own (that edition never reads the notifications of texting apps, and its policy says so). Written like privacyUrl. Null or left out: the Play edition opens privacyUrl.",
           "$ref": "#/$defs/optionalUrlPerLanguage"
         },
         "guideUrl": {

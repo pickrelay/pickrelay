@@ -87,16 +87,17 @@ test('every page says from its first words that the app reads texts, and none de
   const texts = /문자|\bSMS\b|\btexts\b/iu
   for (const { store, language, at } of pages()) {
     assert.ok(texts.test(text(store, language, 'short_description.txt')), `${at}/short_description.txt`)
-    assert.ok(texts.test(text(store, language, 'full_description.txt').split('\n')[0]), `${at}: the first line of the description`)
+    const description = text(store, language, 'full_description.txt')
+    assert.ok(texts.test(description.split('\n')[0]), `${at}: the first line of the description`)
+    // The edition on Google Play read app notifications only up to 0.1.1, and the pages said so. That would now
+    // describe another app.
+    assert.doesNotMatch(description, /앱 알림만 읽|문자[^\n]*읽지 않아요|notifications only|doesn’t read texts/u, at)
   }
   for (const language of languages('play')) {
     assert.ok(texts.test(text('play', language, 'title.txt')), `play/${language}/title.txt`)
-    // The page of the edition that read app notifications only said so. That would now describe another app.
-    const description = text('play', language, 'full_description.txt')
-    assert.doesNotMatch(description, /앱 알림만 읽|문자[^\n]*읽지 않아요|notifications only|doesn’t read texts/u, `play/${language}`)
     // Why access to texts is asked for stands before how the app is set up.
     const [why, how] = language === 'ko-KR' ? ['문자 읽기를 허락받는 까닭', '이렇게 써요'] : ['Why it asks for text access', 'How it works']
-    const lines = description.split('\n')
+    const lines = text('play', language, 'full_description.txt').split('\n')
     assert.ok(lines.includes(why) && lines.indexOf(why) < lines.indexOf(how), `play/${language}: ${why}`)
   }
 })

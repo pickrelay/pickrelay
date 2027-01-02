@@ -91,7 +91,7 @@
 - 처리방침을 웹에도 둔 앱은 그 주소를 `about.privacyUrl`에 적는다 — 화면 51의 '홈페이지에서 보기' 단추가 그 주소를 연다(없으면 단추가 보이지 않는다).
   주소 하나를 적거나, **말마다의 주소**를 적는다 — 앱 이름(`name`)처럼 `default`와 말 이름(`ko` · `pt-BR`)으로. 앱은 화면에 보이는 말에 맞는 주소를 연다(`pt-BR` → `pt` → `default`).
   플레이판의 처리방침 쪽이 따로 있으면 `about.privacyUrlPlay`에 같은 꼴로 적는다(2026-12-26에 더했다). 없거나 `null`이면 플레이판도 `privacyUrl`을 연다.
-  적혀 있는데 쓸 수 없는 값이면 플레이판에는 단추가 보이지 않는다 — 문자를 읽는 판의 처리방침으로 보내지 않는다.
+  적혀 있는데 쓸 수 없는 값이면 플레이판에는 단추가 보이지 않는다 — 다른 판의 처리방침으로 보내지 않는다.
   예시는 [`brand/examples/valid/`](brand/examples/valid/)의 `policy-page-per-language.json` · `policy-page-of-the-play-edition.json`.
 - 서버가 없는 사람에게 보여 줄 안내(구글 시트로 받는 법)가 웹에 있는 앱은 그 주소를 `about.guideUrl`에 적는다(2026-12-28에 더했다) —
   보낼 곳을 묻는 화면(3)의 '서버가 없나요?'를 펼치면 나오는 '만드는 법 보기' 단추가 그 주소를 연다. 적는 꼴은 `privacyUrl`과 같다(주소 하나, 또는 말마다의 주소).
@@ -114,7 +114,6 @@
 - 새 버전을 받는 곳마다 따로 적을지(GitHub와 F-Droid는 올라오는 때가 다르다 — [list.md](list.md) §7). 새 버전 줄 자체는 목록 파일에 더했다([list.md](list.md) §2-2).
 - 설정 파일에 암호를 거는 길([settings.md](settings.md) §5).
 - 문자를 기부하는 화면과, 문자의 보낸 번호를 나라마다 어디까지 받을지([contribution.md](contribution.md) §2-1 · §8).
-- 처리방침(화면 51)에 '고른 것과 함께 가는 것'(레시피 이름 · 시각 · 보낸 번호나 앱 이름)을 적을지 — [signing.md](signing.md) §5.
 - `confidence`의 값(`high` · `low`)은 이번에 뜻을 붙인 것이다 — 규칙을 실제 글로 확인했으면 `high`, 초안이면 `low`.
 - `brands/default/brand.json`의 처리방침 주소(`about.privacyUrl` · `about.privacyUrlPlay`)는 넣었다(2026-12-27) — 소개 홈페이지에 만들어 연 쪽 넷이다(말마다 · 판마다 하나씩).
   앱을 내놓은 뒤에는 이 주소들을 바꾸지 않는다([이어서-개발하기.md](../docs/이어서-개발하기.md) §1의 '처리방침 쪽 — 소개 홈페이지에 둔다').

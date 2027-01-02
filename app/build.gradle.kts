@@ -205,7 +205,7 @@ kotlin {
 }
 
 androidComponents {
-    // 브랜드가 패키지 이름을 적지 않은 판은 만들지 않는다(문자를 읽는 전용 앱에는 플레이판이 없다).
+    // 브랜드가 패키지 이름을 적지 않은 판은 만들지 않는다(전용 앱은 한 판만 만들어도 된다).
     beforeVariants { builder ->
         val edition = builder.productFlavors.first { it.first == "edition" }.second
         val brand = brands.getValue(builder.productFlavors.first { it.first == "brand" }.second)

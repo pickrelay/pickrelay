@@ -40,7 +40,7 @@
       "$ref": "#/$defs/localized"
     },
     "descriptionApps": {
-      "description": "Shown in place of `description` by an edition that reads app notifications only and never texts, when the description speaks of texts.",
+      "description": "Shown in place of `description` by an edition that reads app notifications only and never texts, when the description speaks of texts. The Play edition was one up to version 0.1.1.",
       "$ref": "#/$defs/localized"
     },
     "country": {

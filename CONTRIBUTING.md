@@ -58,7 +58,6 @@ GPL · AGPL이거나 라이선스가 없는 곳의 코드는 가져오지 않습
 - 무엇을 보낼지 앱이 대신 막는 것 — '늘 빼기'나 끌 수 없는 규칙을 새로 만드는 것. 본인 폰에서 본인 서버로 보내는 앱입니다.
 - 조르는 화면 — 늘 떠 있는 "보내는 중" 알림 · 주기적 확인 · 잠금 확인
 - 레시피가 보낼 곳을 정하는 것
-- 구글 플레이판에 문자 권한이나 문자를 읽는 코드를 넣는 것
 - 앱 서명 키나 비밀번호를 읽는 줄을 빌드에 넣는 것
 
 ## 보낸 뒤
@@ -132,7 +131,6 @@ These are things this app has decided not to do. Pull requests that do them are 
 - The app deciding for the user what may be sent: a new “always leave out” list, or a rule that can't be turned off. This app sends from your own phone to your own server.
 - Nagging screens: a notification that always says “sending”, regular check-ups, a lock check
 - A recipe that names where to send
-- The texts permission, or code that reads texts, in the edition on Google Play
 - A line in the build that reads the app signing key or its password
 
 ## After you send

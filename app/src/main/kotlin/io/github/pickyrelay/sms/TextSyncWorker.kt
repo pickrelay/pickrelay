@@ -195,11 +195,11 @@ class TextSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
             )
         }
 
-        /** The one place file of the process: a [JsonFile] keeps its value in memory, so a second one would go stale. */
         /** Tests only: forgets the place file made for an earlier test's app. */
         @VisibleForTesting
         internal fun forgetForTests() = synchronized(this) { positionFile = null }
 
+        /** The one place file of the process: a [JsonFile] keeps its value in memory, so a second one would go stale. */
         private fun position(context: Context): JsonFile<TextPosition> = positionFile ?: synchronized(this) {
             positionFile ?: JsonFile(File(context.noBackupFilesDir, POSITION_FILE), TextPosition.serializer()) { TextPosition() }
                 .also { positionFile = it }

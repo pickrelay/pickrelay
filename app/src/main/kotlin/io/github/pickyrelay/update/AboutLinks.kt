@@ -140,7 +140,8 @@ class AboutLinks(
                 else -> https(value)?.let { mapOf(EVERY_LANGUAGE to it) } ?: emptyMap()
             }
             // The Play edition has a page of its own where the brand names one. Named in a way that cannot be used, it
-            // has no page at all: the page of the other edition says that the app reads texts, which this one never does.
+            // has no page at all: the page of the other edition says that the notifications of every app may be read, and
+            // this one never reads those of texting apps.
             val ofPlay = about["privacyUrlPlay"]
             val privacy = if (play && ofPlay != null && ofPlay !is JsonNull) pages("privacyUrlPlay") else pages("privacyUrl")
             val email = text("email")?.takeIf {

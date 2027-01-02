@@ -76,7 +76,7 @@
           "type": "string"
         },
         "edition": {
-          "description": "direct: reads texts and app notifications. play: app notifications only.",
+          "description": "direct: installed from a file. play: from Google Play (up to version 0.1.1 that one read app notifications only).",
           "type": "string"
         }
       }
@@ -113,7 +113,7 @@
       "type": "object",
       "properties": {
         "texts": {
-          "description": "Text messages, by sender as the phone shows it. The edition that reads no texts writes mode off, and leaves this out when it reads a file.",
+          "description": "Text messages, by sender as the phone shows it. The Play edition read no texts up to version 0.1.1: it wrote mode off, and left this out when it read a file.",
           "$ref": "#/$defs/reading"
         },
         "apps": {
