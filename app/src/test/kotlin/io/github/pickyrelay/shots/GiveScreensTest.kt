@@ -554,6 +554,11 @@ class GiveScreensTest {
     fun gitHubIsAFourthPlaceOnlyForAPersonWhoPostedWithTheirGitHubName() {
         fun places(n: Int) = korean.resources.getQuantityString(R.plurals.links_title, n).replace("{n}", n.toString())
         fun counted(place: ConnectionLog.Place) = ConnectionLog.lately(app, place)
+        /** The line of the settings that leads to the screen says the same number. */
+        fun settingsSay(n: Int) {
+            show(Route.Settings)
+            until { shown(korean.resources.getQuantityString(R.plurals.settings_connections_n, n).replace("{n}", n.toString())) }
+        }
         app.getSharedPreferences("connections", Context.MODE_PRIVATE).edit().clear().commit()
 
         // Nothing contributed: the three places of the design.
@@ -561,6 +566,7 @@ class GiveScreensTest {
         until { shown(places(3)) }
         sees(word(R.string.links_give))
         notShown("GitHub")
+        settingsSay(3)
 
         // Posted without a name: it went to the relay, and GitHub is still no place of this phone.
         keep(shop, "k1", System.currentTimeMillis() - 60_000, "Order", "Your order 1024 has shipped")
@@ -575,6 +581,7 @@ class GiveScreensTest {
         show(Route.Connections)
         until { shown(places(3)) }
         notShown("GitHub")
+        settingsSay(3)
 
         // Posted with the GitHub name: the app asked GitHub for the code, twice whether it was approved, and
         // opened the issue there. Now GitHub is the fourth place, with its own number.
@@ -592,6 +599,7 @@ class GiveScreensTest {
         sees("GitHub")
         sees(korean.resources.getQuantityString(R.plurals.links_times, 4).replace("{n}", "4"))
         notShown(places(3))
+        settingsSay(4)
     }
 
     @Test
@@ -602,6 +610,8 @@ class GiveScreensTest {
         until { shown(korean.resources.getQuantityString(R.plurals.links_title, 4).replace("{n}", "4")) }
         sees("GitHub")
         sees(korean.resources.getQuantityString(R.plurals.links_times, 0).replace("{n}", "0"))
+        show(Route.Settings)
+        until { shown(korean.resources.getQuantityString(R.plurals.settings_connections_n, 4).replace("{n}", "4")) }
     }
 
     // ── helpers ──

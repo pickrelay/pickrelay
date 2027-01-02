@@ -116,7 +116,16 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
     var needHeader by mutableStateOf(false)
 
     var saved by mutableStateOf(false)
-    private var was by mutableStateOf(SavedDestination(url, key, headers))
+
+    /** What was to be saved could not be stored: nothing has changed, and the person may press again. */
+    var saveFailed by mutableStateOf(!real && start == DestinationStart.NotSaved)
+        private set
+
+    /** The real app is storing what the fields hold ([startStoring]). */
+    private var storing = false
+
+    /** On a stage that shows a failed save, the sample address is one that was typed over another. */
+    private var was by mutableStateOf(SavedDestination(if (saveFailed) OlderUrl else url, key, headers))
 
     /** The real app: the saved server was put into the fields ([load]). Nothing to wait for on a stage. */
     var loaded by mutableStateOf(!real)
@@ -145,7 +154,7 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
     /** The key the way a person reads it aloud: in groups of four. */
     val readableKey: String get() = if (GeneratedKey.matches(key)) key.chunked(4).joinToString(" ") else key
 
-    /** Anything that changes what would be sent makes the last test result stale. */
+    /** Anything that changes what would be sent makes the last test result stale, and what was said about saving. */
     private fun clean() {
         phase = 0
         failure = null
@@ -153,6 +162,8 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
         copied = false
         needKey = false
         saved = false
+        saveFailed = false
+        storing = false
     }
 
     /**
@@ -344,6 +355,28 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
         typeUrl(to)
     }
 
+    /** The real app begins to store what the fields hold. False while it does so already: pressing twice is pressing once. */
+    fun startStoring(): Boolean {
+        if (storing) return false
+        storing = true
+        saveFailed = false
+        return true
+    }
+
+    /**
+     * The real app: whether what [startStoring] began was [stored].
+     *
+     * @return true when the screen may go on. Not when it failed, and not when something was changed meanwhile: what the
+     *   fields hold is then not what was stored
+     */
+    fun endStoring(stored: Boolean): Boolean {
+        if (!storing) return false
+        storing = false
+        saveFailed = !stored
+        return stored
+    }
+
+    /** What the fields hold is stored now (on a stage: acted). */
     fun save() {
         val now = SavedDestination(url.trim(), key, headers)
         // The line under the title tells the same as home will (app/Live.saveServer): the server just got the test, or
@@ -366,6 +399,9 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
 
         /** The sample address without encryption. */
         private const val PlainUrl = "http://example.com/hook"
+
+        /** The address that was saved before, where the design's own could not be saved. */
+        private const val OlderUrl = "https://example.com/old"
 
         /** The samples of the design: how long the acted test takes, and what the failures it draws tell. */
         private const val SampleTookMs = 300L
@@ -414,7 +450,7 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
                     flat(s.headers), s.headerName, secret(s.headerValue), s.needHeader,
                     s.saved, s.was.url, secret(s.was.key), flat(s.was.headers),
                     f?.code, f?.said, f?.waitedSec, f?.movedTo, s.tookMs, s.keyChecked,
-                    real, s.loaded, s.hasServer, s.lastOkAt,
+                    real, s.loaded, s.hasServer, s.lastOkAt, s.saveFailed,
                 )
             },
             restore = { saved ->
@@ -451,6 +487,8 @@ internal class DestinationState(val edit: Boolean, start: DestinationStart = Des
                     loaded = v[30] as Boolean
                     hasServer = v[31] as Boolean
                     lastOkAt = v[32] as Long?
+                    // Android may give back what an older version of the app saved: that one had no such value.
+                    saveFailed = v.getOrNull(33) == true
                 }
             },
         )

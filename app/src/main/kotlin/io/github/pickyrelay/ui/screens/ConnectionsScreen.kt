@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.pickyrelay.R
+import io.github.pickyrelay.app.Live
 import io.github.pickyrelay.app.LocalNav
 import io.github.pickyrelay.app.LocalWorld
 import io.github.pickyrelay.app.givenNow
@@ -49,11 +50,30 @@ private const val ConnectionsToServer = 38
 private const val ConnectionsToGive = 1
 private const val ConnectionsToRecipes = 7
 
+/** The places every copy of this app connects to: the person's server, where contributions go, and the recipe list. */
+private const val ConnectionsPlaces = 3
+
 /** The name of the fourth place, as the company writes it in every language. */
 private const val ConnectionsGitHub = "GitHub"
 
 private val ConnectionsNameStyle = ts(17, 600)
 private val ConnectionsStepStyle = ts(15, line = 1.5)
+
+/**
+ * How many places this app connects to. The settings tell it on the line that leads to this screen.
+ *
+ * GitHub is a fourth place only for a person who chose "post with my GitHub name" (docs/화면-설계.md §4, 9): the app
+ * connected to it in these days, or a contribution on this phone's list was posted that way. Nobody else's app ever
+ * connects there.
+ */
+@Composable
+internal fun connectionPlaces(live: Live?): Int {
+    val context = LocalContext.current
+    val resumes = rememberResumes()
+    val toGitHub = remember(live, resumes) { if (live == null) 0 else ConnectionLog.lately(context, ConnectionLog.Place.GITHUB) }
+    val named = live?.givenNow()?.items?.any { it.named } == true
+    return if (toGitHub > 0 || named) ConnectionsPlaces + 1 else ConnectionsPlaces
+}
 
 /**
  * Screen 19 — where this app connects. The only places the app talks to, how often it did in the last 7 days,
@@ -75,11 +95,9 @@ fun ConnectionsScreen() {
     val toServer = counted?.getValue(ConnectionLog.Place.SERVER) ?: ConnectionsToServer
     val toGive = counted?.getValue(ConnectionLog.Place.GIVE) ?: ConnectionsToGive
     val toRecipes = counted?.getValue(ConnectionLog.Place.RECIPES) ?: ConnectionsToRecipes
-    // GitHub is a fourth place only for a person who chose "post with my GitHub name" (docs/화면-설계.md §4, 9):
-    // the app connected to it in these days, or a contribution on this phone's list was posted that way. Nobody
-    // else's app ever connects there.
     val toGitHub = counted?.getValue(ConnectionLog.Place.GITHUB) ?: 0
-    val withGitHub = toGitHub > 0 || live?.givenNow()?.items?.any { it.named } == true
+    val places = connectionPlaces(live)
+    val withGitHub = places > ConnectionsPlaces
     val host = if (live == null) {
         Samples.DESTINATION_URL.substringAfter("://").substringBefore('/')
     } else {
@@ -91,7 +109,7 @@ fun ConnectionsScreen() {
         topBar = { TopBar(onBack = { nav.back() }, backLabel = t(R.string.common_back)) },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Txt(count(R.plurals.links_title, if (withGitHub) 4 else 3), style = Type.title, modifier = Modifier.semantics { heading() })
+            Txt(count(R.plurals.links_title, places), style = Type.title, modifier = Modifier.semantics { heading() })
             Txt(t(R.string.links_sub), style = Type.titleSub, color = Pick.colors.sub)
         }
         BoxWithConstraints {

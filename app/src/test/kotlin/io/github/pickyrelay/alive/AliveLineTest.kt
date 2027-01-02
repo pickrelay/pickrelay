@@ -142,7 +142,7 @@ class AliveLineTest {
         val paused = facts(reading.copy(paused = true), now)
         assertEquals(0, paused.waiting)
         assertEquals(QuietLine.Plain(R.string.home_paused), QuietLine.of(paused))
-        val kept = facts(reading.copy(destination = null), now)
+        val kept = facts(reading.copy(destination = null, keep = Keeping(on = true)), now)
         assertEquals(0, kept.waiting)
         assertEquals(QuietLine.Plain(R.string.home_no_dest), QuietLine.of(kept))
     }

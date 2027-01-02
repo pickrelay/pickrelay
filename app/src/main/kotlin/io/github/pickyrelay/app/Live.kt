@@ -209,52 +209,80 @@ class Live(context: Context, tester: TestSend? = null) {
 
     /**
      * Saves the server, or that there is none ([url] blank): then app notifications are only kept on this phone, so
-     * keeping is turned on (design §32, §35). Everything that waits goes to a new server at once, with its tries
-     * counted from the start. It is finished also when the caller is cancelled.
+     * keeping is turned on (design §32, §35). It is finished also when the caller is cancelled.
+     *
+     * It answers as soon as that is stored, and the screen goes on with the answer. What follows is done behind it
+     * ([turnTo]): a request to the old server that is still running has to end first, and that can take a minute.
      *
      * @param tested the test of this very server just went through
-     * @return false when it could not be saved now (the phone's key store cannot be used)
+     * @return false when it could not be stored now (the phone is full, or its key store cannot be used): then nothing
+     *   has changed
      */
     suspend fun saveServer(url: String, key: String, headers: List<Pair<String, String>>, tested: Boolean): Boolean =
         withContext(Dispatchers.IO + NonCancellable) {
-            try {
-                val address = url.trim()
-                val relay = relay
+            val address = url.trim()
+            val relay = relay
+            val another = try {
                 if (address.isEmpty()) {
                     relay.settings.update { it.copy(destination = null, keep = it.keep.copy(on = true)) }
-                    relay.status.update { SendStatus() }
-                    return@withContext true
-                }
-                val old = server()
-                val same = old != null && !old.keyLost && !old.headersLost && old.url == address && old.key == key && old.headers == headers
-                if (!same) {
-                    val box = relay.box
-                    val wrappedKey = key.takeIf { it.isNotEmpty() }?.let { box.wrapString(it) }
-                    val wrappedHeaders = headers.map { (name, value) -> Header(name, box.wrapString(value)) }
-                    relay.settings.update { it.copy(destination = Destination(address, wrappedKey, wrappedHeaders)) }
-                    // The key and the headers were entered again, if they had been lost.
-                    box.forgetLoss()
-                    relay.sender.newServer()
-                }
-                val now = System.currentTimeMillis()
-                relay.status.update {
-                    when {
-                        // The server just got the test: the failing, if any, is over until a round says otherwise.
-                        tested -> SendStatus(lastOkAt = now)
-                        // Another server, not tested: nothing is known about it yet.
-                        !same -> SendStatus()
-                        else -> it
+                    true
+                } else {
+                    val old = server()
+                    val same = old != null && !old.keyLost && !old.headersLost && old.url == address && old.key == key && old.headers == headers
+                    if (!same) {
+                        val box = relay.box
+                        val wrappedKey = key.takeIf { it.isNotEmpty() }?.let { box.wrapString(it) }
+                        val wrappedHeaders = headers.map { (name, value) -> Header(name, box.wrapString(value)) }
+                        relay.settings.update { it.copy(destination = Destination(address, wrappedKey, wrappedHeaders)) }
                     }
+                    !same
                 }
-                sendNow()
-                true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 L.w(TAG) { "the server was not saved: ${e.javaClass.simpleName}" }
-                false
+                return@withContext false
             }
+            scope.launch(Dispatchers.IO) { turnTo(relay, server = address.isNotEmpty(), another = another, tested = tested) }
+            true
         }
+
+    /**
+     * What follows once the server is stored ([saveServer]): everything that waits goes to a new one at once, with its
+     * tries counted from the start, and what was known about the old one is forgotten.
+     *
+     * @param server there is a server now; false when none was entered
+     * @param another it is not the one that was saved before
+     */
+    private suspend fun turnTo(relay: Relay, server: Boolean, another: Boolean, tested: Boolean) {
+        try {
+            if (!server) {
+                relay.status.update { SendStatus() }
+                return
+            }
+            if (another) {
+                // The key and the headers were entered again, if they had been lost.
+                relay.box.forgetLoss()
+                relay.sender.newServer()
+            }
+            val now = System.currentTimeMillis()
+            relay.status.update {
+                when {
+                    // The server just got the test: the failing, if any, is over until a round says otherwise.
+                    tested -> SendStatus(lastOkAt = now)
+                    // Another server, not tested: nothing is known about it yet.
+                    another -> SendStatus()
+                    else -> it
+                }
+            }
+            sendNow()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The server is stored all the same: what waits goes to it when its turn comes.
+            L.w(TAG) { "what waits was not turned to the server just saved: ${e.javaClass.simpleName}" }
+        }
+    }
 
     /**
      * Sends the test of the "send to" screen to a server as it is typed there, saved or not (send/TestSend).

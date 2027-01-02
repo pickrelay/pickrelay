@@ -115,7 +115,8 @@ class AliveTest {
     fun withNothingElseToTellTheLineSaysPausedThenNoServerThenSending() {
         fun line(s: Settings) = QuietLine.of(QuietLine.Facts(s))
         assertEquals(QuietLine.USUAL, line(Settings(destination = server)))
-        assertEquals("no server yet: kept on the phone", QuietLine.Plain(R.string.home_no_dest), line(Settings()))
+        assertEquals("no server yet: kept on the phone", QuietLine.Plain(R.string.home_no_dest), line(Settings(keep = Keeping(on = true))))
+        assertEquals("and keeping turned off as well", QuietLine.Plain(R.string.one_nothing), line(Settings()))
         assertEquals(QuietLine.Plain(R.string.home_paused), line(Settings(destination = server, paused = true)))
         assertEquals("paused comes first", QuietLine.Plain(R.string.home_paused), line(Settings(paused = true)))
     }
@@ -124,7 +125,8 @@ class AliveTest {
     fun whatIsReadDoesNotChangeTheLine() {
         fun line(s: Settings) = QuietLine.of(QuietLine.Facts(s))
         for (s in everyChoice()) {
-            assertEquals("$s", line(Settings(destination = s.destination, paused = s.paused)), line(s))
+            // Whether anything is kept does, but only while there is no server.
+            assertEquals("$s", line(Settings(destination = s.destination, paused = s.paused, keep = s.keep)), line(s))
         }
     }
 

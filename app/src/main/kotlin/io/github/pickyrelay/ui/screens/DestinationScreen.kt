@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -48,6 +49,7 @@ import io.github.pickyrelay.ui.theme.Pick
 import io.github.pickyrelay.ui.theme.Type
 import io.github.pickyrelay.ui.theme.ts
 import java.text.NumberFormat
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl
@@ -98,21 +100,21 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
         }
     }
 
-    // Saving goes on when the screen is left: the next screen shows what was saved as soon as it is.
-    val keep: (tested: Boolean, withoutServer: Boolean) -> Unit = { tested, withoutServer ->
-        if (live != null) {
-            val url = if (withoutServer) "" else state.url
-            val key = state.key
-            val headers = state.headers
-            live.scope.launch { live.saveServer(url, key, headers, tested) }
-        }
+    // Stores what the fields hold, or that there is no server, and goes on ([then]) only once it is stored: a phone
+    // that is full stores nothing, and then the screen stays and says so. The storing itself is finished also when the
+    // screen is left meanwhile. On a stage there is nothing to store.
+    val scope = rememberCoroutineScope()
+    fun keep(tested: Boolean, withoutServer: Boolean = false, then: () -> Unit) {
+        if (live == null) return then()
+        if (!state.startStoring()) return
+        val url = if (withoutServer) "" else state.url
+        val key = state.key
+        val headers = state.headers
+        val stored = live.scope.async { live.saveServer(url, key, headers, tested) }
+        scope.launch { if (state.endStoring(stored.await())) then() }
     }
-    val save = {
-        if (state.mayBeUsed()) {
-            keep(state.phase == 2, false)
-            state.save()
-        }
-    }
+    val save = { if (state.mayBeUsed()) keep(tested = state.phase == 2) { state.save() } }
+    val toPermission: () -> Unit = { nav.go(Route.Permission) }
 
     // "Show me how", for a person who has no server: the guide this build names (the brand's brand.json), in the
     // language the app is shown in, opened in the phone's internet app. A build that names none does not offer it.
@@ -142,7 +144,10 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
             }
         },
         bottomBar = {
-            if (state.changed) {
+            if (state.saveFailed) {
+                // In the place of the note, right above the buttons: what was pressed did not happen.
+                DestinationAlert(t(R.string.dest_save_failed), Modifier.fillMaxWidth(), TextAlign.Center)
+            } else if (state.changed) {
                 Txt(
                     t(R.string.dest_edit_note),
                     style = Type.note,
@@ -168,20 +173,11 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
                     LaterButton(
                         text = t(R.string.test_later),
                         note = t(R.string.test_later_why),
-                        onClick = {
-                            keep(false, false)
-                            nav.go(Route.Permission)
-                        },
+                        onClick = { keep(tested = false, then = toPermission) },
                     )
                 }
                 if (state.phase == 2) {
-                    PrimaryButton(
-                        text = t(R.string.common_next),
-                        onClick = {
-                            keep(true, false)
-                            nav.go(Route.Permission)
-                        },
-                    )
+                    PrimaryButton(text = t(R.string.common_next), onClick = { keep(tested = true, then = toPermission) })
                 }
             }
         },
@@ -267,10 +263,7 @@ fun DestinationScreen(start: DestinationStart = DestinationStart.Plain, edit: Bo
         DestinationOptions(
             state = state,
             onGuide = onGuide,
-            onStartWithout = {
-                keep(false, true)
-                nav.go(Route.Permission)
-            },
+            onStartWithout = { keep(tested = false, withoutServer = true, then = toPermission) },
         )
 
         if (!edit && state.failure == null) DestinationPreview(shown)

@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import androidx.annotation.StringRes
 import io.github.pickyrelay.R
 import io.github.pickyrelay.relay.Destination
+import io.github.pickyrelay.relay.Keeping
 import io.github.pickyrelay.relay.Mode
 import io.github.pickyrelay.relay.Reading
 import io.github.pickyrelay.relay.Settings
@@ -70,8 +71,19 @@ class QuietLineTest {
 
     @Test
     fun withoutAServerItSaysThatAlertsStayOnThisPhone() {
-        assertEquals(plain(R.string.home_no_dest), line(Settings(apps = Reading(Mode.ALL))))
-        assertEquals("paused comes first", plain(R.string.home_paused), line(Settings(apps = Reading(Mode.ALL), paused = true)))
+        val kept = Settings(apps = Reading(Mode.ALL), keep = Keeping(on = true))
+        assertEquals(plain(R.string.home_no_dest), line(kept))
+        assertEquals("paused comes first", plain(R.string.home_paused), line(kept.copy(paused = true)))
+    }
+
+    @Test
+    fun withoutAServerNothingIsSaidToBeKeptWhileKeepingIsOff() {
+        val nothing = Settings(apps = Reading(Mode.ALL))
+        assertFalse("keeping starts turned off", nothing.keep.on)
+        assertEquals(plain(R.string.one_nothing), line(nothing))
+        assertEquals("paused comes first", plain(R.string.home_paused), line(nothing.copy(paused = true)))
+        // With a server it makes no difference: what was chosen is sent.
+        assertEquals(QuietLine.USUAL, line(nothing.copy(destination = server)))
     }
 
     @Test
@@ -90,7 +102,7 @@ class QuietLineTest {
         assertEquals(plain(R.string.home_paused), line(paused))
 
         // Used without a server, the same order; "kept on this phone" stands where "sending" does.
-        val kept = Settings(apps = Reading(Mode.ALL))
+        val kept = Settings(apps = Reading(Mode.ALL), keep = Keeping(on = true))
         assertEquals(plain(R.string.home_no_apps), line(kept, missingApps = true, asks = 1))
         assertEquals(QuietLine.Asks(1), line(kept, asks = 1))
         assertEquals(plain(R.string.home_no_dest), line(kept))
@@ -113,7 +125,8 @@ class QuietLineTest {
         assertEquals("nothing waits any more", QuietLine.USUAL, line(status = refused, waiting = 0))
         // Paused: nothing is tried, so what failed before the pause is not told as if it went on.
         assertEquals(plain(R.string.home_paused), line(reading.copy(paused = true), status = refused, waiting = 1))
-        assertEquals("the server was taken away", plain(R.string.home_no_dest), line(reading.copy(destination = null), status = refused, waiting = 1))
+        val without = reading.copy(destination = null, keep = Keeping(on = true))
+        assertEquals("the server was taken away", plain(R.string.home_no_dest), line(without, status = refused, waiting = 1))
     }
 
     @Test
@@ -132,12 +145,16 @@ class QuietLineTest {
     fun theWordsAreTheOnesHomeShows() {
         assertEquals("Sending only what you chose", QuietLine.USUAL.words(english))
         assertEquals("고른 것만 보내고 있어요", QuietLine.USUAL.words(korean))
-        for (text in listOf(R.string.home_no_texts, R.string.home_no_apps, R.string.home_no_both, R.string.home_paused, R.string.home_no_dest)) {
+        val plain = listOf(
+            R.string.home_no_texts, R.string.home_no_apps, R.string.home_no_both, R.string.home_paused, R.string.home_no_dest, R.string.one_nothing,
+        )
+        for (text in plain) {
             for (ctx in listOf(english, korean)) assertEquals(ctx.getString(text), plain(text).words(ctx))
         }
         assertEquals("앱 알림을 못 읽고 있어요", plain(R.string.home_no_apps).words(korean))
         assertEquals("잠시 멈췄어요", plain(R.string.home_paused).words(korean))
         assertEquals("이 폰에 모아 두고 있어요", plain(R.string.home_no_dest).words(korean))
+        assertEquals("아무것도 보내지 않아요.", plain(R.string.one_nothing).words(korean))
     }
 
     @Test

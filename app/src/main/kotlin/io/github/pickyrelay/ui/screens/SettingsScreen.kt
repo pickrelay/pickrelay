@@ -81,9 +81,8 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// Sample data: what the rows count.
+// Sample data: how many formats the sample person contributed.
 private const val SettingsDonations = 3
-private const val SettingsPlaces = 3
 
 /** How many days saved notifications can be kept. One more choice comes after these: forever. */
 private val SettingsDayChoices = listOf(1, 7, 30)
@@ -181,6 +180,7 @@ fun SettingsScreen() {
     var asking by rememberSaveable { mutableStateOf(false) }
     // How many formats this person contributed: the list on this phone ("my contributions").
     val donations = if (live == null) SettingsDonations else live.givenNow()?.items?.size ?: 0
+    val connected = connectionPlaces(live)
 
     val permLines: List<SettingsPermLine> = if (live == null) {
         // The real app opens the phone's settings for this permission. Here it switches the sample.
@@ -328,7 +328,7 @@ fun SettingsScreen() {
             val neededOff = permLines.any { it.needed && !it.on }
             val permsValue = if (offCount == 0) t(R.string.settings_perms_ok) else t(R.string.settings_perms_off, "n" to offCount)
             val mine = t(R.string.common_count, "n" to donations)
-            val places = count(R.plurals.settings_connections_n, SettingsPlaces)
+            val places = count(R.plurals.settings_connections_n, connected)
             val exportWhy = t(R.string.settings_export_why)
             // Next to the two texts a row keeps 12 of room and its arrow.
             val stacked = mustStack(

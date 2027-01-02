@@ -76,14 +76,15 @@ import io.github.pickyrelay.ui.theme.ts
 /** A value that is kept but never shown. */
 private const val Hidden = "••••"
 
-/** A short orange line under a field: something has to be fixed before going on. */
+/** A short orange line under a field, or above the buttons: something has to be fixed before going on, or done again. */
 @Composable
-internal fun DestinationAlert(text: String) {
+internal fun DestinationAlert(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Unspecified) {
     Txt(
         text,
         style = ts(14, 600, 1.5),
         color = Pick.colors.orange,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+        align = align,
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Assertive },
     )
 }
 

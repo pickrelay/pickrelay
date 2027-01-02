@@ -56,6 +56,7 @@ object Looks {
             Look("42-RecipeNew", Route.MyRecipes(MyRecipesView.New)),
             Look("43-RecipeEdit", Route.MyRecipes(MyRecipesView.Edit)),
             Look("44-DestinationEdit", Route.Destination(edit = true)),
+            Look("44-DestinationNotSaved", Route.Destination(DestinationStart.NotSaved, edit = true)),
             Look("45-HomeServer", Route.Home(HomeState.ServerSilent)),
             Look("48-HomeProblemDark", Route.Home(HomeState.PermissionOff), dark = true),
             Look("50-About", Route.About),

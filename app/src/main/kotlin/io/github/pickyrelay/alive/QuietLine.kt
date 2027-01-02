@@ -13,6 +13,7 @@ import io.github.pickyrelay.ui.kit.fill
 import io.github.pickyrelay.ui.screens.FailCodePlace
 import io.github.pickyrelay.ui.screens.failCode
 import io.github.pickyrelay.ui.screens.failTitleText
+import io.github.pickyrelay.ui.screens.withoutServerText
 
 /**
  * The one line of the quiet notification (design §25). It is always a text home shows too, so the two never say
@@ -74,7 +75,8 @@ internal sealed interface QuietLine {
          * 3. a recipe that would read more;
          * 4. paused.
          *
-         * Used without a server, it says that alerts are kept on this phone.
+         * Used without a server, it says that alerts are kept on this phone, or that nothing is sent when the person
+         * turned keeping off too.
          */
         fun of(facts: Facts): QuietLine {
             val s = facts.settings
@@ -89,7 +91,7 @@ internal sealed interface QuietLine {
                 stuck && failure != null -> Failure(failure.fail, failure.code)
                 facts.asks > 0 -> Asks(facts.asks)
                 s.paused -> Plain(R.string.home_paused)
-                s.destination == null -> Plain(R.string.home_no_dest)
+                s.destination == null -> Plain(withoutServerText(s))
                 else -> USUAL
             }
         }

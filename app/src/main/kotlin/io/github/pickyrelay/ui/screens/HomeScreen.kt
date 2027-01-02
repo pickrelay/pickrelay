@@ -1,5 +1,6 @@
 package io.github.pickyrelay.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +39,7 @@ import io.github.pickyrelay.recipe.RecipeChoices
 import io.github.pickyrelay.recipe.localized
 import io.github.pickyrelay.relay.Chooser
 import io.github.pickyrelay.relay.Mode
+import io.github.pickyrelay.relay.Settings
 import io.github.pickyrelay.send.Fail
 import io.github.pickyrelay.send.Hosts
 import io.github.pickyrelay.send.ServerTrouble
@@ -412,9 +414,7 @@ private fun HomeLive(live: Live) {
                 attention = false,
             )
             destination == null -> HomeHeader(
-                // Without a server app notifications are saved on the phone, unless the person turned saving off:
-                // then nothing is saved either, and home must not say that it is.
-                title = t(if (settings.keep.on) R.string.home_no_dest else R.string.one_nothing),
+                title = t(withoutServerText(settings)),
                 sub = t(R.string.home_no_dest_sub),
                 action = t(R.string.home_no_dest_add),
                 onAction = { nav.go(Route.Destination(edit = true)) },
@@ -629,6 +629,14 @@ private fun HomeLive(live: Live) {
         }
     }
 }
+
+/**
+ * What home says first while there is no server. App notifications are saved on the phone then, unless the person turned
+ * saving off: then nothing is saved either, and nothing may say that it is. The quiet notification says the same
+ * (alive/QuietLine).
+ */
+@StringRes
+internal fun withoutServerText(settings: Settings): Int = if (settings.keep.on) R.string.home_no_dest else R.string.one_nothing
 
 /** "Only 6 of today's 48 alerts left this phone": both numbers bold, the one that left the phone in blue. */
 @Composable

@@ -55,7 +55,7 @@ sealed interface Route : Serializable {
 }
 
 /** The starting states of "where to send" that the design shows (screens 3, 35, 36, 37, 38). */
-enum class DestinationStart { Plain, KeyOpen, WrongAddress, NoAnswer, Refused, NotEncrypted }
+enum class DestinationStart { Plain, KeyOpen, WrongAddress, NoAnswer, Refused, NotEncrypted, NotSaved }
 
 /** What the home screen has to say first (screens 10, 22, 11, 45, 16, 47). */
 enum class HomeState { Normal, Empty, PermissionOff, ServerSilent, RecipeAsks, NeverTurnedOn }

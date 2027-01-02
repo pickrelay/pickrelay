@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.pickyrelay.R
+import io.github.pickyrelay.alive.QuietLine
 import io.github.pickyrelay.app.Edition
 import io.github.pickyrelay.app.DestinationStart
 import io.github.pickyrelay.app.Live
@@ -64,6 +65,11 @@ import io.github.pickyrelay.store.StoreJson
 import io.github.pickyrelay.ui.kit.Times
 import io.github.pickyrelay.ui.screens.senderShown
 import io.github.pickyrelay.ui.screens.whyNot
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -106,6 +112,7 @@ class LiveScreensTest {
 
     /** The name of the bank recipe of this repository, in Korean. */
     private val bankRecipe = "은행 거래내역 저장"
+    private val box = PlainSecretBox()
     private lateinit var relay: Relay
     private lateinit var prefs: Prefs
     private lateinit var world: World
@@ -122,7 +129,7 @@ class LiveScreensTest {
             .setTaskExecutor(SynchronousExecutor())
             .build()
         WorkManagerTestInitHelper.initializeTestWorkManager(app, work)
-        relay = Relay.forTests(app, PlainSecretBox())
+        relay = Relay.forTests(app, box)
         prefs = Prefs(app)
         // The test of a server is sent as the real one is, with a phone that is online.
         world = World(prefs, live = Live(app, TestSend(Webhook(Webhook.client()), { NetNow.OK })))
@@ -173,11 +180,14 @@ class LiveScreensTest {
         until { shown(word(R.string.home_no_dest)) }
         sees(word(R.string.home_no_dest_sub))
         assertTrue(clickable(word(R.string.home_no_dest_add)))
+        fun quietLine() = QuietLine.of(QuietLine.Facts(stored())).words(korean)
+        assertEquals("the quiet notification says the same", word(R.string.home_no_dest), quietLine())
 
         // Saving turned off: nothing is saved either, and home does not say that it is.
         chosen { it.copy(keep = it.keep.copy(on = false)) }
         until { shown(word(R.string.one_nothing)) }
         notShown(word(R.string.home_no_dest))
+        assertEquals("nor does the quiet notification", word(R.string.one_nothing), quietLine())
     }
 
     @Test
@@ -529,6 +539,104 @@ class LiveScreensTest {
         press(word(R.string.dest_save_untested))
         until { shown(word(R.string.common_saved)) }
         sees(untested)
+    }
+
+    /** A phone that is full, or whose key store cannot be used just now, stores nothing. Here the key store is the one. */
+    @Test
+    fun aServerThatCouldNotBeStoredIsNotCalledSavedAndCanBeSavedAgain() {
+        val failed = word(R.string.dest_save_failed)
+        val other = server.url("/other").toString()
+        chosen { it.copy(destination = elsewhere) }
+        show(Route.Destination(edit = true))
+        until { shown(word(R.string.ready_untested)) }
+        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement(other)
+        compose.waitForIdle()
+        sees(word(R.string.dest_edit_note))
+
+        box.unavailable = true
+        press(word(R.string.dest_save_untested))
+        until { shown(failed) }
+        notShown(word(R.string.common_saved))
+        box.unavailable = false
+        assertEquals("nothing has changed", elsewhere, stored().destination)
+
+        // What is typed next takes the words away, and the same button saves it.
+        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement(other + "2")
+        compose.waitForIdle()
+        notShown(failed)
+        sees(word(R.string.dest_edit_note))
+        press(word(R.string.dest_save_untested))
+        until { shown(word(R.string.common_saved)) }
+        notShown(failed)
+        assertEquals(other + "2", stored().destination?.url)
+    }
+
+    @Test
+    fun theFirstScreensGoOnOnlyOnceTheServerIsStored() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = MockResponse.Builder().code(204).build()
+        }
+        val failed = word(R.string.dest_save_failed)
+        val url = server.url("/hook").toString()
+        show(Route.Destination())
+        until { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+
+        // Without an address nothing is stored either: the screen stays.
+        box.unavailable = true
+        press(word(R.string.dest_no_server))
+        press(word(R.string.dest_without))
+        until { shown(failed) }
+        sees(word(R.string.dest_title))
+
+        compose.onNode(hasSetTextAction()).performTextInput(url)
+        compose.waitForIdle()
+        notShown(failed)
+        press(word(R.string.test_send))
+        until { clickable(word(R.string.common_next)) }
+        press(word(R.string.common_next))
+        until { shown(failed) }
+        sees(word(R.string.dest_title))
+
+        box.unavailable = false
+        assertEquals(Settings(), stored())
+        press(word(R.string.common_next))
+        until { !shown(word(R.string.dest_title)) }
+        assertEquals(url, stored().destination?.url)
+    }
+
+    /** A request can take a minute, and the one to the old server often does: that is why another one is being entered. */
+    @Test
+    fun savingDoesNotWaitForARequestToTheOldServerThatIsStillRunning() {
+        val arrived = CountDownLatch(1)
+        val answer = CountDownLatch(1)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.url.encodedPath != "/old") return MockResponse.Builder().code(204).build()
+                arrived.countDown()
+                answer.await(30, TimeUnit.SECONDS)
+                return MockResponse.Builder().code(500).build()
+            }
+        }
+        val now = System.currentTimeMillis()
+        chosen { it.copy(apps = Reading(Mode.PICKED, picked = setOf(bank)), destination = Destination(server.url("/old").toString())) }
+        val waiting = LogRow(at = now, via = "APP", label = bank, result = LogResult.WAITING)
+        relay.db.addWaiting(waiting, "E1", box.wrapString("""{"eventId":"E1"}"""), now)
+        val round = CoroutineScope(Dispatchers.IO).launch { relay.sender.round() }
+        try {
+            until { arrived.count == 0L }
+            show(Route.Destination(edit = true))
+            until { shown(word(R.string.ready_untested)) }
+            compose.onAllNodes(hasSetTextAction())[0].performTextReplacement(server.url("/new").toString())
+            compose.waitForIdle()
+            press(word(R.string.dest_save_untested))
+            until { shown(word(R.string.common_saved)) }
+            assertTrue("the old server has still not answered", round.isActive)
+            assertEquals(server.url("/new").toString(), stored().destination?.url)
+        } finally {
+            answer.countDown()
+        }
+        // Once it has, what waits is turned to the new server: at once, and with its tries counted from the start.
+        until { round.isCompleted && relay.db.due(System.currentTimeMillis(), 10).singleOrNull()?.attempts == 0 }
     }
 
     @Test
