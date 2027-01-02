@@ -213,10 +213,10 @@ private fun brokenWord(layout: TextLayoutResult): String? {
     return null
 }
 
-/** The words of a node, or of what is inside it. */
+/** The words of a node, or of what is inside it. An empty field is read aloud by its label. */
 internal fun wordsOf(node: SemanticsNode): String {
     val own = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }
-        ?: node.config.getOrNull(SemanticsProperties.EditableText)?.text
+        ?: node.config.getOrNull(SemanticsProperties.EditableText)?.text?.ifBlank { null }
         ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
     if (!own.isNullOrBlank()) return own.take(60)
     return node.children.joinToString(" ") { wordsOf(it) }.trim().take(60)

@@ -35,7 +35,7 @@ Good to know
 • When you pick senders, you see the numbers that texted you in the last 30 days. Tapping one shows its texts on screen only.
 • For notifications it checks the app first and only opens notifications from apps you chose. While “Save first, choose later” is on, notifications from every app except texting apps are saved on this phone.
 • What you choose is sent as it is written, and chat notifications include other people’s words. Choose only what you are comfortable sending.
-• You can contribute a sample notification to help build recipes. Only the one you decide to post goes public on GitHub, after you have seen it with digits changed and names hidden.
+• You can contribute a sample text or notification to help build recipes. For a text, only the words you paste are used. Only the one you decide to post goes public on GitHub, after you have seen it with digits changed and names hidden.
 • PickyRelay is an independent open-source project. It isn’t affiliated with or endorsed by any bank, card company or messenger.
 
 All the code is open (Apache-2.0).

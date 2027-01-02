@@ -139,6 +139,13 @@ class GivingTest {
     }
 
     @Test
+    fun onlyASenderARecipeNamesIsKnown() {
+        assertTrue(Giving.knows(book, "1588-2100") && Giving.knows(book, "+82 1588-2100"))
+        for (other in listOf("1600-7777", "32665", "EXAMPLEBANK")) assertFalse(other, Giving.knows(book, other))
+        assertFalse(Giving.knows(null, "1588-2100"))
+    }
+
+    @Test
     fun aNumberThatMayBeAPersonsIsNotTaken() {
         for (number in listOf("010-1234-5678", "01012345678", "+82 10-1234-5678", "02-123-4567", "202 555 0100", "+1 202 555 0100", "")) {
             assertNull(number, Giving.sender(book, number, "KR"))

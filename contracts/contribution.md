@@ -40,8 +40,9 @@ It should be all you need to run a relay yourself, to make an app of your own, o
 The words were masked on the phone: every number was replaced by another one with as many digits and the same shape, and the words the user hid are `○○○`.
 Before posting, the user sees exactly what will go out. There's no way around that preview.
 
-**For a text (`via: sms`), the words are only ever ones the user pasted** (in the code since 2027-01-02; the app up to 0.2.0 sends app notifications only this way).
-What the app reads with the text permission goes to the user's own server and is never used here, and the screen for pasting doesn't fill it in either:
+**For a text (`via: sms`), the words are only ever ones the user pasted** (since 0.3.0; the app up to 0.2.0 sends app notifications only this way).
+What the app reads with the text permission goes to the user's own server and is never used here, and the screen for pasting doesn't fill it in either.
+The same goes for the sender: unless a recipe already names it, and so has made it public, only what the user typed is posted.
 Google Play allows what an app gets through that permission to be used only for the core feature it was approved for. Forks keep to this, too.
 
 ## 2. The rules

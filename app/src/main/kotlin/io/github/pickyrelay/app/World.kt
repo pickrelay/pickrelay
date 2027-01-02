@@ -12,7 +12,7 @@ object Edition {
     val isPlay: Boolean = BuildConfig.EDITION == "play"
 
     /**
-     * Whether this app reads texts: both editions do. Google Play has allowed it since version 0.2.0 (2026-12-30);
+     * Whether this app reads texts: both editions do. Google Play has allowed it since version 0.2.0 (2027-01-02);
      * before that its edition read app notifications only. The screens still ask, and know what to show without texts:
      * that goes when it is decided what becomes of the direct edition (docs/구상.md §7-1).
      */

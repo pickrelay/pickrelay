@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.LocaleList
 import android.os.Looper
+import android.telephony.TelephonyManager
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.pickyrelay.R
@@ -624,6 +626,7 @@ class GiveScreensTest {
     // ── a text the person pastes ──
 
     private val nh = "15882100"
+    private val unnamed = "16007777"
     private val friend = "01012345678"
     private val pasted = "[Web발신]\n농협 입금73,000원\n12/18 09:12 352-****-4054-93 홍길동 잔액123,189원"
 
@@ -635,6 +638,7 @@ class GiveScreensTest {
         FakeTextProvider.texts += listOf(
             FakeSmsStore.Sms(1, nh, "농협 출금35,000원 12/06 19:20 352-****-1234-56 읽은문자 잔액91,000원", now - 60_000),
             FakeSmsStore.Sms(2, friend, "저녁 먹고 들어갈게", now - 50_000),
+            FakeSmsStore.Sms(3, unnamed, "예시가게 결제 12,000원", now - 40_000),
         )
         shadowOf(app).grantPermissions(*Texts.textPermissions.toTypedArray())
     }
@@ -643,8 +647,8 @@ class GiveScreensTest {
         app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", words))
 
     /** What stands in the field for the text. */
-    private fun field(): String =
-        compose.onNode(hasContentDescription(word(R.string.give_paste_body))).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+    private fun field(label: Int = R.string.give_paste_body): String =
+        compose.onNode(hasContentDescription(word(label))).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
 
     private fun canPress(text: String): Boolean =
         nodes(hasText(text) and hasClickAction() and SemanticsMatcher.keyNotDefined(SemanticsProperties.Disabled)).isNotEmpty()
@@ -726,6 +730,50 @@ class GiveScreensTest {
         until { shown(word(R.string.mine_title).replace("{n}", "1")) }
         sees("농협")
         sees(item.text)
+    }
+
+    @Test
+    fun aSenderNoRecipeNamesIsPostedOnlyAsThePersonTypedIt() {
+        phoneWithTexts()
+        // Eight digits are the number of a business in Korea only.
+        shadowOf(app.getSystemService(TelephonyManager::class.java)).setSimCountryIso("kr")
+        copy(pasted)
+        show(Route.NumberDetail(unnamed))
+        until { clickable(word(R.string.one_sender_contribute)) }
+        press(word(R.string.one_sender_contribute))
+        until { clickable(word(R.string.give_paste_sender_need)) || shown(word(R.string.give_paste_sender_need)) }
+
+        // The number that was read with the text permission is shown, but not put in.
+        assertEquals("", field(R.string.give_sender))
+        press(word(R.string.key_paste))
+        until { field() == pasted }
+        assertFalse(canPress(word(R.string.give_paste_sender_need)) || shown(word(R.string.common_next)))
+
+        // A slip of the finger goes no further.
+        val typed = compose.onNode(hasContentDescription(word(R.string.give_sender)))
+        typed.performTextReplacement("1600-7778")
+        until { canPress(word(R.string.common_next)) }
+        press(word(R.string.common_next))
+        until { shown(word(R.string.give_paste_sender_other)) }
+        notShown(word(R.string.give_title))
+
+        typed.performTextReplacement("1600 7777")
+        until { !shown(word(R.string.give_paste_sender_other)) }
+        press(word(R.string.common_next))
+        until { shown(word(R.string.give_title)) }
+
+        // Back, both are still there.
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        until { shown(word(R.string.give_paste_sub)) }
+        assertEquals(listOf("1600 7777", pasted), listOf(field(R.string.give_sender), field()))
+        press(word(R.string.common_next))
+        until { clickable(word(R.string.give_send)) }
+        press(word(R.string.give_send))
+        until { shown(word(R.string.give_done)) }
+        val sent = Recipes.json.parseToJsonElement(asked.single().second) as JsonObject
+        assertNull(Contributions.problem(sent))
+        assertEquals(unnamed, (sent.getValue("from") as JsonPrimitive).content)
+        assertEquals(unnamed, given().single().from)
     }
 
     @Test

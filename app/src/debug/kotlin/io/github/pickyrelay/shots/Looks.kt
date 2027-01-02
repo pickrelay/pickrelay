@@ -62,6 +62,7 @@ object Looks {
             Look("48-HomeProblemDark", Route.Home(HomeState.PermissionOff), dark = true),
             Look("50-About", Route.About),
             Look("52-GiveText", Route.GiveText()),
+            Look("52-GiveTextSender", Route.GiveText("1600-7777")),
         ),
         1176 to listOf(Look("31-HomeLarge", Route.Home(), fontScale = 2f)),
         1310 to listOf(Look("49-MainLarge", Route.Main(), fontScale = 2f)),

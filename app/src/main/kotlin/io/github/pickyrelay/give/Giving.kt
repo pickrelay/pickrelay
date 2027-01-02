@@ -252,6 +252,12 @@ object Giving {
         return plain.takeIf { Contributions.isSender(it, country(namingSender(book, sender), phone)) }
     }
 
+    /**
+     * Whether a recipe of the list names [sender], so that it is public already. The sender of any other text comes
+     * from the texts on the phone, and is posted only as the person typed it (screen 52).
+     */
+    fun knows(book: Book?, sender: String): Boolean = namingSender(book, sender).isNotEmpty()
+
     /** The recipes of the list that read texts from [sender]. */
     private fun namingSender(book: Book?, sender: String): List<LoadedRecipe> =
         book?.recipes.orEmpty().filter { recipe -> recipe.recipe.sources.sms.any { Senders.same(it.from, sender) } }
