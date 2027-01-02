@@ -5,7 +5,8 @@ Forward only the SMS and app notifications you choose, to the server you choose.
 
 - 상태: 2026-12-19 시작 — 계획과 화면을 모두 정했고(2026-12-20), 코드는 읽기 · 보내기 · 레시피 · 서버 쪽(해석기 · 구글 시트 받는 쪽) · 모양 기부까지 만들었다(2026-12-23). 기부 받는 길(프로젝트 봇 · 익명 중계)은 열었고 시험 기부로 확인했다(2026-12-24 — 이름 없이 · 내 GitHub 이름으로). 실제 폰에서는 앱 알림(2026-12-25)과 문자(2026-12-28)를 읽어 보내는 데까지 확인했고, 구글 시트 받는 쪽도 실제 시트에서 확인했다(2026-12-28 — 열쇠를 넣은 시트만 아직). **구글 플레이에 열려 있다(첫 판 0.1.0 — 2026-12-28, 지금 판 0.2.0 — 2026-12-30부터 문자도 읽는다. 한국에 먼저).**
 - 내놓는 곳: [구글 플레이](https://play.google.com/store/apps/details?id=io.github.pickyrelay.play)(문자 + 앱 알림 — 한국에 먼저 열었다). 내놓는 앱은 이것 하나다.
-- 앱을 만들어 서명하는 법 · 내려받은 앱이 이 코드로 만든 것인지 견주어 보는 법: [docs/내놓기.md](docs/내놓기.md) — GitHub에는 앱 파일을 내놓지 않았다.
+- **직접 빌드해서 쓰려면**: 아래 [직접 빌드하기](#직접-빌드하기) — GitHub에는 앱 파일(APK)을 내놓지 않았다.
+- 앱을 만들어 서명하는 법 · 내려받은 앱이 이 코드로 만든 것인지 견주어 보는 법: [docs/내놓기.md](docs/내놓기.md)
 - 앱이 진짜인지 확인하려면: 폰에 깔린 앱의 지문(SHA-256)을 [AppVerifier](https://github.com/soupslurpr/AppVerifier) 같은 다른 앱으로 보고 아래와 견준다. 같으면 진짜다.
   - 구글 플레이에서 받은 앱(`io.github.pickyrelay.play`)
     - 안드로이드 16까지: `CF:D9:76:97:EF:5A:02:FD:D2:51:02:F5:16:55:3F:73:63:A0:4D:DA:85:8C:F0:5C:0B:69:71:CB:BE:DE:3B:D7`
@@ -23,3 +24,31 @@ Forward only the SMS and app notifications you choose, to the server you choose.
 - 보태려면: [CONTRIBUTING.md](CONTRIBUTING.md) — 보태는 길 · 보내기 전에 · 받지 않는 것. 누가 어떻게 정하나: [GOVERNANCE.md](GOVERNANCE.md)
 - 보안 문제를 찾았다면: [SECURITY.md](SECURITY.md) — 누구나 보는 이슈 말고 따로 알리는 길
 - 나라별 레시피 조사: [docs/reports/나라별 문자 알림 레시피 조사.md](docs/reports/나라별%20문자%20알림%20레시피%20조사.md)
+
+## 직접 빌드하기
+
+JDK 17과 안드로이드 SDK가 있어야 한다(SDK는 안드로이드 스튜디오를 깔면 함께 깔린다).
+SDK가 있는 폴더를 환경 변수 `ANDROID_HOME`에 적어 두고 이렇게 한다.
+
+```bash
+git clone https://github.com/pickyrelay/pickyrelay.git
+cd pickyrelay
+./gradlew :app:assembleDirectDefaultDebug
+```
+
+만든 앱은 `app/build/outputs/apk/directDefault/debug/app-direct-default-debug.apk`다. 폰으로 옮겨서 누르면 깔린다.
+윈도우에서는 `./gradlew` 대신 `gradlew.bat`를 쓴다(맥과 리눅스에서만 해 보았다).
+
+- 알림 읽기가 눌리지 않으면: 폰 설정에서 이 앱의 '앱 정보'를 열고, 오른쪽 위 점 세 개 → '제한된 설정 허용'을 누른다.
+- 구글 플레이에서 받은 앱과는 다른 앱으로 깔린다. 둘 다 켜 두면 같은 문자가 두 번 가므로 하나만 켜 둔다.
+- 이렇게 만든 것은 시험판이다('피키릴레이 화면 목록'이라는 아이콘이 하나 더 생긴다). 오래 쓸 앱은 내 키로 서명해서 만든다 — [docs/내놓기.md](docs/내놓기.md).
+
+### 고쳐서 내 앱으로 배포하려면
+
+1. `brands/myapp/`처럼 새 폴더를 만들고, 그 안의 `brand.json`에 내 앱의 이름과 패키지 이름을 적는다 —
+   [가장 짧은 예](contracts/brand/examples/valid/smallest.json)를 복사해서 시작한다(`id`는 폴더 이름과 같아야 한다). 나머지 칸은 [여기](contracts/README.md#전용-앱이-알아-둘-것-brand)에 적혀 있다.
+   아이콘은 `brands/default/icon/` 폴더를 그 안에 복사한 뒤 내 그림으로 바꾼다.
+2. 폴더 이름을 넣어서 만든다 — `./gradlew :app:assembleDirectMyappDebug`.
+3. 개인정보 처리방침은 내 것으로 쓴다. 앱 안의 글은 [docs/화면-글.md](docs/화면-글.md)의 `policy_`로 시작하는 줄이다.
+4. 배포할 파일은 `tools/build-release.sh`로 만든다 — 그 파일의 `brand=default` 줄을 내 폴더 이름으로 바꾸고, 바꾼 것을 커밋한 뒤에 돌린다.
+   내 키를 만들어 서명하는 차례는 [docs/내놓기.md](docs/내놓기.md)에 있다. 구글 플레이에 올리려면 문자 권한 심사를 따로 받아야 한다.
