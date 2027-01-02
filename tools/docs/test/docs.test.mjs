@@ -140,6 +140,25 @@ test('a page in English has no Korean and no example from South Korea', () => {
   }
 })
 
+// Bold that ends between a sign and a letter isn't bold on GitHub, and its asterisks show: **(HTML)**으로. Languages that
+// put no space there run into it. The bold begins or ends one sign earlier then: **401**(HTML)으로.
+test('what is written in bold is bold on GitHub', () => {
+  const SIGN = /[!-/:-@[-`{-~\p{P}]/u
+  const all = [...pages].flatMap(([main, languages]) => languages.map((one) => fileOf(main, one)))
+  for (const file of [...all, KOREAN_FIRST, KOREAN_FIRST.replace(/\.md$/, '.en.md')]) {
+    // Code may have asterisks of its own. The marks around it are signs like any other.
+    const text = parts(read(file)).rest.join('\n').replace(/(`+)(?!`)[\s\S]*?[^`]\1(?!`)/g, '`code`')
+    for (const block of text.split(/\n(?=\s*(?:[-|>#]|\d+\.|$))/)) {
+      const marks = [...block.matchAll(/\*\*/g)].map((one) => one.index)
+      assert.equal(marks.length % 2, 0, `${file}: bold that never ends: ${block.trim()}`)
+      marks.forEach((at, nth) => {
+        const [outside, inside] = nth % 2 === 0 ? [block[at - 1] ?? ' ', block[at + 2] ?? ' '] : [block[at + 2] ?? ' ', block[at - 1] ?? ' ']
+        assert.ok(!/\s/.test(inside) && (!SIGN.test(inside) || /\s/.test(outside) || SIGN.test(outside)), `${file}: the asterisks show: ${block.slice(Math.max(0, at - 24), at + 12)}`)
+      })
+    }
+  }
+})
+
 // ---- links ----------------------------------------------------------------------------------------------------------
 
 /** The name GitHub gives a heading, to be led to. */
